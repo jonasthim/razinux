@@ -1536,7 +1536,7 @@ fn naga_import_preserves_saved_brightness_without_assigning_the_mouse() {
 #[test]
 fn naga_quick_effects_survive_profile_and_workspace_round_trips() {
     use razinux_core::workspace::{
-        SavedAudioGain, SavedEffectColor, SavedMouseEffect as Effect, SavedReactiveDuration,
+        SavedAudioGain, SavedEffectColor, SavedLightingEffect as Effect, SavedReactiveDuration,
         SavedTidalDirection,
     };
 
@@ -1620,7 +1620,7 @@ fn naga_quick_effects_survive_profile_and_workspace_round_trips() {
 
 #[test]
 fn edit_saved_naga_effect_checks_profile_scope_and_stale_baseline() {
-    use razinux_core::workspace::{SavedMouseEffect, SavedMouseEffectKind};
+    use razinux_core::workspace::{SavedLightingEffect, SavedLightingEffectKind};
 
     let mut file =
         Synapse4File::from_bytes(include_bytes!("fixtures/naga-quick-effects.synapse4")).unwrap();
@@ -1632,10 +1632,13 @@ fn edit_saved_naga_effect_checks_profile_scope_and_stale_baseline() {
     let (&device, mouse) = draft.profile.imported_mice.first_key_value().unwrap();
     let (_, mut baseline) = mouse.editable_lighting().unwrap();
     assert_eq!(baseline.brightness, None);
-    assert_eq!(baseline.effect_choices(), &SavedMouseEffectKind::NAGA_PRO);
+    assert_eq!(
+        baseline.effect_choices(),
+        &SavedLightingEffectKind::NAGA_PRO
+    );
     assert!(matches!(
         baseline.quick_effect,
-        Some(SavedMouseEffect::Static { .. })
+        Some(SavedLightingEffect::Static { .. })
     ));
 
     let mut workspace = Workspace::default();
@@ -1659,7 +1662,7 @@ fn edit_saved_naga_effect_checks_profile_scope_and_stale_baseline() {
     assert_eq!(workspace, before);
 
     let mut wanted = baseline;
-    let effect = SavedMouseEffectKind::Tidal.naga_default();
+    let effect = SavedLightingEffectKind::Tidal.naga_default();
     wanted.quick_effect = Some(effect);
     let change = || WorkspaceEdit::EditSavedMouseLighting {
         profile,
@@ -2953,6 +2956,7 @@ fn blackwidow_game_mode_import_and_edits_match_the_reference_profiles() {
         assignments: Vec::new(),
         game_mode: Some(SavedGameModeEdit { expected, changes }),
         brightness: None,
+        quick_effect: None,
     };
     for (before, after, edits) in [
         (0, 1, vec![Enabled(true), AltTab(true), AltF4(true)]),
@@ -3013,6 +3017,7 @@ fn blackwidow_saved_edit_keeps_other_layers_and_rejects_stale_profile_state() {
         assignments: edited.clone(),
         game_mode: None,
         brightness: None,
+        quick_effect: None,
     };
     workspace.edit(edit()).unwrap();
     let restored = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();

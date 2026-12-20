@@ -3,11 +3,12 @@ use super::{
     keyboard_output::{Usage, decode_key_output, decode_macro_output, key_names},
     mouse_performance::profile_brightness,
     naga::invalid,
+    naga_effect::profile_effect_for,
     saved_game_mode,
 };
 use crate::workspace::{
     DigitalKeyboardModel, ImportedKeyboardProfile, MAX_KEYBOARD_ROWS, ProfileBundle,
-    SavedKeyboardAction, SavedKeyboardAssignment, SavedKeyboardLayer,
+    SavedEffectLimits, SavedKeyboardAction, SavedKeyboardAssignment, SavedKeyboardLayer,
 };
 use serde::Deserialize;
 use serde_json::Value;
@@ -78,6 +79,7 @@ impl Synapse4File {
                 assignments,
                 game_mode,
                 brightness: profile_brightness(payload, "brightness")?,
+                quick_effect: profile_effect_for(payload, SavedEffectLimits::DIGITAL_KEYBOARD),
             },
             None => ImportedKeyboardProfile::BlackWidowV4 {
                 assignments,

@@ -1,0 +1,522 @@
+[
+  {
+    "productId": 600,
+    "deviceName": "Razer BlackWidow V3 Mini HyperSpeed",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 600",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDAiLCJuYW1lIjoiU3RvY2sgNjAwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjExLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsic2NyZWVuIjoiZnVsbCJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sImxlZFBvd2VyU2V0dGluZ3MiOnsiaWRsZVN0YXRlIjoxLCJpZGxlVmFsdWUiOjYwfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJzbGVlcE1vZGVJblNlY29uZHMiOjE1LCJsb3dQb3dlck1vZGUiOjMwLCJtYXBwaW5ncyI6W119",
+        "hash": "46145107f60dac7e10bd7068ad5b593c"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 600,
+    "deviceName": "Razer BlackWidow V3 Mini HyperSpeed",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 600",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDAiLCJuYW1lIjoiU3RvY2sgNjAwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEyLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzAwZmYwMCIsImNvbG9yQm9vc3QiOjF9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sImxlZFBvd2VyU2V0dGluZ3MiOnsiaWRsZVN0YXRlIjoxLCJpZGxlVmFsdWUiOjYwfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJzbGVlcE1vZGVJblNlY29uZHMiOjE1LCJsb3dQb3dlck1vZGUiOjMwLCJtYXBwaW5ncyI6W119",
+        "hash": "a4191c7387866ff2cc22d9e6b5058bb6"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 600,
+    "deviceName": "Razer BlackWidow V3 Mini HyperSpeed",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 600",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDAiLCJuYW1lIjoiU3RvY2sgNjAwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjIsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMDBmZjAwIiwiY29sb3IyIjoibm8tY29sb3IiLCJpc1JhbmRvbSI6ZmFsc2V9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sImxlZFBvd2VyU2V0dGluZ3MiOnsiaWRsZVN0YXRlIjoxLCJpZGxlVmFsdWUiOjYwfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJzbGVlcE1vZGVJblNlY29uZHMiOjE1LCJsb3dQb3dlck1vZGUiOjMwLCJtYXBwaW5ncyI6W119",
+        "hash": "d2595b622006b1832cddfb96466b941f"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 600,
+    "deviceName": "Razer BlackWidow V3 Mini HyperSpeed",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 600",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDAiLCJuYW1lIjoiU3RvY2sgNjAwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjgsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6e319LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwibGVkUG93ZXJTZXR0aW5ncyI6eyJpZGxlU3RhdGUiOjEsImlkbGVWYWx1ZSI6NjB9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sInNsZWVwTW9kZUluU2Vjb25kcyI6MTUsImxvd1Bvd2VyTW9kZSI6MzAsIm1hcHBpbmdzIjpbXX0=",
+        "hash": "a79872bfb84461ee07b87ed066415c29"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 600,
+    "deviceName": "Razer BlackWidow V3 Mini HyperSpeed",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 600",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDAiLCJuYW1lIjoiU3RvY2sgNjAwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjUsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMDBmZjAwIiwiZHVyYXRpb24iOjJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sImxlZFBvd2VyU2V0dGluZ3MiOnsiaWRsZVN0YXRlIjoxLCJpZGxlVmFsdWUiOjYwfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJzbGVlcE1vZGVJblNlY29uZHMiOjE1LCJsb3dQb3dlck1vZGUiOjMwLCJtYXBwaW5ncyI6W119",
+        "hash": "c47f903fe316a814b8928a1807ccea46"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 600,
+    "deviceName": "Razer BlackWidow V3 Mini HyperSpeed",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 600",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDAiLCJuYW1lIjoiU3RvY2sgNjAwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjYsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMDBmZjAwIn19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwibGVkUG93ZXJTZXR0aW5ncyI6eyJpZGxlU3RhdGUiOjEsImlkbGVWYWx1ZSI6NjB9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sInNsZWVwTW9kZUluU2Vjb25kcyI6MTUsImxvd1Bvd2VyTW9kZSI6MzAsIm1hcHBpbmdzIjpbXX0=",
+        "hash": "0dd975da67d2431e5439bec072f8b6b8"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 600,
+    "deviceName": "Razer BlackWidow V3 Mini HyperSpeed",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 600",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDAiLCJuYW1lIjoiU3RvY2sgNjAwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjMsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6e319LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwibGVkUG93ZXJTZXR0aW5ncyI6eyJpZGxlU3RhdGUiOjEsImlkbGVWYWx1ZSI6NjB9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sInNsZWVwTW9kZUluU2Vjb25kcyI6MTUsImxvd1Bvd2VyTW9kZSI6MzAsIm1hcHBpbmdzIjpbXX0=",
+        "hash": "417385dfdf660a08ea4180e718353e39"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 600,
+    "deviceName": "Razer BlackWidow V3 Mini HyperSpeed",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 600",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDAiLCJuYW1lIjoiU3RvY2sgNjAwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjcsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMDBmZjAwIiwiY29sb3IyIjoibm8tY29sb3IiLCJpc1JhbmRvbSI6ZmFsc2UsImR1cmF0aW9uIjoyfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJsZWRQb3dlclNldHRpbmdzIjp7ImlkbGVTdGF0ZSI6MSwiaWRsZVZhbHVlIjo2MH0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwic2xlZXBNb2RlSW5TZWNvbmRzIjoxNSwibG93UG93ZXJNb2RlIjozMCwibWFwcGluZ3MiOltdfQ==",
+        "hash": "8e8f299be5f5de3428ae88b2474e2110"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 600,
+    "deviceName": "Razer BlackWidow V3 Mini HyperSpeed",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 600",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDAiLCJuYW1lIjoiU3RvY2sgNjAwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMDBmZjAwIn19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwibGVkUG93ZXJTZXR0aW5ncyI6eyJpZGxlU3RhdGUiOjEsImlkbGVWYWx1ZSI6NjB9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sInNsZWVwTW9kZUluU2Vjb25kcyI6MTUsImxvd1Bvd2VyTW9kZSI6MzAsIm1hcHBpbmdzIjpbXX0=",
+        "hash": "c27c837c69feb53348e5fa570f301399"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 600,
+    "deviceName": "Razer BlackWidow V3 Mini HyperSpeed",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 600",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDAiLCJuYW1lIjoiU3RvY2sgNjAwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE5LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzAwZmYwMCIsImNvbG9yMiI6IiMwMDAwRkYiLCJpc1JhbmRvbSI6ZmFsc2UsImRpcmVjdGlvbiI6MX19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwibGVkUG93ZXJTZXR0aW5ncyI6eyJpZGxlU3RhdGUiOjEsImlkbGVWYWx1ZSI6NjB9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sInNsZWVwTW9kZUluU2Vjb25kcyI6MTUsImxvd1Bvd2VyTW9kZSI6MzAsIm1hcHBpbmdzIjpbXX0=",
+        "hash": "afe9675d15256b6eb4616e1bd527d90d"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 600,
+    "deviceName": "Razer BlackWidow V3 Mini HyperSpeed",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 600",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDAiLCJuYW1lIjoiU3RvY2sgNjAwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjQsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJkaXJlY3Rpb24iOjJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sImxlZFBvd2VyU2V0dGluZ3MiOnsiaWRsZVN0YXRlIjoxLCJpZGxlVmFsdWUiOjYwfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJzbGVlcE1vZGVJblNlY29uZHMiOjE1LCJsb3dQb3dlck1vZGUiOjMwLCJtYXBwaW5ncyI6W119",
+        "hash": "c51c0a171f4629a2c8b2451dedb47beb"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 600,
+    "deviceName": "Razer BlackWidow V3 Mini HyperSpeed",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 600",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDAiLCJuYW1lIjoiU3RvY2sgNjAwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEzLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiZGlyZWN0aW9uIjoxfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJsZWRQb3dlclNldHRpbmdzIjp7ImlkbGVTdGF0ZSI6MSwiaWRsZVZhbHVlIjo2MH0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwic2xlZXBNb2RlSW5TZWNvbmRzIjoxNSwibG93UG93ZXJNb2RlIjozMCwibWFwcGluZ3MiOltdfQ==",
+        "hash": "75dadfd07564a6c2dd856adcd811bd41"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 600,
+    "deviceName": "Razer BlackWidow V3 Mini HyperSpeed",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 600",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDAiLCJuYW1lIjoiU3RvY2sgNjAwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjQsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJkaXJlY3Rpb24iOjF9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sImxlZFBvd2VyU2V0dGluZ3MiOnsiaWRsZVN0YXRlIjoxLCJpZGxlVmFsdWUiOjYwfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJzbGVlcE1vZGVJblNlY29uZHMiOjE1LCJsb3dQb3dlck1vZGUiOjMwLCJtYXBwaW5ncyI6W119",
+        "hash": "243b7f9bf395ca02e77a5e215f80c56c"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 600,
+    "deviceName": "Razer BlackWidow V3 Mini HyperSpeed",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 600",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDAiLCJuYW1lIjoiU3RvY2sgNjAwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjQsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJkaXJlY3Rpb24iOjJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sImxlZFBvd2VyU2V0dGluZ3MiOnsiaWRsZVN0YXRlIjoxLCJpZGxlVmFsdWUiOjYwfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJzbGVlcE1vZGVJblNlY29uZHMiOjE1LCJsb3dQb3dlck1vZGUiOjMwLCJtYXBwaW5ncyI6W119",
+        "hash": "c51c0a171f4629a2c8b2451dedb47beb"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 600,
+    "deviceName": "Razer BlackWidow V3 Mini HyperSpeed",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 600",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDAiLCJuYW1lIjoiU3RvY2sgNjAwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIn19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwibGVkUG93ZXJTZXR0aW5ncyI6eyJpZGxlU3RhdGUiOjEsImlkbGVWYWx1ZSI6NjB9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sInNsZWVwTW9kZUluU2Vjb25kcyI6MTUsImxvd1Bvd2VyTW9kZSI6MzAsIm1hcHBpbmdzIjpbXX0=",
+        "hash": "08430e9ab311684d1e71d72bcb859606"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 600,
+    "deviceName": "Razer BlackWidow V3 Mini HyperSpeed",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 600",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDAiLCJuYW1lIjoiU3RvY2sgNjAwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjIsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoibm8tY29sb3IiLCJpc1JhbmRvbSI6ZmFsc2V9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sImxlZFBvd2VyU2V0dGluZ3MiOnsiaWRsZVN0YXRlIjoxLCJpZGxlVmFsdWUiOjYwfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJzbGVlcE1vZGVJblNlY29uZHMiOjE1LCJsb3dQb3dlck1vZGUiOjMwLCJtYXBwaW5ncyI6W119",
+        "hash": "76f04910933a91cf016e5574f669406e"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 600,
+    "deviceName": "Razer BlackWidow V3 Mini HyperSpeed",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 600",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDAiLCJuYW1lIjoiU3RvY2sgNjAwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjIsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjpmYWxzZX19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwibGVkUG93ZXJTZXR0aW5ncyI6eyJpZGxlU3RhdGUiOjEsImlkbGVWYWx1ZSI6NjB9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sInNsZWVwTW9kZUluU2Vjb25kcyI6MTUsImxvd1Bvd2VyTW9kZSI6MzAsIm1hcHBpbmdzIjpbXX0=",
+        "hash": "ad3855511318cf5e28d883bcd5f207c7"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 600,
+    "deviceName": "Razer BlackWidow V3 Mini HyperSpeed",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 600",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDAiLCJuYW1lIjoiU3RvY2sgNjAwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjIsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjp0cnVlfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJsZWRQb3dlclNldHRpbmdzIjp7ImlkbGVTdGF0ZSI6MSwiaWRsZVZhbHVlIjo2MH0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwic2xlZXBNb2RlSW5TZWNvbmRzIjoxNSwibG93UG93ZXJNb2RlIjozMCwibWFwcGluZ3MiOltdfQ==",
+        "hash": "55ed76a8dba753b657e7faeadafe6614"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 600,
+    "deviceName": "Razer BlackWidow V3 Mini HyperSpeed",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 600",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDAiLCJuYW1lIjoiU3RvY2sgNjAwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjIsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjpmYWxzZX19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwibGVkUG93ZXJTZXR0aW5ncyI6eyJpZGxlU3RhdGUiOjEsImlkbGVWYWx1ZSI6NjB9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sInNsZWVwTW9kZUluU2Vjb25kcyI6MTUsImxvd1Bvd2VyTW9kZSI6MzAsIm1hcHBpbmdzIjpbXX0=",
+        "hash": "ad3855511318cf5e28d883bcd5f207c7"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 600,
+    "deviceName": "Razer BlackWidow V3 Mini HyperSpeed",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 600",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDAiLCJuYW1lIjoiU3RvY2sgNjAwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjUsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiZHVyYXRpb24iOjJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sImxlZFBvd2VyU2V0dGluZ3MiOnsiaWRsZVN0YXRlIjoxLCJpZGxlVmFsdWUiOjYwfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJzbGVlcE1vZGVJblNlY29uZHMiOjE1LCJsb3dQb3dlck1vZGUiOjMwLCJtYXBwaW5ncyI6W119",
+        "hash": "d8f63120c9b9d82532d514ae69b947d5"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 600,
+    "deviceName": "Razer BlackWidow V3 Mini HyperSpeed",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 600",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDAiLCJuYW1lIjoiU3RvY2sgNjAwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjUsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiZHVyYXRpb24iOjN9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sImxlZFBvd2VyU2V0dGluZ3MiOnsiaWRsZVN0YXRlIjoxLCJpZGxlVmFsdWUiOjYwfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJzbGVlcE1vZGVJblNlY29uZHMiOjE1LCJsb3dQb3dlck1vZGUiOjMwLCJtYXBwaW5ncyI6W119",
+        "hash": "d8c4a095cb9caf40e4b5268d512b3d1d"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 600,
+    "deviceName": "Razer BlackWidow V3 Mini HyperSpeed",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 600",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDAiLCJuYW1lIjoiU3RvY2sgNjAwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjYsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIn19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwibGVkUG93ZXJTZXR0aW5ncyI6eyJpZGxlU3RhdGUiOjEsImlkbGVWYWx1ZSI6NjB9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sInNsZWVwTW9kZUluU2Vjb25kcyI6MTUsImxvd1Bvd2VyTW9kZSI6MzAsIm1hcHBpbmdzIjpbXX0=",
+        "hash": "28b85ef5aa7e38f9f422bf82ee10c6fc"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 600,
+    "deviceName": "Razer BlackWidow V3 Mini HyperSpeed",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 600",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDAiLCJuYW1lIjoiU3RvY2sgNjAwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEzLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiZGlyZWN0aW9uIjoyfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJsZWRQb3dlclNldHRpbmdzIjp7ImlkbGVTdGF0ZSI6MSwiaWRsZVZhbHVlIjo2MH0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwic2xlZXBNb2RlSW5TZWNvbmRzIjoxNSwibG93UG93ZXJNb2RlIjozMCwibWFwcGluZ3MiOltdfQ==",
+        "hash": "288c756dc61f157f60a65cf6e3c47105"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 600,
+    "deviceName": "Razer BlackWidow V3 Mini HyperSpeed",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 600",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDAiLCJuYW1lIjoiU3RvY2sgNjAwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEzLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiZGlyZWN0aW9uIjoxfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJsZWRQb3dlclNldHRpbmdzIjp7ImlkbGVTdGF0ZSI6MSwiaWRsZVZhbHVlIjo2MH0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwic2xlZXBNb2RlSW5TZWNvbmRzIjoxNSwibG93UG93ZXJNb2RlIjozMCwibWFwcGluZ3MiOltdfQ==",
+        "hash": "75dadfd07564a6c2dd856adcd811bd41"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 600,
+    "deviceName": "Razer BlackWidow V3 Mini HyperSpeed",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 600",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDAiLCJuYW1lIjoiU3RvY2sgNjAwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjExLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsic2NyZWVuIjoiZnVsbCJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sImxlZFBvd2VyU2V0dGluZ3MiOnsiaWRsZVN0YXRlIjoxLCJpZGxlVmFsdWUiOjYwfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJzbGVlcE1vZGVJblNlY29uZHMiOjE1LCJsb3dQb3dlck1vZGUiOjMwLCJtYXBwaW5ncyI6W119",
+        "hash": "46145107f60dac7e10bd7068ad5b593c"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 600,
+    "deviceName": "Razer BlackWidow V3 Mini HyperSpeed",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 600",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDAiLCJuYW1lIjoiU3RvY2sgNjAwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjExLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsic2NyZWVuIjoibGVmdCJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sImxlZFBvd2VyU2V0dGluZ3MiOnsiaWRsZVN0YXRlIjoxLCJpZGxlVmFsdWUiOjYwfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJzbGVlcE1vZGVJblNlY29uZHMiOjE1LCJsb3dQb3dlck1vZGUiOjMwLCJtYXBwaW5ncyI6W119",
+        "hash": "487e419aa2cd72b75ee519142cc7f1c2"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 600,
+    "deviceName": "Razer BlackWidow V3 Mini HyperSpeed",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 600",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDAiLCJuYW1lIjoiU3RvY2sgNjAwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjExLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsic2NyZWVuIjoidG9wIn19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwibGVkUG93ZXJTZXR0aW5ncyI6eyJpZGxlU3RhdGUiOjEsImlkbGVWYWx1ZSI6NjB9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sInNsZWVwTW9kZUluU2Vjb25kcyI6MTUsImxvd1Bvd2VyTW9kZSI6MzAsIm1hcHBpbmdzIjpbXX0=",
+        "hash": "92854940f47bfc9bdf19b531ba8f5f3c"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 600,
+    "deviceName": "Razer BlackWidow V3 Mini HyperSpeed",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 600",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDAiLCJuYW1lIjoiU3RvY2sgNjAwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjExLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsic2NyZWVuIjoicmlnaHQifX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJsZWRQb3dlclNldHRpbmdzIjp7ImlkbGVTdGF0ZSI6MSwiaWRsZVZhbHVlIjo2MH0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwic2xlZXBNb2RlSW5TZWNvbmRzIjoxNSwibG93UG93ZXJNb2RlIjozMCwibWFwcGluZ3MiOltdfQ==",
+        "hash": "3f3f2bce071487f7d49d16725647a445"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 600,
+    "deviceName": "Razer BlackWidow V3 Mini HyperSpeed",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 600",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDAiLCJuYW1lIjoiU3RvY2sgNjAwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjExLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsic2NyZWVuIjoiYm90dG9tIn19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwibGVkUG93ZXJTZXR0aW5ncyI6eyJpZGxlU3RhdGUiOjEsImlkbGVWYWx1ZSI6NjB9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sInNsZWVwTW9kZUluU2Vjb25kcyI6MTUsImxvd1Bvd2VyTW9kZSI6MzAsIm1hcHBpbmdzIjpbXX0=",
+        "hash": "a3fe4b233a68974f41d09c1b152003ff"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 600,
+    "deviceName": "Razer BlackWidow V3 Mini HyperSpeed",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 600",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDAiLCJuYW1lIjoiU3RvY2sgNjAwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjcsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoibm8tY29sb3IiLCJpc1JhbmRvbSI6ZmFsc2UsImR1cmF0aW9uIjoyfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJsZWRQb3dlclNldHRpbmdzIjp7ImlkbGVTdGF0ZSI6MSwiaWRsZVZhbHVlIjo2MH0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwic2xlZXBNb2RlSW5TZWNvbmRzIjoxNSwibG93UG93ZXJNb2RlIjozMCwibWFwcGluZ3MiOltdfQ==",
+        "hash": "466f5bb5647e071690273b67609f5785"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 600,
+    "deviceName": "Razer BlackWidow V3 Mini HyperSpeed",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 600",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDAiLCJuYW1lIjoiU3RvY2sgNjAwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjcsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjpmYWxzZSwiZHVyYXRpb24iOjJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sImxlZFBvd2VyU2V0dGluZ3MiOnsiaWRsZVN0YXRlIjoxLCJpZGxlVmFsdWUiOjYwfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJzbGVlcE1vZGVJblNlY29uZHMiOjE1LCJsb3dQb3dlck1vZGUiOjMwLCJtYXBwaW5ncyI6W119",
+        "hash": "94a7bfc0b86f87f18d9edc4efa5b6f77"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 600,
+    "deviceName": "Razer BlackWidow V3 Mini HyperSpeed",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 600",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDAiLCJuYW1lIjoiU3RvY2sgNjAwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjcsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjp0cnVlLCJkdXJhdGlvbiI6Mn19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwibGVkUG93ZXJTZXR0aW5ncyI6eyJpZGxlU3RhdGUiOjEsImlkbGVWYWx1ZSI6NjB9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sInNsZWVwTW9kZUluU2Vjb25kcyI6MTUsImxvd1Bvd2VyTW9kZSI6MzAsIm1hcHBpbmdzIjpbXX0=",
+        "hash": "4643904caf10e4d9181b2dca7221c0c3"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 600,
+    "deviceName": "Razer BlackWidow V3 Mini HyperSpeed",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 600",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDAiLCJuYW1lIjoiU3RvY2sgNjAwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjcsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjpmYWxzZSwiZHVyYXRpb24iOjJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sImxlZFBvd2VyU2V0dGluZ3MiOnsiaWRsZVN0YXRlIjoxLCJpZGxlVmFsdWUiOjYwfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJzbGVlcE1vZGVJblNlY29uZHMiOjE1LCJsb3dQb3dlck1vZGUiOjMwLCJtYXBwaW5ncyI6W119",
+        "hash": "94a7bfc0b86f87f18d9edc4efa5b6f77"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 600,
+    "deviceName": "Razer BlackWidow V3 Mini HyperSpeed",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 600",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDAiLCJuYW1lIjoiU3RvY2sgNjAwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjcsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjpmYWxzZSwiZHVyYXRpb24iOjN9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sImxlZFBvd2VyU2V0dGluZ3MiOnsiaWRsZVN0YXRlIjoxLCJpZGxlVmFsdWUiOjYwfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJzbGVlcE1vZGVJblNlY29uZHMiOjE1LCJsb3dQb3dlck1vZGUiOjMwLCJtYXBwaW5ncyI6W119",
+        "hash": "36c90a4d4f643c4b014a22d233a9cf2f"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 600,
+    "deviceName": "Razer BlackWidow V3 Mini HyperSpeed",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 600",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDAiLCJuYW1lIjoiU3RvY2sgNjAwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEyLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3JCb29zdCI6MS43NX19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwibGVkUG93ZXJTZXR0aW5ncyI6eyJpZGxlU3RhdGUiOjEsImlkbGVWYWx1ZSI6NjB9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sInNsZWVwTW9kZUluU2Vjb25kcyI6MTUsImxvd1Bvd2VyTW9kZSI6MzAsIm1hcHBpbmdzIjpbXX0=",
+        "hash": "775db15a4260e09c059520975ef97cbf"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 600,
+    "deviceName": "Razer BlackWidow V3 Mini HyperSpeed",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 600",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDAiLCJuYW1lIjoiU3RvY2sgNjAwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE5LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiMwMDAwRkYiLCJpc1JhbmRvbSI6ZmFsc2UsImRpcmVjdGlvbiI6MX19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwibGVkUG93ZXJTZXR0aW5ncyI6eyJpZGxlU3RhdGUiOjEsImlkbGVWYWx1ZSI6NjB9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sInNsZWVwTW9kZUluU2Vjb25kcyI6MTUsImxvd1Bvd2VyTW9kZSI6MzAsIm1hcHBpbmdzIjpbXX0=",
+        "hash": "c1efffe62073709e05b97e2c037dbb90"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 600,
+    "deviceName": "Razer BlackWidow V3 Mini HyperSpeed",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 600",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDAiLCJuYW1lIjoiU3RvY2sgNjAwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE5LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6ZmFsc2UsImRpcmVjdGlvbiI6MX19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwibGVkUG93ZXJTZXR0aW5ncyI6eyJpZGxlU3RhdGUiOjEsImlkbGVWYWx1ZSI6NjB9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sInNsZWVwTW9kZUluU2Vjb25kcyI6MTUsImxvd1Bvd2VyTW9kZSI6MzAsIm1hcHBpbmdzIjpbXX0=",
+        "hash": "80c0284d3889c5435db83546a1531798"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 600,
+    "deviceName": "Razer BlackWidow V3 Mini HyperSpeed",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 600",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDAiLCJuYW1lIjoiU3RvY2sgNjAwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE5LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6dHJ1ZSwiZGlyZWN0aW9uIjoxfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJsZWRQb3dlclNldHRpbmdzIjp7ImlkbGVTdGF0ZSI6MSwiaWRsZVZhbHVlIjo2MH0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwic2xlZXBNb2RlSW5TZWNvbmRzIjoxNSwibG93UG93ZXJNb2RlIjozMCwibWFwcGluZ3MiOltdfQ==",
+        "hash": "3cf5ae373027fcf214e399a9b9243b9b"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 600,
+    "deviceName": "Razer BlackWidow V3 Mini HyperSpeed",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 600",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDAiLCJuYW1lIjoiU3RvY2sgNjAwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE5LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6ZmFsc2UsImRpcmVjdGlvbiI6MX19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwibGVkUG93ZXJTZXR0aW5ncyI6eyJpZGxlU3RhdGUiOjEsImlkbGVWYWx1ZSI6NjB9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sInNsZWVwTW9kZUluU2Vjb25kcyI6MTUsImxvd1Bvd2VyTW9kZSI6MzAsIm1hcHBpbmdzIjpbXX0=",
+        "hash": "80c0284d3889c5435db83546a1531798"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 600,
+    "deviceName": "Razer BlackWidow V3 Mini HyperSpeed",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 600",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MDAiLCJuYW1lIjoiU3RvY2sgNjAwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE5LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6ZmFsc2UsImRpcmVjdGlvbiI6MH19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwibGVkUG93ZXJTZXR0aW5ncyI6eyJpZGxlU3RhdGUiOjEsImlkbGVWYWx1ZSI6NjB9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sInNsZWVwTW9kZUluU2Vjb25kcyI6MTUsImxvd1Bvd2VyTW9kZSI6MzAsIm1hcHBpbmdzIjpbXX0=",
+        "hash": "b8f71e8783d51f5decad018b37dc4c09"
+      }
+    ],
+    "macros": []
+  }
+]

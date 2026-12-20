@@ -217,6 +217,7 @@ impl Workspace {
                 assignments,
                 game_mode,
                 brightness,
+                quick_effect,
             } => {
                 let profile = self.profile_mut(profile)?;
                 let keyboard = profile
@@ -245,6 +246,15 @@ impl Workspace {
                 if let Some(edit) = brightness {
                     let saved = keyboard.brightness_mut().ok_or_else(|| {
                         WorkspaceError::Invalid("Saved keyboard brightness is unavailable".into())
+                    })?;
+                    if *saved != edit.expected {
+                        return Err(WorkspaceError::Conflict);
+                    }
+                    *saved = edit.edited;
+                }
+                if let Some(edit) = quick_effect {
+                    let saved = keyboard.quick_effect_mut().ok_or_else(|| {
+                        WorkspaceError::Invalid("Saved keyboard effect is unavailable".into())
                     })?;
                     if *saved != edit.expected {
                         return Err(WorkspaceError::Conflict);

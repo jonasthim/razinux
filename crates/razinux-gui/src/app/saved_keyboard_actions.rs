@@ -4,7 +4,7 @@ use crate::{
     ui::{
         chrome,
         overlays::{self, DockAction},
-        screens::{common, keyboard, keyboard_edit::KeyboardEdit},
+        screens::{common, keyboard, keyboard_edit::KeyboardEdit, lighting},
         state::{DeviceSection, DockState, Route},
     },
 };
@@ -16,9 +16,9 @@ use razinux_core::{
     synapse4::{blackwidow_v4_key_name, saved_keyboard_usage},
     workspace::{
         ImportedKeyboardProfile, Macro, SavedBrightnessEdit, SavedContinuousRapidTriggerEdit,
-        SavedGameModeEdit, SavedGameModeSetting, SavedHuntsmanKeyEdit, SavedKeyboardAction,
-        SavedKeyboardAssignment, SavedKeyboardLayer, SavedSnapTapEdit, SavedSnapTapSetting,
-        SavedStageEdit, Workspace, WorkspaceEdit,
+        SavedEffectEdit, SavedGameModeEdit, SavedGameModeSetting, SavedHuntsmanKeyEdit,
+        SavedKeyboardAction, SavedKeyboardAssignment, SavedKeyboardLayer, SavedSnapTapEdit,
+        SavedSnapTapSetting, SavedStageEdit, Workspace, WorkspaceEdit,
     },
 };
 use std::collections::{BTreeMap, BTreeSet};
@@ -41,6 +41,7 @@ pub(super) struct Draft {
     key_edits: Vec<SavedHuntsmanKeyEdit>,
     game_mode_edits: Vec<SavedGameModeSetting>,
     page: keyboard::PageState,
+    lighting: lighting::SavedEffectControls,
 }
 
 impl Draft {
@@ -51,6 +52,7 @@ impl Draft {
             key_edits: Vec::new(),
             game_mode_edits: Vec::new(),
             page: keyboard::PageState::default(),
+            lighting: lighting::SavedEffectControls::default(),
         }
     }
 
@@ -112,6 +114,7 @@ impl Draft {
         count_changes(&saved, &edits)
             + usize::from(self.base.game_mode() != self.edited.game_mode())
             + usize::from(self.base.brightness() != self.edited.brightness())
+            + usize::from(self.base.quick_effect() != self.edited.quick_effect())
     }
 
     fn edit(&mut self, edit: KeyboardEdit) {
@@ -561,7 +564,7 @@ impl DesktopApp {
         if keyboard.game_mode().is_some() {
             sections.push(DeviceSection::Overview);
         }
-        if keyboard.brightness().is_some() {
+        if keyboard.brightness().is_some() || keyboard.quick_effect().is_some() {
             sections.push(DeviceSection::Lighting);
         }
         sections.push(DeviceSection::Keys);
@@ -603,6 +606,7 @@ impl DesktopApp {
         if !draft.dirty() && &draft.base != assignments {
             draft.base.clone_from(assignments);
             draft.edited.clone_from(assignments);
+            draft.lighting = Default::default();
         }
         let (display, settings, options) = preview(device, &draft.edited, &self.workspace.macros);
         let data = common::PageData {
@@ -618,9 +622,21 @@ impl DesktopApp {
             macros: &self.workspace.macros,
         };
         if matches!(self.route, Route::SavedKeyboardLighting(..)) {
-            if let Some(brightness) = draft.edited.brightness_mut() {
+            if let ImportedKeyboardProfile::Digital {
+                brightness,
+                quick_effect,
+                ..
+            } = &mut draft.edited
+            {
                 ui.add_enabled_ui(interactive, |ui| {
-                    keyboard::show_saved_lighting(ui, content, &data, brightness);
+                    keyboard::show_saved_lighting(
+                        ui,
+                        content,
+                        &data,
+                        brightness.as_mut(),
+                        quick_effect.as_mut(),
+                        &mut draft.lighting,
+                    );
                 });
             }
             return;
@@ -696,6 +712,7 @@ impl DesktopApp {
                 draft.edited.clone_from(&draft.base);
                 draft.key_edits.clear();
                 draft.game_mode_edits.clear();
+                draft.lighting = Default::default();
             }
             Some(DockAction::Save) => {
                 let edit = match (&draft.base, &draft.edited) {
@@ -727,6 +744,13 @@ impl DesktopApp {
                             .and_then(|(expected, edited)| {
                                 (expected != edited)
                                     .then_some(SavedBrightnessEdit { expected, edited })
+                            }),
+                        quick_effect: draft
+                            .base
+                            .quick_effect()
+                            .zip(draft.edited.quick_effect())
+                            .and_then(|(expected, edited)| {
+                                (expected != edited).then_some(SavedEffectEdit { expected, edited })
                             }),
                     },
                     (

@@ -117,6 +117,7 @@ fn original_keyboard_exports_reopen_with_the_correct_family_and_assignments() {
                         changes: vec![SavedGameModeSetting::Enabled(false)],
                     }),
                     brightness: None,
+                    quick_effect: None,
                 })
                 .unwrap();
             let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
@@ -199,6 +200,7 @@ fn saved_keyboard_brightness_preserves_other_saved_settings_and_rejects_stale_ed
             assignments: assignments.clone(),
             game_mode: None,
             brightness: Some(SavedBrightnessEdit { expected, edited }),
+            quick_effect: None,
         };
         workspace.edit(edit(baseline, next)).unwrap();
         let before = workspace.clone();
@@ -222,5 +224,199 @@ fn saved_keyboard_brightness_preserves_other_saved_settings_and_rejects_stale_ed
         let mut expected = original;
         *expected.brightness_mut().unwrap() = next;
         assert_eq!(reopened.profiles[0].imported_keyboards[&device], expected);
+    }
+}
+
+#[test]
+fn saved_keyboard_effects_match_all_measured_original_exports() {
+    use razinux_core::workspace::{
+        SavedAmbientScreen as Screen, SavedAudioGain, SavedEffectColor as Color, SavedEffectEdit,
+        SavedEffectLimits, SavedLightingEffect as Effect, SavedLightingEffectKind as Kind,
+        SavedReactiveDuration as Duration, SavedTidalDirection as Tidal,
+        SavedWaveDirection as Wave, SavedWheelDirection as Wheel,
+    };
+    let limits = SavedEffectLimits::DIGITAL_KEYBOARD;
+    let custom = [0x24, 0x68, 0xac];
+    let first = Color::Rgb(custom);
+    let second = Color::Rgb([0xac, 0x68, 0x24]);
+    let breathe = |second, random| Effect::Breathing {
+        first,
+        second,
+        random,
+    };
+    let star = |second, random, duration| Effect::Starlight {
+        first,
+        second,
+        random,
+        duration,
+    };
+    let tidal = |second, random, direction| Effect::Tidal {
+        first,
+        second,
+        random,
+        direction,
+    };
+    let default_kinds = [
+        Kind::Ambient,
+        Kind::Audio,
+        Kind::Breathing,
+        Kind::Fire,
+        Kind::Reactive,
+        Kind::Ripple,
+        Kind::Spectrum,
+        Kind::Starlight,
+        Kind::Static,
+        Kind::Tidal,
+        Kind::Wave,
+        Kind::Wheel,
+    ];
+    let mut expected: Vec<_> = default_kinds
+        .into_iter()
+        .map(|kind| limits.default_effect(kind))
+        .collect();
+    expected.extend([
+        Effect::Wave {
+            direction: Wave::Left,
+        },
+        Effect::Wave {
+            direction: Wave::Right,
+        },
+        Effect::Static { color: custom },
+        breathe(Color::Blank, false),
+        breathe(second, false),
+        breathe(second, true),
+        breathe(second, false),
+        Effect::Reactive {
+            color: custom,
+            duration: Duration::Medium,
+        },
+        Effect::Reactive {
+            color: custom,
+            duration: Duration::Long,
+        },
+        Effect::Ripple { color: custom },
+        Effect::Wheel {
+            direction: Wheel::Anticlockwise,
+        },
+        Effect::Wheel {
+            direction: Wheel::Clockwise,
+        },
+        Effect::Ambient {
+            screen: Screen::Full,
+        },
+        Effect::Ambient {
+            screen: Screen::Left,
+        },
+        Effect::Ambient {
+            screen: Screen::Top,
+        },
+        Effect::Ambient {
+            screen: Screen::Right,
+        },
+        Effect::Ambient {
+            screen: Screen::Bottom,
+        },
+        star(Color::Blank, false, Duration::Medium),
+        star(second, false, Duration::Medium),
+        star(second, true, Duration::Medium),
+        star(second, false, Duration::Medium),
+        star(second, false, Duration::Long),
+        Effect::Audio {
+            color: None,
+            gain: SavedAudioGain::try_from(7).unwrap(),
+        },
+        tidal(Color::Rgb([0, 0, 255]), false, Tidal::Out),
+        tidal(second, false, Tidal::Out),
+        tidal(second, true, Tidal::Out),
+        tidal(second, false, Tidal::Out),
+        tidal(second, false, Tidal::In),
+    ]);
+    for product in [590, 600, 602, 659, 661, 677] {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!(
+            "tests/fixtures/keyboard-family-effects-{product}.json"
+        ));
+        let records: Vec<serde_json::Value> =
+            serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+        assert_eq!(records.len(), expected.len());
+        let decode = |record: &serde_json::Value| {
+            Synapse4File::from_bytes(&serde_json::to_vec(record).unwrap())
+                .unwrap()
+                .draft_digital_keyboard_family_profile(0)
+                .unwrap()
+                .bundle
+        };
+        let initial = decode(&records[6]);
+        let (&device, original) = initial
+            .profile
+            .imported_keyboards
+            .first_key_value()
+            .unwrap();
+        assert_eq!(original.quick_effect(), Some(Effect::Spectrum));
+        let original = original.clone();
+        let assignments = original.assignments().to_vec();
+        let mut workspace = Workspace::default();
+        let profile = workspace
+            .import_profile(initial, ImportConflict::Reject)
+            .unwrap();
+        let mut current = Effect::Spectrum;
+        for (record, &effect) in records.iter().zip(&expected) {
+            let measured = decode(record);
+            assert_eq!(
+                measured
+                    .profile
+                    .imported_keyboards
+                    .values()
+                    .next()
+                    .unwrap()
+                    .quick_effect(),
+                Some(effect)
+            );
+            workspace
+                .edit(WorkspaceEdit::EditBlackWidowSettings {
+                    profile,
+                    device,
+                    expected: assignments.clone(),
+                    assignments: assignments.clone(),
+                    game_mode: None,
+                    brightness: None,
+                    quick_effect: Some(SavedEffectEdit {
+                        expected: current,
+                        edited: effect,
+                    }),
+                })
+                .unwrap();
+            current = effect;
+        }
+        let before = workspace.clone();
+        for invalid in [
+            Effect::Wave {
+                direction: Wave::Up,
+            },
+            Effect::Wave {
+                direction: Wave::Clockwise,
+            },
+        ] {
+            assert!(
+                workspace
+                    .edit(WorkspaceEdit::EditBlackWidowSettings {
+                        profile,
+                        device,
+                        expected: assignments.clone(),
+                        assignments: assignments.clone(),
+                        game_mode: None,
+                        brightness: None,
+                        quick_effect: Some(SavedEffectEdit {
+                            expected: current,
+                            edited: invalid
+                        })
+                    })
+                    .is_err()
+            );
+        }
+        assert_eq!(workspace, before);
+        let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+        let mut wanted = original;
+        *wanted.quick_effect_mut().unwrap() = current;
+        assert_eq!(reopened.profiles[0].imported_keyboards[&device], wanted);
     }
 }

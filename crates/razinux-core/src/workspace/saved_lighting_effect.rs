@@ -4,7 +4,7 @@ use serde::{Deserialize, Serialize};
 /// A software-profile effect selection, independent of onboard lighting.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub enum SavedMouseEffect {
+pub enum SavedLightingEffect {
     Static {
         color: Rgb,
     },
@@ -15,6 +15,15 @@ pub enum SavedMouseEffect {
     },
     Spectrum,
     Fire,
+    Ripple {
+        color: Rgb,
+    },
+    Ambient {
+        screen: SavedAmbientScreen,
+    },
+    Wheel {
+        direction: SavedWheelDirection,
+    },
     Starlight {
         first: SavedEffectColor,
         second: SavedEffectColor,
@@ -42,11 +51,14 @@ pub enum SavedMouseEffect {
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum SavedMouseEffectKind {
+pub enum SavedLightingEffectKind {
     Static,
     Breathing,
     Spectrum,
     Fire,
+    Ripple,
+    Ambient,
+    Wheel,
     Starlight,
     Wave,
     Reactive,
@@ -54,7 +66,7 @@ pub enum SavedMouseEffectKind {
     Tidal,
 }
 
-impl SavedMouseEffectKind {
+impl SavedLightingEffectKind {
     pub const NAGA_PRO: [Self; 6] = [
         Self::Static,
         Self::Breathing,
@@ -70,6 +82,21 @@ impl SavedMouseEffectKind {
         Self::Spectrum,
         Self::Reactive,
         Self::Audio,
+    ];
+
+    pub const DIGITAL_KEYBOARD: [Self; 12] = [
+        Self::Static,
+        Self::Breathing,
+        Self::Spectrum,
+        Self::Wave,
+        Self::Reactive,
+        Self::Starlight,
+        Self::Audio,
+        Self::Ambient,
+        Self::Fire,
+        Self::Ripple,
+        Self::Tidal,
+        Self::Wheel,
     ];
 
     pub const BASILISK_V3_PRO: [Self; 9] = [
@@ -102,35 +129,42 @@ impl SavedMouseEffectKind {
         }
     }
 
-    pub const fn naga_default(self) -> SavedMouseEffect {
+    pub const fn naga_default(self) -> SavedLightingEffect {
         const GREEN: Rgb = [0, 255, 0];
         match self {
-            Self::Static => SavedMouseEffect::Static { color: GREEN },
-            Self::Breathing => SavedMouseEffect::Breathing {
+            Self::Static => SavedLightingEffect::Static { color: GREEN },
+            Self::Breathing => SavedLightingEffect::Breathing {
                 first: SavedEffectColor::Rgb(GREEN),
                 second: SavedEffectColor::Blank,
                 random: false,
             },
-            Self::Spectrum => SavedMouseEffect::Spectrum,
-            Self::Fire => SavedMouseEffect::Fire,
-            Self::Starlight => SavedMouseEffect::Starlight {
+            Self::Spectrum => SavedLightingEffect::Spectrum,
+            Self::Fire => SavedLightingEffect::Fire,
+            Self::Ripple => SavedLightingEffect::Ripple { color: GREEN },
+            Self::Ambient => SavedLightingEffect::Ambient {
+                screen: SavedAmbientScreen::Full,
+            },
+            Self::Wheel => SavedLightingEffect::Wheel {
+                direction: SavedWheelDirection::Clockwise,
+            },
+            Self::Starlight => SavedLightingEffect::Starlight {
                 first: SavedEffectColor::Rgb(GREEN),
                 second: SavedEffectColor::Blank,
                 random: false,
                 duration: SavedReactiveDuration::Medium,
             },
-            Self::Wave => SavedMouseEffect::Wave {
+            Self::Wave => SavedLightingEffect::Wave {
                 direction: SavedWaveDirection::Down,
             },
-            Self::Reactive => SavedMouseEffect::Reactive {
+            Self::Reactive => SavedLightingEffect::Reactive {
                 color: GREEN,
                 duration: SavedReactiveDuration::Medium,
             },
-            Self::Audio => SavedMouseEffect::Audio {
+            Self::Audio => SavedLightingEffect::Audio {
                 color: Some(GREEN),
                 gain: SavedAudioGain(4),
             },
-            Self::Tidal => SavedMouseEffect::Tidal {
+            Self::Tidal => SavedLightingEffect::Tidal {
                 first: SavedEffectColor::Rgb(GREEN),
                 second: SavedEffectColor::Rgb([0, 0, 255]),
                 random: false,
@@ -145,6 +179,9 @@ impl SavedMouseEffectKind {
             Self::Breathing => "Breathing",
             Self::Spectrum => "Spectrum",
             Self::Fire => "Fire",
+            Self::Ripple => "Ripple",
+            Self::Ambient => "Screen",
+            Self::Wheel => "Wheel",
             Self::Starlight => "Starlight",
             Self::Wave => "Wave",
             Self::Reactive => "Reactive",
@@ -154,18 +191,21 @@ impl SavedMouseEffectKind {
     }
 }
 
-impl SavedMouseEffect {
-    pub const fn kind(self) -> SavedMouseEffectKind {
+impl SavedLightingEffect {
+    pub const fn kind(self) -> SavedLightingEffectKind {
         match self {
-            Self::Static { .. } => SavedMouseEffectKind::Static,
-            Self::Breathing { .. } => SavedMouseEffectKind::Breathing,
-            Self::Spectrum => SavedMouseEffectKind::Spectrum,
-            Self::Fire => SavedMouseEffectKind::Fire,
-            Self::Starlight { .. } => SavedMouseEffectKind::Starlight,
-            Self::Wave { .. } => SavedMouseEffectKind::Wave,
-            Self::Reactive { .. } => SavedMouseEffectKind::Reactive,
-            Self::Audio { .. } => SavedMouseEffectKind::Audio,
-            Self::Tidal { .. } => SavedMouseEffectKind::Tidal,
+            Self::Static { .. } => SavedLightingEffectKind::Static,
+            Self::Breathing { .. } => SavedLightingEffectKind::Breathing,
+            Self::Spectrum => SavedLightingEffectKind::Spectrum,
+            Self::Fire => SavedLightingEffectKind::Fire,
+            Self::Ripple { .. } => SavedLightingEffectKind::Ripple,
+            Self::Ambient { .. } => SavedLightingEffectKind::Ambient,
+            Self::Wheel { .. } => SavedLightingEffectKind::Wheel,
+            Self::Starlight { .. } => SavedLightingEffectKind::Starlight,
+            Self::Wave { .. } => SavedLightingEffectKind::Wave,
+            Self::Reactive { .. } => SavedLightingEffectKind::Reactive,
+            Self::Audio { .. } => SavedLightingEffectKind::Audio,
+            Self::Tidal { .. } => SavedLightingEffectKind::Tidal,
         }
     }
 }
@@ -185,6 +225,8 @@ pub enum SavedReactiveDuration {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum SavedWaveDirection {
+    Left,
+    Right,
     Up,
     Down,
     Clockwise,
@@ -192,11 +234,14 @@ pub enum SavedWaveDirection {
 }
 
 impl SavedWaveDirection {
+    pub const HORIZONTAL: [Self; 2] = [Self::Left, Self::Right];
     pub const VERTICAL: [Self; 2] = [Self::Up, Self::Down];
     pub const ROTATIONAL: [Self; 2] = [Self::Clockwise, Self::Anticlockwise];
 
     pub const fn label(self) -> &'static str {
         match self {
+            Self::Left => "Left",
+            Self::Right => "Right",
             Self::Up => "Up",
             Self::Down => "Down",
             Self::Clockwise => "Clockwise",
@@ -205,16 +250,46 @@ impl SavedWaveDirection {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum SavedWheelDirection {
+    Clockwise,
+    Anticlockwise,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum SavedAmbientScreen {
+    Full,
+    Left,
+    Top,
+    Right,
+    Bottom,
+}
+
+impl SavedAmbientScreen {
+    pub const CHOICES: [(Self, &'static str); 5] = [
+        (Self::Full, "Full screen"),
+        (Self::Left, "Left"),
+        (Self::Top, "Top"),
+        (Self::Right, "Right"),
+        (Self::Bottom, "Bottom"),
+    ];
+}
+
 /// The measured effect choices and permitted orientation for a saved profile.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SavedEffectLimits {
-    pub kinds: &'static [SavedMouseEffectKind],
+    pub kinds: &'static [SavedLightingEffectKind],
     pub wave_directions: &'static [SavedWaveDirection],
 }
 
 impl SavedEffectLimits {
+    pub const DIGITAL_KEYBOARD: Self = Self::new(
+        &SavedLightingEffectKind::DIGITAL_KEYBOARD,
+        &SavedWaveDirection::HORIZONTAL,
+    );
+
     pub const fn new(
-        kinds: &'static [SavedMouseEffectKind],
+        kinds: &'static [SavedLightingEffectKind],
         wave_directions: &'static [SavedWaveDirection],
     ) -> Self {
         Self {
@@ -223,19 +298,21 @@ impl SavedEffectLimits {
         }
     }
 
-    pub fn permits(self, effect: SavedMouseEffect) -> bool {
+    pub fn permits(self, effect: SavedLightingEffect) -> bool {
         self.kinds.contains(&effect.kind())
             && match effect {
-                SavedMouseEffect::Wave { direction } => self.wave_directions.contains(&direction),
+                SavedLightingEffect::Wave { direction } => {
+                    self.wave_directions.contains(&direction)
+                }
                 _ => true,
             }
     }
 
-    pub fn default_effect(self, kind: SavedMouseEffectKind) -> SavedMouseEffect {
-        if kind == SavedMouseEffectKind::Wave
+    pub fn default_effect(self, kind: SavedLightingEffectKind) -> SavedLightingEffect {
+        if kind == SavedLightingEffectKind::Wave
             && let Some(&direction) = self.wave_directions.last()
         {
-            SavedMouseEffect::Wave { direction }
+            SavedLightingEffect::Wave { direction }
         } else {
             kind.naga_default()
         }

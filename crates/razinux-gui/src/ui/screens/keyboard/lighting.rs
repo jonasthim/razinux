@@ -1,13 +1,15 @@
 use super::*;
 use crate::ui::icons::Icon;
-pub(super) fn show_saved_brightness(
+pub(super) fn show_saved_lighting(
     ui: &mut Ui,
     rect: Rect,
     data: &PageData<'_>,
     settings: &KeyboardSettings,
-    brightness: &mut razinux_core::workspace::SavedBrightness,
+    brightness: Option<&mut razinux_core::workspace::SavedBrightness>,
+    effect: Option<&mut razinux_core::workspace::SavedLightingEffect>,
+    effects: &mut super::super::lighting::SavedEffectControls,
 ) {
-    use razinux_core::workspace::SavedBrightnessSlider;
+    use razinux_core::workspace::{SavedBrightnessSlider, SavedEffectLimits};
     let id = Id::unique(("saved-keyboard-lighting", data.device.id));
     header(
         ui,
@@ -47,26 +49,41 @@ pub(super) fn show_saved_brightness(
     );
     panel(ui, controls);
     let inner = controls.shrink(m::CARD_PADDING);
-    let bounds = Rect::from_min_size(
-        inner.min,
-        Vec2::new(
-            inner.width(),
-            super::super::lighting::saved_brightness_height(),
-        ),
-    );
-    super::super::lighting::saved_brightness(
-        ui,
-        id,
-        bounds,
-        SavedBrightnessSlider::SetSwitchFromLevel,
-        brightness,
-    );
-    hint(
-        ui,
-        id.with("preview"),
-        bounds.min + Vec2::new(s::ZERO, bounds.height() + theme::GAP),
-        "SAVED SETTINGS · PREVIEW UNAVAILABLE",
-    );
+    scope(ui, inner, id.with("saved-controls"), |ui| {
+        egui::ScrollArea::vertical()
+            .id_salt(id.with("scroll"))
+            .auto_shrink([false, false])
+            .show(ui, |ui| {
+                if let Some(effect) = effect {
+                    effects.show_dropdown(ui, id, effect, SavedEffectLimits::DIGITAL_KEYBOARD);
+                    ui.add_space(theme::GAP);
+                }
+                if let Some(brightness) = brightness {
+                    let (bounds, _) = ui.allocate_exact_size(
+                        Vec2::new(
+                            ui.available_width(),
+                            super::super::lighting::saved_brightness_height(),
+                        ),
+                        egui::Sense::hover(),
+                    );
+                    super::super::lighting::saved_brightness(
+                        ui,
+                        id,
+                        bounds,
+                        SavedBrightnessSlider::SetSwitchFromLevel,
+                        brightness,
+                    );
+                }
+                ui.add_space(theme::GAP);
+                hint(
+                    ui,
+                    id.with("preview"),
+                    ui.cursor().min,
+                    "SAVED SETTINGS · PREVIEW UNAVAILABLE",
+                );
+                ui.add_space(theme::CONTROL_HEIGHT);
+            });
+    });
 }
 
 pub(super) fn show(

@@ -1,6 +1,6 @@
 use super::{
-    MacroBindingPlayback, ProfileBundle, SAVED_BRIGHTNESS_RANGE, SavedBrightness, WorkspaceError,
-    validation::text,
+    MacroBindingPlayback, ProfileBundle, SAVED_BRIGHTNESS_RANGE, SavedBrightness,
+    SavedEffectLimits, SavedLightingEffect, WorkspaceError, validation::text,
 };
 use crate::device::DeviceId;
 use serde::{Deserialize, Serialize};
@@ -126,6 +126,8 @@ pub enum ImportedKeyboardProfile {
         #[serde(default, skip_serializing_if = "Option::is_none")]
         brightness: Option<SavedBrightness>,
         #[serde(default, skip_serializing_if = "Option::is_none")]
+        quick_effect: Option<SavedLightingEffect>,
+        #[serde(default, skip_serializing_if = "Option::is_none")]
         game_mode: Option<SavedGameMode>,
     },
 }
@@ -183,6 +185,20 @@ impl ImportedKeyboardProfile {
     pub fn brightness_mut(&mut self) -> Option<&mut SavedBrightness> {
         match self {
             Self::Digital { brightness, .. } => brightness.as_mut(),
+            _ => None,
+        }
+    }
+
+    pub fn quick_effect(&self) -> Option<SavedLightingEffect> {
+        match self {
+            Self::Digital { quick_effect, .. } => *quick_effect,
+            _ => None,
+        }
+    }
+
+    pub fn quick_effect_mut(&mut self) -> Option<&mut SavedLightingEffect> {
+        match self {
+            Self::Digital { quick_effect, .. } => quick_effect.as_mut(),
             _ => None,
         }
     }
@@ -258,6 +274,14 @@ impl ImportedKeyboardProfile {
         }) {
             return Err(WorkspaceError::Invalid(
                 "Invalid saved keyboard brightness".into(),
+            ));
+        }
+        if self
+            .quick_effect()
+            .is_some_and(|effect| !SavedEffectLimits::DIGITAL_KEYBOARD.permits(effect))
+        {
+            return Err(WorkspaceError::Invalid(
+                "Invalid saved keyboard effect".into(),
             ));
         }
         let assignments = match self {

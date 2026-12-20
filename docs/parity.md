@@ -495,3 +495,5 @@ The [saved Pro and modern mouse lighting investigation](research/pro-mouse-saved
 The [Basilisk V3 Pro lighting investigation](research/basilisk-v3-pro-saved-lighting.md) adds saved brightness and its nine standard Chroma effects, including Fire, Starlight and clockwise/anticlockwise Wave. Physical application remains pending.
 
 The [digital keyboard brightness investigation](research/digital-keyboard-saved-brightness.md) adds saved Lighting brightness for six further digital keyboard models using the measured independent switch and integer slider. Per-key layers and physical firmware application remain pending.
+
+The [digital keyboard saved effect investigation](research/digital-keyboard-saved-effects.md) adds twelve standard software-profile lighting effects for the six digital keyboard variants, including model-specific Wave and Wheel direction and Screen areas. Per-key layers, screen capture and physical effect application remain pending.

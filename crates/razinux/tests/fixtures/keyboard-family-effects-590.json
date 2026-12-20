@@ -1,0 +1,522 @@
+[
+  {
+    "productId": 590,
+    "deviceName": "Razer BlackWidow Chroma V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 590",
+        "payload": "eyJndWlkIjoiZml4dHVyZS01OTAiLCJuYW1lIjoiU3RvY2sgNTkwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxMSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7InNjcmVlbiI6ImZ1bGwifX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6eyJtb3VzZU1vdmVUeXBlIjoicmVsYXRpdmUifSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "9768d80f768f4a2ed62b60826f275198"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 590,
+    "deviceName": "Razer BlackWidow Chroma V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 590",
+        "payload": "eyJndWlkIjoiZml4dHVyZS01OTAiLCJuYW1lIjoiU3RvY2sgNTkwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxMiwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7ImNvbG9yMSI6IiMwMGZmMDAiLCJjb2xvckJvb3N0IjoxfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6eyJtb3VzZU1vdmVUeXBlIjoicmVsYXRpdmUifSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "6144afa70f891d77e97139f17a3546eb"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 590,
+    "deviceName": "Razer BlackWidow Chroma V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 590",
+        "payload": "eyJndWlkIjoiZml4dHVyZS01OTAiLCJuYW1lIjoiU3RvY2sgNTkwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoyLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzAwZmYwMCIsImNvbG9yMiI6Im5vLWNvbG9yIiwiaXNSYW5kb20iOmZhbHNlfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6eyJtb3VzZU1vdmVUeXBlIjoicmVsYXRpdmUifSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "4145e3e909fe26321ee6c090fe18ecbf"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 590,
+    "deviceName": "Razer BlackWidow Chroma V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 590",
+        "payload": "eyJndWlkIjoiZml4dHVyZS01OTAiLCJuYW1lIjoiU3RvY2sgNTkwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo4LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnt9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7Im1vdXNlTW92ZVR5cGUiOiJyZWxhdGl2ZSJ9LCJtYXBwaW5ncyI6W119",
+        "hash": "bbafcb28f6e5563c187b9eff78c59822"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 590,
+    "deviceName": "Razer BlackWidow Chroma V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 590",
+        "payload": "eyJndWlkIjoiZml4dHVyZS01OTAiLCJuYW1lIjoiU3RvY2sgNTkwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo1LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzAwZmYwMCIsImR1cmF0aW9uIjoyfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6eyJtb3VzZU1vdmVUeXBlIjoicmVsYXRpdmUifSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "70ad2ba018161de2d7ed063f7d7f11f2"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 590,
+    "deviceName": "Razer BlackWidow Chroma V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 590",
+        "payload": "eyJndWlkIjoiZml4dHVyZS01OTAiLCJuYW1lIjoiU3RvY2sgNTkwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo2LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzAwZmYwMCJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7Im1vdXNlTW92ZVR5cGUiOiJyZWxhdGl2ZSJ9LCJtYXBwaW5ncyI6W119",
+        "hash": "135b43d52eaef93ce1acfa09b2701f6b"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 590,
+    "deviceName": "Razer BlackWidow Chroma V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 590",
+        "payload": "eyJndWlkIjoiZml4dHVyZS01OTAiLCJuYW1lIjoiU3RvY2sgNTkwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjozLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnt9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7Im1vdXNlTW92ZVR5cGUiOiJyZWxhdGl2ZSJ9LCJtYXBwaW5ncyI6W119",
+        "hash": "6023a403131ac43cd56a6ab62b5a186c"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 590,
+    "deviceName": "Razer BlackWidow Chroma V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 590",
+        "payload": "eyJndWlkIjoiZml4dHVyZS01OTAiLCJuYW1lIjoiU3RvY2sgNTkwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo3LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzAwZmYwMCIsImNvbG9yMiI6Im5vLWNvbG9yIiwiaXNSYW5kb20iOmZhbHNlLCJkdXJhdGlvbiI6Mn19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnsibW91c2VNb3ZlVHlwZSI6InJlbGF0aXZlIn0sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "8649cd580792ec97a60d77469951e735"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 590,
+    "deviceName": "Razer BlackWidow Chroma V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 590",
+        "payload": "eyJndWlkIjoiZml4dHVyZS01OTAiLCJuYW1lIjoiU3RvY2sgNTkwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzAwZmYwMCJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7Im1vdXNlTW92ZVR5cGUiOiJyZWxhdGl2ZSJ9LCJtYXBwaW5ncyI6W119",
+        "hash": "ecd96aa781da16df95d99f14adab9924"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 590,
+    "deviceName": "Razer BlackWidow Chroma V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 590",
+        "payload": "eyJndWlkIjoiZml4dHVyZS01OTAiLCJuYW1lIjoiU3RvY2sgNTkwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxOSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7ImNvbG9yMSI6IiMwMGZmMDAiLCJjb2xvcjIiOiIjMDAwMEZGIiwiaXNSYW5kb20iOmZhbHNlLCJkaXJlY3Rpb24iOjF9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7Im1vdXNlTW92ZVR5cGUiOiJyZWxhdGl2ZSJ9LCJtYXBwaW5ncyI6W119",
+        "hash": "64c5abf47a7bae8038e3b701f3a50966"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 590,
+    "deviceName": "Razer BlackWidow Chroma V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 590",
+        "payload": "eyJndWlkIjoiZml4dHVyZS01OTAiLCJuYW1lIjoiU3RvY2sgNTkwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo0LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiZGlyZWN0aW9uIjoyfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6eyJtb3VzZU1vdmVUeXBlIjoicmVsYXRpdmUifSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "99939a9c72bd0b68417821975ea4a3ae"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 590,
+    "deviceName": "Razer BlackWidow Chroma V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 590",
+        "payload": "eyJndWlkIjoiZml4dHVyZS01OTAiLCJuYW1lIjoiU3RvY2sgNTkwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxMywic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7ImRpcmVjdGlvbiI6MX19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnsibW91c2VNb3ZlVHlwZSI6InJlbGF0aXZlIn0sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "f56ff6dc7904c778eaee5b4a00e05754"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 590,
+    "deviceName": "Razer BlackWidow Chroma V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 590",
+        "payload": "eyJndWlkIjoiZml4dHVyZS01OTAiLCJuYW1lIjoiU3RvY2sgNTkwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo0LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiZGlyZWN0aW9uIjoxfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6eyJtb3VzZU1vdmVUeXBlIjoicmVsYXRpdmUifSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "f54b2947630e6cc9beeb38b50adbf4bf"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 590,
+    "deviceName": "Razer BlackWidow Chroma V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 590",
+        "payload": "eyJndWlkIjoiZml4dHVyZS01OTAiLCJuYW1lIjoiU3RvY2sgNTkwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo0LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiZGlyZWN0aW9uIjoyfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6eyJtb3VzZU1vdmVUeXBlIjoicmVsYXRpdmUifSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "99939a9c72bd0b68417821975ea4a3ae"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 590,
+    "deviceName": "Razer BlackWidow Chroma V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 590",
+        "payload": "eyJndWlkIjoiZml4dHVyZS01OTAiLCJuYW1lIjoiU3RvY2sgNTkwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7Im1vdXNlTW92ZVR5cGUiOiJyZWxhdGl2ZSJ9LCJtYXBwaW5ncyI6W119",
+        "hash": "def4c06c1855200d081fb99688743aa4"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 590,
+    "deviceName": "Razer BlackWidow Chroma V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 590",
+        "payload": "eyJndWlkIjoiZml4dHVyZS01OTAiLCJuYW1lIjoiU3RvY2sgNTkwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoyLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6Im5vLWNvbG9yIiwiaXNSYW5kb20iOmZhbHNlfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6eyJtb3VzZU1vdmVUeXBlIjoicmVsYXRpdmUifSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "430f982fb0f6087dab272a75942e01bc"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 590,
+    "deviceName": "Razer BlackWidow Chroma V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 590",
+        "payload": "eyJndWlkIjoiZml4dHVyZS01OTAiLCJuYW1lIjoiU3RvY2sgNTkwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoyLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6ZmFsc2V9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7Im1vdXNlTW92ZVR5cGUiOiJyZWxhdGl2ZSJ9LCJtYXBwaW5ncyI6W119",
+        "hash": "3e705a6085d7f0aaffd1ac4206637072"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 590,
+    "deviceName": "Razer BlackWidow Chroma V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 590",
+        "payload": "eyJndWlkIjoiZml4dHVyZS01OTAiLCJuYW1lIjoiU3RvY2sgNTkwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoyLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6dHJ1ZX19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnsibW91c2VNb3ZlVHlwZSI6InJlbGF0aXZlIn0sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "37393a5337eaf8c8f4c1168c88971f7e"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 590,
+    "deviceName": "Razer BlackWidow Chroma V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 590",
+        "payload": "eyJndWlkIjoiZml4dHVyZS01OTAiLCJuYW1lIjoiU3RvY2sgNTkwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoyLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6ZmFsc2V9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7Im1vdXNlTW92ZVR5cGUiOiJyZWxhdGl2ZSJ9LCJtYXBwaW5ncyI6W119",
+        "hash": "3e705a6085d7f0aaffd1ac4206637072"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 590,
+    "deviceName": "Razer BlackWidow Chroma V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 590",
+        "payload": "eyJndWlkIjoiZml4dHVyZS01OTAiLCJuYW1lIjoiU3RvY2sgNTkwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo1LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImR1cmF0aW9uIjoyfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6eyJtb3VzZU1vdmVUeXBlIjoicmVsYXRpdmUifSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "1bb34355b73fec1efd9d509061282875"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 590,
+    "deviceName": "Razer BlackWidow Chroma V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 590",
+        "payload": "eyJndWlkIjoiZml4dHVyZS01OTAiLCJuYW1lIjoiU3RvY2sgNTkwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo1LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImR1cmF0aW9uIjozfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6eyJtb3VzZU1vdmVUeXBlIjoicmVsYXRpdmUifSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "a7c09f5c6c1c6ac7ea99daae9ee30f70"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 590,
+    "deviceName": "Razer BlackWidow Chroma V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 590",
+        "payload": "eyJndWlkIjoiZml4dHVyZS01OTAiLCJuYW1lIjoiU3RvY2sgNTkwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo2LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7Im1vdXNlTW92ZVR5cGUiOiJyZWxhdGl2ZSJ9LCJtYXBwaW5ncyI6W119",
+        "hash": "2524ffdd325c35a9c8fc425c59cac9d0"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 590,
+    "deviceName": "Razer BlackWidow Chroma V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 590",
+        "payload": "eyJndWlkIjoiZml4dHVyZS01OTAiLCJuYW1lIjoiU3RvY2sgNTkwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxMywic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7ImRpcmVjdGlvbiI6Mn19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnsibW91c2VNb3ZlVHlwZSI6InJlbGF0aXZlIn0sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "38c90dd0179408a2696503bbe0181068"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 590,
+    "deviceName": "Razer BlackWidow Chroma V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 590",
+        "payload": "eyJndWlkIjoiZml4dHVyZS01OTAiLCJuYW1lIjoiU3RvY2sgNTkwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxMywic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7ImRpcmVjdGlvbiI6MX19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnsibW91c2VNb3ZlVHlwZSI6InJlbGF0aXZlIn0sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "f56ff6dc7904c778eaee5b4a00e05754"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 590,
+    "deviceName": "Razer BlackWidow Chroma V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 590",
+        "payload": "eyJndWlkIjoiZml4dHVyZS01OTAiLCJuYW1lIjoiU3RvY2sgNTkwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxMSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7InNjcmVlbiI6ImZ1bGwifX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6eyJtb3VzZU1vdmVUeXBlIjoicmVsYXRpdmUifSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "9768d80f768f4a2ed62b60826f275198"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 590,
+    "deviceName": "Razer BlackWidow Chroma V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 590",
+        "payload": "eyJndWlkIjoiZml4dHVyZS01OTAiLCJuYW1lIjoiU3RvY2sgNTkwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxMSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7InNjcmVlbiI6ImxlZnQifX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6eyJtb3VzZU1vdmVUeXBlIjoicmVsYXRpdmUifSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "eb2dc97ee5f171dbf84017b46163c7b3"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 590,
+    "deviceName": "Razer BlackWidow Chroma V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 590",
+        "payload": "eyJndWlkIjoiZml4dHVyZS01OTAiLCJuYW1lIjoiU3RvY2sgNTkwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxMSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7InNjcmVlbiI6InRvcCJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7Im1vdXNlTW92ZVR5cGUiOiJyZWxhdGl2ZSJ9LCJtYXBwaW5ncyI6W119",
+        "hash": "88afc191d0e4977e8587c3bf17a29333"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 590,
+    "deviceName": "Razer BlackWidow Chroma V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 590",
+        "payload": "eyJndWlkIjoiZml4dHVyZS01OTAiLCJuYW1lIjoiU3RvY2sgNTkwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxMSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7InNjcmVlbiI6InJpZ2h0In19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnsibW91c2VNb3ZlVHlwZSI6InJlbGF0aXZlIn0sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "449c2e49d2904d7870b250df0a38810e"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 590,
+    "deviceName": "Razer BlackWidow Chroma V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 590",
+        "payload": "eyJndWlkIjoiZml4dHVyZS01OTAiLCJuYW1lIjoiU3RvY2sgNTkwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxMSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7InNjcmVlbiI6ImJvdHRvbSJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7Im1vdXNlTW92ZVR5cGUiOiJyZWxhdGl2ZSJ9LCJtYXBwaW5ncyI6W119",
+        "hash": "33369e45e32b459df7c9481f034f24c8"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 590,
+    "deviceName": "Razer BlackWidow Chroma V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 590",
+        "payload": "eyJndWlkIjoiZml4dHVyZS01OTAiLCJuYW1lIjoiU3RvY2sgNTkwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo3LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6Im5vLWNvbG9yIiwiaXNSYW5kb20iOmZhbHNlLCJkdXJhdGlvbiI6Mn19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnsibW91c2VNb3ZlVHlwZSI6InJlbGF0aXZlIn0sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "5a00a8d5481b0d52f322ea014cf2c034"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 590,
+    "deviceName": "Razer BlackWidow Chroma V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 590",
+        "payload": "eyJndWlkIjoiZml4dHVyZS01OTAiLCJuYW1lIjoiU3RvY2sgNTkwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo3LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6ZmFsc2UsImR1cmF0aW9uIjoyfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6eyJtb3VzZU1vdmVUeXBlIjoicmVsYXRpdmUifSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "cf5e02b615fd6aa9aa72dfe9aad816a9"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 590,
+    "deviceName": "Razer BlackWidow Chroma V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 590",
+        "payload": "eyJndWlkIjoiZml4dHVyZS01OTAiLCJuYW1lIjoiU3RvY2sgNTkwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo3LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6dHJ1ZSwiZHVyYXRpb24iOjJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7Im1vdXNlTW92ZVR5cGUiOiJyZWxhdGl2ZSJ9LCJtYXBwaW5ncyI6W119",
+        "hash": "35149540cd3fa3c47fc0520b2ec0afcf"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 590,
+    "deviceName": "Razer BlackWidow Chroma V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 590",
+        "payload": "eyJndWlkIjoiZml4dHVyZS01OTAiLCJuYW1lIjoiU3RvY2sgNTkwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo3LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6ZmFsc2UsImR1cmF0aW9uIjoyfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6eyJtb3VzZU1vdmVUeXBlIjoicmVsYXRpdmUifSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "cf5e02b615fd6aa9aa72dfe9aad816a9"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 590,
+    "deviceName": "Razer BlackWidow Chroma V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 590",
+        "payload": "eyJndWlkIjoiZml4dHVyZS01OTAiLCJuYW1lIjoiU3RvY2sgNTkwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo3LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6ZmFsc2UsImR1cmF0aW9uIjozfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6eyJtb3VzZU1vdmVUeXBlIjoicmVsYXRpdmUifSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "c493615a5d6083e242211cd5f7ea20f7"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 590,
+    "deviceName": "Razer BlackWidow Chroma V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 590",
+        "payload": "eyJndWlkIjoiZml4dHVyZS01OTAiLCJuYW1lIjoiU3RvY2sgNTkwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxMiwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7ImNvbG9yQm9vc3QiOjEuNzV9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7Im1vdXNlTW92ZVR5cGUiOiJyZWxhdGl2ZSJ9LCJtYXBwaW5ncyI6W119",
+        "hash": "5a1ab0a958abf4e25b24dbdf4383f772"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 590,
+    "deviceName": "Razer BlackWidow Chroma V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 590",
+        "payload": "eyJndWlkIjoiZml4dHVyZS01OTAiLCJuYW1lIjoiU3RvY2sgNTkwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxOSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7ImNvbG9yMSI6IiMyNDY4YWMiLCJjb2xvcjIiOiIjMDAwMEZGIiwiaXNSYW5kb20iOmZhbHNlLCJkaXJlY3Rpb24iOjF9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7Im1vdXNlTW92ZVR5cGUiOiJyZWxhdGl2ZSJ9LCJtYXBwaW5ncyI6W119",
+        "hash": "e4cb83f075051fbb64fc787a59e4f8f6"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 590,
+    "deviceName": "Razer BlackWidow Chroma V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 590",
+        "payload": "eyJndWlkIjoiZml4dHVyZS01OTAiLCJuYW1lIjoiU3RvY2sgNTkwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxOSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7ImNvbG9yMSI6IiMyNDY4YWMiLCJjb2xvcjIiOiIjYWM2ODI0IiwiaXNSYW5kb20iOmZhbHNlLCJkaXJlY3Rpb24iOjF9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7Im1vdXNlTW92ZVR5cGUiOiJyZWxhdGl2ZSJ9LCJtYXBwaW5ncyI6W119",
+        "hash": "376afdf68cc0f52363c6078957883ef6"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 590,
+    "deviceName": "Razer BlackWidow Chroma V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 590",
+        "payload": "eyJndWlkIjoiZml4dHVyZS01OTAiLCJuYW1lIjoiU3RvY2sgNTkwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxOSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7ImNvbG9yMSI6IiMyNDY4YWMiLCJjb2xvcjIiOiIjYWM2ODI0IiwiaXNSYW5kb20iOnRydWUsImRpcmVjdGlvbiI6MX19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnsibW91c2VNb3ZlVHlwZSI6InJlbGF0aXZlIn0sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "5bc6e11d24613195bf3770404cbb34f9"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 590,
+    "deviceName": "Razer BlackWidow Chroma V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 590",
+        "payload": "eyJndWlkIjoiZml4dHVyZS01OTAiLCJuYW1lIjoiU3RvY2sgNTkwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxOSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7ImNvbG9yMSI6IiMyNDY4YWMiLCJjb2xvcjIiOiIjYWM2ODI0IiwiaXNSYW5kb20iOmZhbHNlLCJkaXJlY3Rpb24iOjF9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7Im1vdXNlTW92ZVR5cGUiOiJyZWxhdGl2ZSJ9LCJtYXBwaW5ncyI6W119",
+        "hash": "376afdf68cc0f52363c6078957883ef6"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 590,
+    "deviceName": "Razer BlackWidow Chroma V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 590",
+        "payload": "eyJndWlkIjoiZml4dHVyZS01OTAiLCJuYW1lIjoiU3RvY2sgNTkwIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxOSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7ImNvbG9yMSI6IiMyNDY4YWMiLCJjb2xvcjIiOiIjYWM2ODI0IiwiaXNSYW5kb20iOmZhbHNlLCJkaXJlY3Rpb24iOjB9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7Im1vdXNlTW92ZVR5cGUiOiJyZWxhdGl2ZSJ9LCJtYXBwaW5ncyI6W119",
+        "hash": "4e9363c2d34ae9cf18c3af5be506773a"
+      }
+    ],
+    "macros": []
+  }
+]

@@ -308,7 +308,7 @@ fn saved_brightness_uses_the_measured_switch_and_slider_behaviour() {
             if matches!(product, 110 | 113 | 152) {
                 None
             } else {
-                Some(razinux_core::workspace::SavedMouseEffect::Spectrum)
+                Some(razinux_core::workspace::SavedLightingEffect::Spectrum)
             }
         );
         let mut edited = baseline;
@@ -372,8 +372,10 @@ fn saved_brightness_uses_the_measured_switch_and_slider_behaviour() {
 
 #[test]
 fn saved_effects_use_the_measured_model_choices_and_persist_independently() {
-    use SavedMouseEffectKind as Kind;
-    use razinux_core::workspace::{SavedMouseEffect, SavedMouseEffectKind, SavedWaveDirection};
+    use SavedLightingEffectKind as Kind;
+    use razinux_core::workspace::{
+        SavedLightingEffect, SavedLightingEffectKind, SavedWaveDirection,
+    };
     for product in [70, 92, 108, 120, 132, 133, 150] {
         let with_wave = matches!(product, 70 | 108);
         let choices = if with_wave {
@@ -392,7 +394,7 @@ fn saved_effects_use_the_measured_model_choices_and_persist_independently() {
             .unwrap();
         let (_, baseline) = original.editable_lighting().unwrap();
         assert_eq!(baseline.effect_choices(), choices);
-        assert_eq!(baseline.quick_effect, Some(SavedMouseEffect::Spectrum));
+        assert_eq!(baseline.quick_effect, Some(SavedLightingEffect::Spectrum));
         let original_mouse = original.clone();
         let original_profile = reference.bundle.profile.clone();
         let mut workspace = Workspace::default();
@@ -435,7 +437,7 @@ fn saved_effects_use_the_measured_model_choices_and_persist_independently() {
             ("3", SavedWaveDirection::Up),
             ("4", SavedWaveDirection::Down),
         ] {
-            let wave = SavedMouseEffect::Wave { direction };
+            let wave = SavedLightingEffect::Wave { direction };
             let expected = edited;
             let trial = razinux_core::workspace::SavedMouseLighting {
                 quick_effect: Some(wave),
@@ -479,7 +481,7 @@ fn saved_effects_use_the_measured_model_choices_and_persist_independently() {
             }
         }
         let rotational = razinux_core::workspace::SavedMouseLighting {
-            quick_effect: Some(SavedMouseEffect::Wave {
+            quick_effect: Some(SavedLightingEffect::Wave {
                 direction: SavedWaveDirection::Clockwise,
             }),
             ..edited
@@ -513,7 +515,7 @@ fn saved_effects_use_the_measured_model_choices_and_persist_independently() {
 #[test]
 fn saved_custom_effect_parameters_match_the_original_storage_writer() {
     use razinux_core::workspace::{
-        SavedAudioGain, SavedEffectColor, SavedMouseEffect as Effect, SavedReactiveDuration,
+        SavedAudioGain, SavedEffectColor, SavedLightingEffect as Effect, SavedReactiveDuration,
         SavedTidalDirection,
     };
     let first = SavedEffectColor::Rgb([0x24, 0x68, 0xac]);

@@ -423,7 +423,7 @@ pub struct ImportedMouseProfile {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub smart_dimming: Option<SavedBrightness>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
-    pub quick_effect: Option<SavedMouseEffect>,
+    pub quick_effect: Option<SavedLightingEffect>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub performance: Option<SavedMousePerformance>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -570,6 +570,12 @@ pub struct SavedBrightnessEdit {
     pub edited: SavedBrightness,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct SavedEffectEdit {
+    pub expected: SavedLightingEffect,
+    pub edited: SavedLightingEffect,
+}
+
 pub const SAVED_BRIGHTNESS_RANGE: Range = Range {
     min: 0,
     max: 100,
@@ -582,11 +588,11 @@ pub struct SavedMouseLighting {
     pub effect_limits: SavedEffectLimits,
     pub brightness: Option<SavedBrightness>,
     pub smart_dimming: Option<SavedBrightness>,
-    pub quick_effect: Option<SavedMouseEffect>,
+    pub quick_effect: Option<SavedLightingEffect>,
 }
 
 impl SavedMouseLighting {
-    pub fn effect_choices(self) -> &'static [SavedMouseEffectKind] {
+    pub fn effect_choices(self) -> &'static [SavedLightingEffectKind] {
         if self.quick_effect.is_some() {
             self.effect_limits.kinds
         } else {
@@ -627,11 +633,11 @@ impl SavedBrightnessSlider {
 }
 
 impl ImportedMouseProfile {
-    fn saved_effect_kinds(&self) -> &'static [SavedMouseEffectKind] {
+    fn saved_effect_kinds(&self) -> &'static [SavedLightingEffectKind] {
         if self.is_naga() {
-            &SavedMouseEffectKind::NAGA_PRO
+            &SavedLightingEffectKind::NAGA_PRO
         } else if let Some(product) = self.source_product_id {
-            SavedMouseEffectKind::for_legacy_wired_product(product)
+            SavedLightingEffectKind::for_legacy_wired_product(product)
         } else {
             match SavedMouseModel::from_profile(self) {
                 Some(
@@ -640,9 +646,9 @@ impl ImportedMouseProfile {
                     | SavedMouseModel::DeathAdderV2Pro
                     | SavedMouseModel::BasiliskV3XHyperSpeed
                     | SavedMouseModel::Viper8Khz,
-                ) => &SavedMouseEffectKind::NAGA_PRO,
-                Some(SavedMouseModel::Cobra) => &SavedMouseEffectKind::COBRA,
-                Some(SavedMouseModel::BasiliskV3Pro) => &SavedMouseEffectKind::BASILISK_V3_PRO,
+                ) => &SavedLightingEffectKind::NAGA_PRO,
+                Some(SavedMouseModel::Cobra) => &SavedLightingEffectKind::COBRA,
+                Some(SavedMouseModel::BasiliskV3Pro) => &SavedLightingEffectKind::BASILISK_V3_PRO,
                 _ => &[],
             }
         }
@@ -1047,6 +1053,7 @@ pub enum WorkspaceEdit {
         assignments: Vec<SavedKeyboardAssignment>,
         game_mode: Option<SavedGameModeEdit>,
         brightness: Option<SavedBrightnessEdit>,
+        quick_effect: Option<SavedEffectEdit>,
     },
     PutRule(AppRule),
     MoveRule {
@@ -1148,10 +1155,11 @@ pub enum ImportConflict {
     Replace,
     KeepBoth,
 }
-mod saved_mouse_effect;
-pub use saved_mouse_effect::{
-    SavedAudioGain, SavedEffectColor, SavedEffectLimits, SavedMouseEffect, SavedMouseEffectKind,
-    SavedReactiveDuration, SavedTidalDirection, SavedWaveDirection,
+mod saved_lighting_effect;
+pub use saved_lighting_effect::{
+    SavedAmbientScreen, SavedAudioGain, SavedEffectColor, SavedEffectLimits, SavedLightingEffect,
+    SavedLightingEffectKind, SavedReactiveDuration, SavedTidalDirection, SavedWaveDirection,
+    SavedWheelDirection,
 };
 
 mod headset_profiles;

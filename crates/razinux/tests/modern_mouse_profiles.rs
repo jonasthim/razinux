@@ -231,7 +231,7 @@ fn saved_profiles_reject_rates_and_axes_outside_the_measured_layout() {
 fn saved_chroma_mouse_lighting_uses_measured_model_effects_and_brightness() {
     use razinux_core::workspace::{
         ImportConflict, SavedAudioGain, SavedBrightness, SavedBrightnessSlider, SavedEffectColor,
-        SavedMouseEffect as Effect, SavedMouseEffectKind as Kind, SavedReactiveDuration,
+        SavedLightingEffect as Effect, SavedLightingEffectKind as Kind, SavedReactiveDuration,
         SavedTidalDirection, Workspace, WorkspaceEdit,
     };
     use razinux_service::workspace_repository::{decode_workspace, encode_workspace};
@@ -389,8 +389,8 @@ fn saved_chroma_mouse_lighting_uses_measured_model_effects_and_brightness() {
 #[test]
 fn basilisk_pro_saved_lighting_keeps_nine_effects_and_rotational_wave() {
     use razinux_core::workspace::{
-        ImportConflict, SavedBrightnessSlider, SavedEffectColor, SavedMouseEffect as Effect,
-        SavedMouseEffectKind as Kind, SavedReactiveDuration, SavedWaveDirection, Workspace,
+        ImportConflict, SavedBrightnessSlider, SavedEffectColor, SavedLightingEffect as Effect,
+        SavedLightingEffectKind as Kind, SavedReactiveDuration, SavedWaveDirection, Workspace,
         WorkspaceEdit,
     };
     use razinux_service::workspace_repository::{decode_workspace, encode_workspace};

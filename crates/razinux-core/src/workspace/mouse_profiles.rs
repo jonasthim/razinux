@@ -2,7 +2,7 @@ use super::{
     BASILISK_V3_MODEL, MouseBindingInput, MouseButtonAction, MouseButtonBinding, MouseButtonLayer,
     MouseButtonTurbo, MouseKeyBinding, MouseProfileNavigation, MouseScrollDirection,
     MouseScrollMode, MouseSensitivityAction, MouseSensitivityBinding, MouseSideplate,
-    NAGA_PRO_MODEL, ProfileBundle, SavedBrightness, SavedMouseAssignment, SavedMouseEffect,
+    NAGA_PRO_MODEL, ProfileBundle, SavedBrightness, SavedLightingEffect, SavedMouseAssignment,
     SavedMouseModel, SavedMousePerformance, SavedMouseScrollWheel, VIPER_MINI_MODEL,
 };
 use crate::{device::DeviceId, settings::Sensitivity};
@@ -265,7 +265,7 @@ fn mouse_profile_defaults(model: &str, name: String) -> (ProfileBundle, DeviceId
             .imported_mice
             .get_mut(&entry)
             .expect("unbound mouse has just been inserted")
-            .quick_effect = Some(SavedMouseEffect::Spectrum);
+            .quick_effect = Some(SavedLightingEffect::Spectrum);
     }
     (bundle, entry)
 }
