@@ -646,6 +646,7 @@ pub enum StandardMouseMacroLayout {
     DeathAdderV3Pro,
     DeathAdderV3ProHyperPolling,
     DeathAdderV3HyperSpeed,
+    OrochiV2,
     ViperV3Pro,
 }
 
@@ -664,6 +665,7 @@ impl StandardMouseMacroLayout {
         match self {
             Self::ViperV3Pro => PairedLayerHoldLayout::ViperV3Pro,
             Self::DeathAdderV3HyperSpeed => PairedLayerHoldLayout::DeathAdderV3HyperSpeed,
+            Self::OrochiV2 => PairedLayerHoldLayout::OrochiV2,
             _ => PairedLayerHoldLayout::StandardMouse,
         }
     }
@@ -675,6 +677,7 @@ pub enum PairedLayerHoldLayout {
     StandardMouse,
     CobraPro,
     DeathAdderV3HyperSpeed,
+    OrochiV2,
     ViperV3Pro,
 }
 
@@ -683,7 +686,7 @@ impl PairedLayerHoldLayout {
         use MouseBindingInput::*;
         match input {
             PrimaryClick | SecondaryClick | WheelClick | SideFront | SideBack => true,
-            SensitivityCycle => self == Self::StandardMouse,
+            SensitivityCycle => matches!(self, Self::StandardMouse | Self::OrochiV2),
             SensitivityUp | SensitivityDown | ProfileCycle => self == Self::CobraPro,
             _ => false,
         }
@@ -700,7 +703,7 @@ impl PairedLayerHoldLayout {
     pub fn supports_mouse_turbo(self, input: MouseBindingInput) -> bool {
         use MouseBindingInput::*;
         match self {
-            Self::ViperV3Pro | Self::DeathAdderV3HyperSpeed => {
+            Self::ViperV3Pro | Self::DeathAdderV3HyperSpeed | Self::OrochiV2 => {
                 matches!(
                     input,
                     PrimaryClick | SecondaryClick | WheelClick | SideFront | SideBack
@@ -711,11 +714,38 @@ impl PairedLayerHoldLayout {
     }
 
     pub fn supports_sensitivity(self, input: MouseBindingInput) -> bool {
-        self != Self::DeathAdderV3HyperSpeed
+        !matches!(self, Self::DeathAdderV3HyperSpeed | Self::OrochiV2)
             || !matches!(
                 input,
                 MouseBindingInput::WheelUp | MouseBindingInput::WheelDown
             )
+    }
+
+    pub(crate) fn supports_stored_button(self, binding: &MouseButtonBinding) -> bool {
+        if self != Self::OrochiV2 {
+            return true;
+        }
+        if !self.inputs().contains(&binding.input) {
+            return false;
+        }
+        if binding.turbo.is_some_and(|turbo| {
+            turbo.enabled
+                && (!self.supports_mouse_turbo(binding.input)
+                    || !turbo.keys_per_second.is_some_and(|rate| {
+                        MouseButtonTurbo::NAGA_EDITOR_RATE_RANGE.contains(&rate.get())
+                    }))
+        }) {
+            return false;
+        }
+        if let MouseButtonAction::Sensitivity(settings) = binding.action {
+            return self.supports_sensitivity(binding.input)
+                && !settings.independent
+                && settings.x == settings.y
+                && super::SavedMouseModel::OrochiV2
+                    .dpi_range()
+                    .contains(settings.x);
+        }
+        true
     }
 
     pub fn supports_profile_cycling(self, input: MouseBindingInput) -> bool {
@@ -724,9 +754,10 @@ impl PairedLayerHoldLayout {
 
     pub(crate) fn inputs(self) -> &'static [MouseBindingInput] {
         match self {
-            Self::StandardMouse | Self::DeathAdderV3HyperSpeed | Self::ViperV3Pro => {
-                &MouseBindingInput::STANDARD_MOUSE_PROFILE_INPUTS
-            }
+            Self::StandardMouse
+            | Self::DeathAdderV3HyperSpeed
+            | Self::ViperV3Pro
+            | Self::OrochiV2 => &MouseBindingInput::STANDARD_MOUSE_PROFILE_INPUTS,
             Self::CobraPro => &MouseBindingInput::COBRA_PRO_PROFILE_INPUTS,
         }
     }

@@ -1,8 +1,11 @@
 use super::{
-    Record, Synapse4File, mouse_performance::dual_rate_profile, naga::invalid,
+    Record, Synapse4File,
+    mouse_performance::dual_rate_profile,
+    naga::invalid,
+    naga_bindings::{Layout, import_bindings},
     naga_v2_pro::unmapped_assignment_count,
 };
-use crate::workspace::{ProfileBundle, SavedMouseModel};
+use crate::workspace::{ProfileBundle, SavedMouseModel, StandardMouseMacroLayout};
 use std::io;
 
 pub const NAGA_V2_HYPERSPEED_PROFILE_PRODUCT: u32 = 180;
@@ -11,6 +14,7 @@ pub const OROCHI_V2_PROFILE_PRODUCTS: [u32; 2] = [148, 224];
 pub struct HyperSpeedMouseProfileImport {
     pub bundle: ProfileBundle,
     pub skipped_button_assignments: usize,
+    pub skipped_macro_assignments: usize,
 }
 
 impl Synapse4File {
@@ -34,11 +38,25 @@ impl Synapse4File {
         let Some(Record::Decoded { name, payload, .. }) = self.profiles.get(index) else {
             return Err(invalid("Choose an existing, decoded profile record"));
         };
-        let (bundle, _) = dual_rate_profile(payload, name.clone(), model, None)?;
+        let (mut bundle, entry) = dual_rate_profile(payload, name.clone(), model, None)?;
+        let (skipped_button_assignments, skipped_macro_assignments) =
+            if matches!(model, SavedMouseModel::OrochiV2) {
+                let skipped = import_bindings(payload, entry, &mut bundle.profile)?;
+                let macros = self.import_mouse_macro_links(
+                    payload,
+                    entry,
+                    &mut bundle,
+                    Layout::StandardMacroMouse(StandardMouseMacroLayout::OrochiV2),
+                )?;
+                (skipped, macros)
+            } else {
+                (unmapped_assignment_count(payload), 0)
+            };
         bundle.validate().map_err(invalid)?;
         Ok(HyperSpeedMouseProfileImport {
             bundle,
-            skipped_button_assignments: unmapped_assignment_count(payload),
+            skipped_button_assignments,
+            skipped_macro_assignments,
         })
     }
 }
