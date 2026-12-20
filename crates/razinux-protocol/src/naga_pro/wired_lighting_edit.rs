@@ -144,8 +144,8 @@ impl WiredBrightnessEdit {
         };
         baseline.is_valid()
             && wheel.region.id.get() == 1
-            && (logo.region.id.get(), logo.raw) == (4, 191)
-            && (backlight.region.id.get(), backlight.raw) == (5, 0)
+            && logo.region.id.get() == 4
+            && backlight.region.id.get() == 5
     }
 
     pub fn new_all_zones(baseline: &Observation, percent: u8) -> Result<Self, PlanError> {
@@ -915,7 +915,7 @@ mod tests {
             WiredBrightnessEdit::new_wired_wheel_trial(&baseline, wheel, 101),
             Err(PlanError::PercentOutOfRange)
         );
-        baseline.samples[1].raw = 127;
+        baseline.samples[1].region.id = NonZeroU8::new(6).unwrap();
         assert_eq!(
             WiredBrightnessEdit::new_wired_wheel_trial(&baseline, wheel, 50),
             Err(PlanError::InvalidObservation)
@@ -940,6 +940,37 @@ mod tests {
             ))
         );
         assert!(device.writes.is_empty());
+    }
+
+    #[cfg(feature = "naga-wired-brightness-trial")]
+    #[test]
+    fn wired_trial_preserves_all_zero_and_custom_untouched_baselines() {
+        // Both selectors reported all zero on the connected mouse after the
+        // previous physical trial. The mixed case is an authored fixture.
+        for original in [[0, 0, 0], [64, 87, 201]] {
+            let mut device = SimulatedLighting::new(original);
+            let baseline = device.observe();
+            let edit =
+                WiredBrightnessEdit::new_wired_wheel_trial(&baseline, NonZeroU8::MIN, 25).unwrap();
+            let mut encoder = Protocol25Encoder::default();
+            let applied = edit
+                .apply_with_transport(&mut encoder, |request| {
+                    device.exchange_with_blue_wheel(request)
+                })
+                .unwrap();
+            assert_eq!(device.brightness, [63, original[1], original[2]]);
+            assert_eq!(device.live_brightness, [63, original[1], original[2]]);
+            let restored = edit
+                .restoration(&applied)
+                .unwrap()
+                .apply_with_transport(&mut encoder, |request| {
+                    device.exchange_with_blue_wheel(request)
+                })
+                .unwrap();
+            assert_eq!(restored, baseline);
+            assert_eq!(device.brightness, original);
+            assert_eq!(device.live_brightness, original);
+        }
     }
 
     #[cfg(feature = "naga-wired-brightness-trial")]

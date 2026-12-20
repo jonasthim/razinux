@@ -322,9 +322,8 @@ fn wired_wheel_trial_checks_firmware_and_the_same_light_state_at_apply() {
     lab.live_brightness[2] = 50;
     let changed =
         WiredWheelEffectTrial::read(&mut encoder, |request| lab.exchange(request)).unwrap();
-    assert_eq!(
-        WiredWheelEffectTrial::new(&changed, WheelTrialEffect::Static([0x24, 0x68, 0xac])),
-        Err(PlanError::UnsupportedBaseline)
+    assert!(
+        WiredWheelEffectTrial::new(&changed, WheelTrialEffect::Static([0x24, 0x68, 0xac])).is_ok()
     );
     assert_eq!(
         edit.apply_with_transport(&mut encoder, |request| lab.exchange(request)),
@@ -392,4 +391,29 @@ fn wired_wheel_effect_preserves_measured_nondefault_brightness_and_rejects_live_
     );
     assert_eq!(lab.brightness, [127, 191, 0]);
     assert_eq!(lab.live_brightness, [127, 191, 0]);
+}
+
+#[cfg(feature = "naga-wired-wheel-lighting-trial")]
+#[test]
+fn wired_wheel_effect_accepts_the_measured_all_zero_brightness_baseline() {
+    use razinux_protocol::naga_pro::wired_effect_edit::{WheelTrialEffect, WiredWheelEffectTrial};
+    let mut lab = LightingLab::new(Fault::None);
+    lab.brightness = [0; 3];
+    lab.live_brightness = [0; 3];
+    let mut encoder = Protocol25Encoder::default();
+    let baseline =
+        WiredWheelEffectTrial::read(&mut encoder, |request| lab.exchange(request)).unwrap();
+    let edit = WiredWheelEffectTrial::new(&baseline, WheelTrialEffect::Static([0x24, 0x68, 0xac]))
+        .unwrap();
+    let applied = edit
+        .apply_with_transport(&mut encoder, |request| lab.exchange(request))
+        .unwrap();
+    let off = WiredWheelEffectTrial::new(&applied, WheelTrialEffect::Off).unwrap();
+    assert_eq!(
+        off.apply_with_transport(&mut encoder, |request| lab.exchange(request))
+            .unwrap(),
+        baseline
+    );
+    assert_eq!(lab.brightness, [0; 3]);
+    assert_eq!(lab.live_brightness, [0; 3]);
 }

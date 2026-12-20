@@ -4709,7 +4709,7 @@ fn wheel_lighting_snapshot(
 
 #[cfg(feature = "naga-wired-brightness-trial")]
 #[test]
-fn desktop_wired_brightness_trial_stages_and_restores_exact_observed_values() {
+fn desktop_wired_brightness_trial_stages_from_zero_and_restores_exact_observed_values() {
     use eframe::egui::{
         Event,
         accesskit::{Action, ActionData, ActionRequest, Role, TreeId},
@@ -4725,7 +4725,9 @@ fn desktop_wired_brightness_trial_stages_and_restores_exact_observed_values() {
         0x5c, 0xe1, 0xe6,
     ])))
     .unwrap();
-    snapshot["brightness"]["samples"][0]["raw"] = serde_json::json!(189);
+    for sample in snapshot["brightness"]["samples"].as_array_mut().unwrap() {
+        sample["raw"] = serde_json::json!(0);
+    }
     let baseline: NagaLightingObservation =
         serde_json::from_value(snapshot["brightness"].clone()).unwrap();
     let device_state = Arc::new(Mutex::new(baseline.clone()));

@@ -716,3 +716,21 @@ The new range still needs physical acceptance on firmware `2.1.0.0`.
 | --- | --- |
 | Archived full-range replay | `02ac1a73876ca17540a3096e10bc168689221f4cce299f0ad21192bd6e67ba6c` |
 | Source, fixtures, probe and byte-identical result manifest | `d3e72ce341b23a5b36ea9b49486fb76645ec9159825f805fe43c0f8184b24a02` |
+
+A later read-only observation of the same wired model on 20 December 2026
+returned raw zero for all three regions through both brightness selectors.
+The wheel and logo effects were Off and the backlight effect remained
+Spectrum. The wider control therefore preserves the actual observed
+brightness of the other zones instead of requiring a particular set of
+values. The physical observation has SHA-256
+`63e2d5286458f019e8a0bce8dc7da157852ac48464a177d9a3cafc1d19f1dafb`.
+
+Two identical further archived-dispatcher runs started with the observed
+all-zero brightness values, applied wheel 25% and 100% in separate cases,
+then restored raw zero. A third authored mixed baseline of `64, 87, 201`
+verified an edit and exact restoration of the wheel while retaining both
+other brightness banks. The exact source, fixtures and replay receipt
+manifest has SHA-256
+`e4740641fb196a6d94527f51d9cad2f01928b734e7609f20244f3b87e8a67050`.
+The new writes remain emulated until the operator exercises them on the
+physical mouse.
