@@ -1,0 +1,13 @@
+{
+  "productId": 124,
+  "deviceName": "Razer DeathAdder V2 Pro",
+  "category": "MOUSE",
+  "profiles": [
+    {
+      "name": "Stock 124",
+      "payload": "eyJndWlkIjoiZml4dHVyZS0xMjQiLCJuYW1lIjoiU3RvY2sgMTI0IiwiZHBpIjp7IngiOjgwMCwieSI6ODAwfSwiYnJpZ2h0bmVzcyI6eyJpc0VuYWJsZWQiOnRydWUsInZhbHVlIjozM30sInN3aXRjaE9mZkxpZ2h0aW5nIjp7ImlzRGlzcGxheU9uIjpmYWxzZSwiaXNJZGxlRW5hYmxlZCI6ZmFsc2UsImlkbGVNaW51dGVzIjoxfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjUsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMDBmZjAwIiwiZHVyYXRpb24iOjJ9LCJyZWdpb25JZCI6MH0sImxlZFBvd2VyU2V0dGluZ3MiOnsiaWRsZVN0YXRlIjoxLCJpZGxlVmFsdWUiOjYwfSwibG93UG93ZXJNb2RlIjo1LCJtYXBwaW5ncyI6W10sImRwaVN0YWdlcyI6eyJzdGFnZXMiOlt7IngiOjQwMCwieSI6NDAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9LHsieCI6ODAwLCJ5Ijo4MDAsImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZX0seyJ4IjoxNjAwLCJ5IjoxNjAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9LHsieCI6MzIwMCwieSI6MzIwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfSx7IngiOjY0MDAsInkiOjY0MDAsImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZX1dLCJhY3RpdmUiOjMsImVuYWJsZSI6dHJ1ZSwiY291bnQiOjV9LCJwb2xsaW5nUmF0ZSI6MTAwMCwicG9sbGluZ1JhdGVXaXJlbGVzcyI6MTAwMH0=",
+      "hash": "cf70ad1d3b3107be255c1bca0cbe31db"
+    }
+  ],
+  "macros": []
+}

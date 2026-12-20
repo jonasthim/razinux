@@ -226,3 +226,162 @@ fn saved_profiles_reject_rates_and_axes_outside_the_measured_layout() {
     settings.sensitivity.stages[0][1] = 500;
     assert!(!settings.valid_for(limits));
 }
+
+#[test]
+fn saved_chroma_mouse_lighting_uses_measured_model_effects_and_brightness() {
+    use razinux_core::workspace::{
+        ImportConflict, SavedAudioGain, SavedBrightnessSlider, SavedEffectColor,
+        SavedMouseBrightness, SavedMouseEffect as Effect, SavedMouseEffectKind as Kind,
+        SavedReactiveDuration, SavedTidalDirection, Workspace, WorkspaceEdit,
+    };
+    use razinux_service::workspace_repository::{decode_workspace, encode_workspace};
+    let load = |name: &str, product| {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!(
+            "tests/fixtures/pro-mouse-{name}-{product}.synapse4"
+        ));
+        Synapse4File::from_bytes(&std::fs::read(path).unwrap())
+            .unwrap()
+            .draft_legacy_pro_mouse_profile(0)
+            .unwrap()
+            .bundle
+    };
+    let first = SavedEffectColor::Rgb([0x24, 0x68, 0xac]);
+    let second = SavedEffectColor::Rgb([0xac, 0x68, 0x24]);
+    for product in [103, 122, 124, 145, 163, 185] {
+        let initial = load("brightness", product);
+        let (&device, original) = initial.profile.imported_mice.first_key_value().unwrap();
+        let (slider, mut edited) = original.editable_lighting().unwrap();
+        assert_eq!(slider, SavedBrightnessSlider::SetSwitchFromLevel);
+        let choices = if product == 163 {
+            &Kind::COBRA[..]
+        } else {
+            &Kind::NAGA_PRO[..]
+        };
+        assert_eq!(edited.effect_choices(), choices);
+        assert_eq!(
+            edited.brightness,
+            Some(SavedMouseBrightness {
+                enabled: false,
+                percent: 100
+            })
+        );
+        let original_mouse = original.clone();
+        let original_profile = initial.profile.clone();
+        let mut workspace = Workspace::default();
+        let profile = workspace
+            .import_profile(initial, ImportConflict::Reject)
+            .unwrap();
+        let expected = edited;
+        slider.set_level(edited.brightness.as_mut().unwrap(), 25);
+        workspace
+            .edit(WorkspaceEdit::EditSavedMouseLighting {
+                profile,
+                device,
+                expected,
+                edited,
+            })
+            .unwrap();
+        let effects = [
+            (
+                1,
+                Kind::Static,
+                Effect::Static {
+                    color: [0x24, 0x68, 0xac],
+                },
+            ),
+            (
+                2,
+                Kind::Breathing,
+                Effect::Breathing {
+                    first,
+                    second,
+                    random: false,
+                },
+            ),
+            (
+                5,
+                Kind::Reactive,
+                Effect::Reactive {
+                    color: [0x24, 0x68, 0xac],
+                    duration: SavedReactiveDuration::Long,
+                },
+            ),
+            (
+                12,
+                Kind::Audio,
+                Effect::Audio {
+                    color: None,
+                    gain: SavedAudioGain::try_from(7).unwrap(),
+                },
+            ),
+            (
+                19,
+                Kind::Tidal,
+                Effect::Tidal {
+                    first,
+                    second,
+                    random: false,
+                    direction: SavedTidalDirection::In,
+                },
+            ),
+        ];
+        for (id, kind, custom) in effects {
+            let expected = edited;
+            if !choices.contains(&kind) {
+                let mut invalid = edited;
+                invalid.quick_effect = Some(custom);
+                assert!(
+                    workspace
+                        .edit(WorkspaceEdit::EditSavedMouseLighting {
+                            profile,
+                            device,
+                            expected,
+                            edited: invalid
+                        })
+                        .is_err()
+                );
+                continue;
+            }
+            for (name, value) in [
+                (format!("effect-{id}"), kind.naga_default()),
+                (format!("custom-{id}"), custom),
+            ] {
+                let measured = load(&name, product);
+                assert_eq!(
+                    measured
+                        .profile
+                        .imported_mice
+                        .values()
+                        .next()
+                        .unwrap()
+                        .quick_effect,
+                    Some(value)
+                );
+                let expected = edited;
+                edited.quick_effect = Some(value);
+                workspace
+                    .edit(WorkspaceEdit::EditSavedMouseLighting {
+                        profile,
+                        device,
+                        expected,
+                        edited,
+                    })
+                    .unwrap();
+            }
+        }
+        let reopened = decode_workspace(&encode_workspace(&workspace).unwrap())
+            .unwrap()
+            .export_profile(profile)
+            .unwrap();
+        let mut wanted = original_mouse;
+        wanted.brightness = edited.brightness;
+        wanted.quick_effect = edited.quick_effect;
+        assert_eq!(reopened.profile.imported_mice[&device], wanted);
+        assert_eq!(
+            reopened.profile.mouse_buttons,
+            original_profile.mouse_buttons
+        );
+        assert_eq!(reopened.profile.mouse_keys, original_profile.mouse_keys);
+        assert_eq!(reopened.profile.devices, original_profile.devices);
+    }
+}

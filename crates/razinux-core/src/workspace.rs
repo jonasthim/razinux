@@ -627,7 +627,17 @@ impl ImportedMouseProfile {
         } else if let Some(product) = self.source_product_id {
             SavedMouseEffectKind::for_legacy_wired_product(product)
         } else {
-            &[]
+            match SavedMouseModel::from_profile(self) {
+                Some(
+                    SavedMouseModel::NagaTrinity
+                    | SavedMouseModel::ViperUltimate
+                    | SavedMouseModel::DeathAdderV2Pro
+                    | SavedMouseModel::BasiliskV3XHyperSpeed
+                    | SavedMouseModel::Viper8Khz,
+                ) => &SavedMouseEffectKind::NAGA_PRO,
+                Some(SavedMouseModel::Cobra) => &SavedMouseEffectKind::COBRA,
+                _ => &[],
+            }
         }
     }
 
@@ -637,7 +647,7 @@ impl ImportedMouseProfile {
             .eq_ignore_ascii_case(SavedMouseModel::CobraPro.name())
         {
             SavedBrightnessSlider::KeepSwitch
-        } else if self.is_naga()
+        } else if !self.saved_effect_kinds().is_empty()
             || self.source_product_id.is_some() && SavedMouseModel::from_profile(self).is_some()
             || self.model.eq_ignore_ascii_case(VIPER_MINI_MODEL)
             || self.model.eq_ignore_ascii_case(BASILISK_V3_MODEL)

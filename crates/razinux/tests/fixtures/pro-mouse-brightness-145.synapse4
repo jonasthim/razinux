@@ -1,0 +1,13 @@
+{
+  "productId": 145,
+  "deviceName": "Razer Viper 8Khz",
+  "category": "MOUSE",
+  "profiles": [
+    {
+      "name": "Stock 145",
+      "payload": "eyJndWlkIjoiZml4dHVyZS0xNDUiLCJuYW1lIjoiU3RvY2sgMTQ1IiwiZHBpIjp7IngiOjgwMCwieSI6ODAwfSwiYnJpZ2h0bmVzcyI6eyJpc0VuYWJsZWQiOmZhbHNlLCJ2YWx1ZSI6MTAwfSwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJxdWlja0VmZmVjdHMiOnsic2VsZWN0ZWRFZmZlY3RJZCI6M30sInBvd2VyU2F2aW5nVmFsdWUiOjcsImxvd1Bvd2VyTW9kZSI6MzAsIm1hcHBpbmdzIjpbXSwiZHBpU3RhZ2VzIjp7InN0YWdlcyI6W3sieCI6NDAwLCJ5Ijo0MDAsImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZX0seyJ4Ijo4MDAsInkiOjgwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfSx7IngiOjE2MDAsInkiOjE2MDAsImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZX0seyJ4IjoyNDAwLCJ5IjoyNDAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9LHsieCI6MzIwMCwieSI6MzIwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfV0sImFjdGl2ZSI6MywiZW5hYmxlIjp0cnVlLCJjb3VudCI6NX0sInBvbGxpbmdSYXRlIjo4MDAwLCJwb2xsaW5nUmF0ZVdpcmVsZXNzIjo4MDAwfQ==",
+      "hash": "9e6103b936d9986a7bec2eb25a444f70"
+    }
+  ],
+  "macros": []
+}

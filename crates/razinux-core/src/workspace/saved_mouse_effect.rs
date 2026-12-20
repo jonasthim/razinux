@@ -55,6 +55,14 @@ impl SavedMouseEffectKind {
         Self::Tidal,
     ];
 
+    pub const COBRA: [Self; 5] = [
+        Self::Static,
+        Self::Breathing,
+        Self::Spectrum,
+        Self::Reactive,
+        Self::Audio,
+    ];
+
     pub const LEGACY_WIRED_WAVE: [Self; 7] = [
         Self::Static,
         Self::Breathing,

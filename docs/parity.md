@@ -489,3 +489,5 @@ The [verified 0.1.13 release](releases.md#verified-0113-release) records the six
 The [legacy wired brightness investigation](research/legacy-wired-mouse-brightness.md) adds saved Lighting brightness editing for ten wired catalogue products using the recovered switch and slider behaviour. The measured profile writer retained unrelated settings. Physical brightness application remains pending.
 
 The [legacy wired effect investigation](research/legacy-wired-mouse-effects.md) adds saved Lighting effect selection and parameters for seven standard Chroma catalogue products. Mamba Elite variants expose their measured vertical Wave direction. Device application and special edition effect selection remain pending.
+
+The [saved Pro and modern mouse lighting investigation](research/pro-mouse-saved-lighting.md) adds saved Lighting brightness and standard quick effects for six further Chroma models: Naga Trinity, Viper Ultimate, DeathAdder V2 Pro, Viper 8Khz, Cobra and Basilisk V3 X HyperSpeed. Physical application remains pending.
