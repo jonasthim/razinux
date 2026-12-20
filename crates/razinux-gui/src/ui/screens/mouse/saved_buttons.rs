@@ -922,7 +922,13 @@ pub(crate) fn show(
         | PairedLayerHoldLayout::ViperUltimate
         | PairedLayerHoldLayout::DeathAdderV2Pro
         | PairedLayerHoldLayout::BasiliskV3Pro
-        | PairedLayerHoldLayout::BasiliskV3XHyperSpeed),
+        | PairedLayerHoldLayout::BasiliskV3XHyperSpeed
+        | PairedLayerHoldLayout::Viper8Khz
+        | PairedLayerHoldLayout::Cobra
+        | PairedLayerHoldLayout::DeathAdderV3
+        | PairedLayerHoldLayout::ViperV3HyperSpeed
+        | PairedLayerHoldLayout::DeathAdderV4Pro
+        | PairedLayerHoldLayout::ViperV4Pro),
     ) = draft.paired_layer_hold_layout
     {
         show_standard_mouse_diagram(ui, stage, id.with("diagram"), &rows, layout);
@@ -1384,7 +1390,7 @@ fn show_standard_mouse_diagram(
     let art_bounds = Rect::from_center_size(top.center(), top.size().min(p::ART_BUTTONS.into()));
     let art_id = id.with("art");
     let bounds = match layout {
-        PairedLayerHoldLayout::ViperUltimate => {
+        PairedLayerHoldLayout::ViperUltimate | PairedLayerHoldLayout::Viper8Khz => {
             art::paint_ambidextrous_mouse(ui, art_id, art_bounds, theme::MUTED)
         }
         PairedLayerHoldLayout::DeathAdderV2Pro
@@ -1433,11 +1439,24 @@ fn show_standard_mouse_diagram(
 
     if let Some(index) = underside {
         let label = Pos2::new(stage.center().x, top.bottom() + m::CARD_GAP / 2.);
+        let label_text = if matches!(
+            layout,
+            PairedLayerHoldLayout::Viper8Khz
+                | PairedLayerHoldLayout::Cobra
+                | PairedLayerHoldLayout::DeathAdderV3
+                | PairedLayerHoldLayout::ViperV3HyperSpeed
+                | PairedLayerHoldLayout::DeathAdderV4Pro
+                | PairedLayerHoldLayout::ViperV4Pro
+        ) {
+            input_name(underside_input)
+        } else {
+            "Underside".into()
+        };
         w::label_center(
             ui,
             id.with("underside"),
             label,
-            "Underside",
+            &label_text,
             FontRole::SectionHeading,
             theme::TEXT,
         );

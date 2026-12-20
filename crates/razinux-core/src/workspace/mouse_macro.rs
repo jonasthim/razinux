@@ -842,6 +842,12 @@ pub enum StandardMouseMacroLayout {
     BasiliskV3Pro,
     BasiliskV3XHyperSpeed,
     ViperV3Pro,
+    Viper8Khz,
+    Cobra,
+    DeathAdderV3,
+    ViperV3HyperSpeed,
+    DeathAdderV4Pro,
+    ViperV4Pro,
 }
 
 impl StandardMouseMacroLayout {
@@ -850,7 +856,11 @@ impl StandardMouseMacroLayout {
             && input.supports_standard_macro_playback(playback)
             && !(matches!(
                 self,
-                Self::DeathAdderV3Pro | Self::DeathAdderV3HyperSpeed | Self::ViperV3Pro
+                Self::DeathAdderV3Pro
+                    | Self::DeathAdderV3HyperSpeed
+                    | Self::ViperV3Pro
+                    | Self::DeathAdderV4Pro
+                    | Self::ViperV4Pro
             ) && input == MouseBindingInput::SensitivityCycle
                 && playback == MacroBindingPlayback::WhileHeld)
     }
@@ -858,6 +868,12 @@ impl StandardMouseMacroLayout {
     pub(crate) fn paired_hold_layout(self) -> PairedLayerHoldLayout {
         match self {
             Self::ViperV3Pro => PairedLayerHoldLayout::ViperV3Pro,
+            Self::Viper8Khz => PairedLayerHoldLayout::Viper8Khz,
+            Self::Cobra => PairedLayerHoldLayout::Cobra,
+            Self::DeathAdderV3 => PairedLayerHoldLayout::DeathAdderV3,
+            Self::ViperV3HyperSpeed => PairedLayerHoldLayout::ViperV3HyperSpeed,
+            Self::DeathAdderV4Pro => PairedLayerHoldLayout::DeathAdderV4Pro,
+            Self::ViperV4Pro => PairedLayerHoldLayout::ViperV4Pro,
             Self::DeathAdderV3HyperSpeed => PairedLayerHoldLayout::DeathAdderV3HyperSpeed,
             Self::OrochiV2 => PairedLayerHoldLayout::OrochiV2,
             Self::NagaV2HyperSpeed => PairedLayerHoldLayout::NagaV2HyperSpeed,
@@ -887,20 +903,55 @@ pub enum PairedLayerHoldLayout {
     BasiliskV3Pro,
     BasiliskV3XHyperSpeed,
     ViperV3Pro,
+    Viper8Khz,
+    Cobra,
+    DeathAdderV3,
+    ViperV3HyperSpeed,
+    DeathAdderV4Pro,
+    ViperV4Pro,
 }
 
 impl PairedLayerHoldLayout {
+    fn modern_model(self) -> Option<super::SavedMouseModel> {
+        use super::SavedMouseModel;
+        Some(match self {
+            Self::Viper8Khz => SavedMouseModel::Viper8Khz,
+            Self::Cobra => SavedMouseModel::Cobra,
+            Self::DeathAdderV3 => SavedMouseModel::DeathAdderV3,
+            Self::ViperV3HyperSpeed => SavedMouseModel::ViperV3HyperSpeed,
+            Self::DeathAdderV4Pro => SavedMouseModel::DeathAdderV4Pro,
+            Self::ViperV4Pro => SavedMouseModel::ViperV4Pro,
+            _ => return None,
+        })
+    }
+
+    pub(crate) fn supports_relative_profile_navigation(self) -> bool {
+        self.modern_model().is_some()
+            || matches!(
+                self,
+                Self::CobraPro
+                    | Self::ViperUltimate
+                    | Self::DeathAdderV2Pro
+                    | Self::ViperV2Pro
+                    | Self::BasiliskV3Pro
+                    | Self::BasiliskV3XHyperSpeed
+                    | Self::NagaTrinity
+            )
+    }
+
     pub fn supports(self, input: MouseBindingInput) -> bool {
         use MouseBindingInput::*;
-        if matches!(
-            self,
-            Self::NagaV2HyperSpeed
-                | Self::NagaTrinity
-                | Self::ViperUltimate
-                | Self::DeathAdderV2Pro
-                | Self::ViperV2Pro
-                | Self::BasiliskV3Pro
-        ) {
+        if self.modern_model().is_some()
+            || matches!(
+                self,
+                Self::NagaV2HyperSpeed
+                    | Self::NagaTrinity
+                    | Self::ViperUltimate
+                    | Self::DeathAdderV2Pro
+                    | Self::ViperV2Pro
+                    | Self::BasiliskV3Pro
+            )
+        {
             return self.inputs().contains(&input) && !matches!(input, WheelUp | WheelDown);
         }
         if self == Self::BasiliskV3XHyperSpeed {
@@ -929,14 +980,21 @@ impl PairedLayerHoldLayout {
             Self::NagaV2HyperSpeed | Self::DeathAdderV2Pro | Self::NagaTrinity => {
                 self.supports(input)
             }
-            Self::ViperUltimate | Self::ViperV2Pro | Self::BasiliskV3Pro => {
+            Self::ViperUltimate | Self::Viper8Khz | Self::ViperV2Pro | Self::BasiliskV3Pro => {
                 self.supports(input) && input != SensitivityCycle
             }
             Self::BasiliskV3XHyperSpeed => matches!(
                 input,
                 PrimaryClick | SecondaryClick | WheelClick | SideFront | SideBack | FunctionButton
             ),
-            Self::ViperV3Pro | Self::DeathAdderV3HyperSpeed | Self::OrochiV2 => {
+            Self::ViperV3Pro
+            | Self::DeathAdderV3HyperSpeed
+            | Self::OrochiV2
+            | Self::Cobra
+            | Self::DeathAdderV3
+            | Self::ViperV3HyperSpeed
+            | Self::DeathAdderV4Pro
+            | Self::ViperV4Pro => {
                 matches!(
                     input,
                     PrimaryClick | SecondaryClick | WheelClick | SideFront | SideBack
@@ -947,35 +1005,39 @@ impl PairedLayerHoldLayout {
     }
 
     pub fn supports_sensitivity(self, input: MouseBindingInput) -> bool {
-        !matches!(
-            self,
-            Self::DeathAdderV3HyperSpeed
-                | Self::OrochiV2
-                | Self::NagaV2HyperSpeed
-                | Self::NagaTrinity
-                | Self::ViperUltimate
-                | Self::DeathAdderV2Pro
-                | Self::ViperV2Pro
-                | Self::BasiliskV3Pro
-                | Self::BasiliskV3XHyperSpeed
-        ) || !matches!(
-            input,
-            MouseBindingInput::WheelUp | MouseBindingInput::WheelDown
-        )
+        !(self.modern_model().is_some()
+            || matches!(
+                self,
+                Self::DeathAdderV3HyperSpeed
+                    | Self::OrochiV2
+                    | Self::NagaV2HyperSpeed
+                    | Self::NagaTrinity
+                    | Self::ViperUltimate
+                    | Self::DeathAdderV2Pro
+                    | Self::ViperV2Pro
+                    | Self::BasiliskV3Pro
+                    | Self::BasiliskV3XHyperSpeed
+            ))
+            || !matches!(
+                input,
+                MouseBindingInput::WheelUp | MouseBindingInput::WheelDown
+            )
     }
 
     pub(crate) fn supports_stored_input(self, input: MouseBindingInput) -> bool {
-        !matches!(
-            self,
-            Self::OrochiV2
-                | Self::NagaV2HyperSpeed
-                | Self::NagaTrinity
-                | Self::ViperUltimate
-                | Self::DeathAdderV2Pro
-                | Self::ViperV2Pro
-                | Self::BasiliskV3Pro
-                | Self::BasiliskV3XHyperSpeed
-        ) || self.inputs().contains(&input)
+        !(self.modern_model().is_some()
+            || matches!(
+                self,
+                Self::OrochiV2
+                    | Self::NagaV2HyperSpeed
+                    | Self::NagaTrinity
+                    | Self::ViperUltimate
+                    | Self::DeathAdderV2Pro
+                    | Self::ViperV2Pro
+                    | Self::BasiliskV3Pro
+                    | Self::BasiliskV3XHyperSpeed
+            ))
+            || self.inputs().contains(&input)
     }
 
     pub(crate) fn supports_stored_slot(
@@ -999,7 +1061,10 @@ impl PairedLayerHoldLayout {
             Self::ViperV2Pro => super::SavedMouseModel::ViperV2Pro,
             Self::BasiliskV3Pro => super::SavedMouseModel::BasiliskV3Pro,
             Self::BasiliskV3XHyperSpeed => super::SavedMouseModel::BasiliskV3XHyperSpeed,
-            _ => return true,
+            _ => match self.modern_model() {
+                Some(model) => model,
+                None => return true,
+            },
         };
         if !self.supports_stored_slot(binding.input, binding.layer) {
             return false;
@@ -1020,15 +1085,17 @@ impl PairedLayerHoldLayout {
                 && model.dpi_range().contains(settings.x)
                 && model.dpi_range().contains(settings.y);
         }
-        if matches!(
-            self,
-            Self::ViperUltimate
-                | Self::DeathAdderV2Pro
-                | Self::ViperV2Pro
-                | Self::BasiliskV3Pro
-                | Self::BasiliskV3XHyperSpeed
-                | Self::NagaTrinity
-        ) {
+        if self.modern_model().is_some()
+            || matches!(
+                self,
+                Self::ViperUltimate
+                    | Self::DeathAdderV2Pro
+                    | Self::ViperV2Pro
+                    | Self::BasiliskV3Pro
+                    | Self::BasiliskV3XHyperSpeed
+                    | Self::NagaTrinity
+            )
+        {
             match &binding.action {
                 MouseButtonAction::SwitchProfile(target) => {
                     return self
@@ -1070,12 +1137,21 @@ impl PairedLayerHoldLayout {
             | Self::ViperV2Pro
             | Self::BasiliskV3Pro
             | Self::BasiliskV3XHyperSpeed
-            | Self::NagaTrinity => &[Next, Previous, CycleUp, CycleDown],
+            | Self::NagaTrinity
+            | Self::Viper8Khz
+            | Self::Cobra
+            | Self::DeathAdderV3
+            | Self::ViperV3HyperSpeed
+            | Self::DeathAdderV4Pro
+            | Self::ViperV4Pro => &[Next, Previous, CycleUp, CycleDown],
             _ => &[],
         }
     }
 
     pub fn sensitivity_editor_range(self) -> Range {
+        if let Some(model) = self.modern_model() {
+            return model.dpi_range();
+        }
         match self {
             Self::ViperUltimate => super::SavedMouseModel::ViperUltimate.dpi_range(),
             Self::DeathAdderV2Pro => super::SavedMouseModel::DeathAdderV2Pro.dpi_range(),
@@ -1095,9 +1171,16 @@ impl PairedLayerHoldLayout {
             | Self::DeathAdderV3HyperSpeed
             | Self::ViperV3Pro
             | Self::OrochiV2
-            | Self::ViperV2Pro => &MouseBindingInput::STANDARD_MOUSE_PROFILE_INPUTS,
+            | Self::ViperV2Pro
+            | Self::Cobra
+            | Self::DeathAdderV3
+            | Self::ViperV3HyperSpeed
+            | Self::DeathAdderV4Pro
+            | Self::ViperV4Pro => &MouseBindingInput::STANDARD_MOUSE_PROFILE_INPUTS,
             Self::CobraPro | Self::DeathAdderV2Pro => &MouseBindingInput::COBRA_PRO_PROFILE_INPUTS,
-            Self::ViperUltimate => &MouseBindingInput::VIPER_ULTIMATE_PROFILE_INPUTS,
+            Self::ViperUltimate | Self::Viper8Khz => {
+                &MouseBindingInput::VIPER_ULTIMATE_PROFILE_INPUTS
+            }
             Self::NagaV2HyperSpeed => &MouseBindingInput::NAGA_V2_HYPERSPEED_PROFILE_INPUTS,
             Self::NagaTrinity => &MouseBindingInput::NAGA_TRINITY_PROFILE_INPUTS,
             Self::BasiliskV3Pro => &MouseBindingInput::BASILISK_V3_PROFILE_INPUTS,
