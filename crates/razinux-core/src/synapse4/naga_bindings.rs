@@ -711,6 +711,14 @@ fn add_paired_mouse_defaults(
     // Reserve explicitly stored inputs even when their actions are unsupported.
     let mut occupied = BTreeSet::new();
     for (panel, rows) in sources {
+        // A malformed input identity can hide an override of a known slot.
+        if rows.iter().any(|row| {
+            row["inputID"].as_str().is_none()
+                || row["inputType"].as_str().is_none()
+                || button_layer(row).is_none()
+        }) {
+            return;
+        }
         reserve_overrides(
             rows,
             *panel,
