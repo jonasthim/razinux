@@ -868,7 +868,8 @@ fn wired_brightness_trial_dispatches_only_the_measured_edit_and_restore() {
     if !cfg!(feature = "naga-lighting-write-lab") {
         assert!(!client.lighting_apply_enabled(simulated).unwrap());
         assert_eq!(
-            client
+            resident
+                .client()
                 .start_lighting_apply(simulated, &LightingApplyDraft::Set { edit: edit.clone() })
                 .unwrap_err()
                 .kind(),
@@ -2762,7 +2763,7 @@ fn wheel_lighting_trial_dispatches_only_for_qualified_physical_connections() {
 
     let invalid_apply: Request = serde_json::from_value(serde_json::json!({
         "kind": "apply",
-        "effect": "static",
+        "effect": {"static": [36, 104, 172]},
         "baseline": {"brightness": {"samples": []}, "effects": []}
     }))
     .unwrap();
