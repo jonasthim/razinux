@@ -39,6 +39,8 @@ pub(crate) enum SavedMouseModel {
     DeathAdderV3HyperSpeed,
     CobraPro,
     NagaV2Pro,
+    NagaV2HyperSpeed,
+    OrochiV2,
     ViperV3Pro,
 }
 
@@ -50,6 +52,8 @@ impl SavedMouseModel {
             Self::DeathAdderV3HyperSpeed,
             Self::CobraPro,
             Self::NagaV2Pro,
+            Self::NagaV2HyperSpeed,
+            Self::OrochiV2,
             Self::ViperV3Pro,
         ]
         .into_iter()
@@ -63,6 +67,8 @@ impl SavedMouseModel {
             Self::DeathAdderV3HyperSpeed => "Razer DeathAdder V3 HyperSpeed",
             Self::CobraPro => "Razer Cobra Pro",
             Self::NagaV2Pro => "Razer Naga V2 Pro",
+            Self::NagaV2HyperSpeed => "Razer Naga V2 HyperSpeed",
+            Self::OrochiV2 => "Razer Orochi V2",
             Self::ViperV3Pro => "Razer Viper V3 Pro",
         }
     }
@@ -72,6 +78,11 @@ impl SavedMouseModel {
             Self::DeathAdderV3HyperSpeed => Range {
                 min: 100,
                 max: 26_000,
+                step: 50,
+            },
+            Self::OrochiV2 => Range {
+                min: 100,
+                max: 18_000,
                 step: 50,
             },
             Self::ViperV3Pro => Range {
@@ -89,7 +100,7 @@ impl SavedMouseModel {
                 Some(PairedLayerHoldLayout::StandardMouse)
             }
             Self::CobraPro => Some(PairedLayerHoldLayout::CobraPro),
-            Self::NagaV2Pro => None,
+            Self::NagaV2Pro | Self::NagaV2HyperSpeed | Self::OrochiV2 => None,
             Self::ViperV3Pro => Some(PairedLayerHoldLayout::ViperV3Pro),
             Self::DeathAdderV3HyperSpeed => Some(PairedLayerHoldLayout::DeathAdderV3HyperSpeed),
         }
@@ -97,7 +108,9 @@ impl SavedMouseModel {
 
     pub(crate) fn wireless_profile_rates(self) -> &'static [u16] {
         match self {
-            Self::DeathAdderV3Pro | Self::NagaV2Pro => &MOUSE_STANDARD_POLLING_HZ,
+            Self::DeathAdderV3Pro | Self::NagaV2Pro | Self::NagaV2HyperSpeed | Self::OrochiV2 => {
+                &MOUSE_STANDARD_POLLING_HZ
+            }
             Self::DeathAdderV3ProHyperPolling
             | Self::DeathAdderV3HyperSpeed
             | Self::CobraPro
@@ -109,8 +122,13 @@ impl SavedMouseModel {
         self.wireless_profile_rates().contains(&hertz)
     }
 
+    pub(crate) fn supports_separate_xy(self) -> bool {
+        !matches!(self, Self::OrochiV2)
+    }
+
     pub(crate) fn supports_per_stage_axes(self) -> bool {
-        matches!(self, Self::NagaV2Pro) || self.supports_saved_advanced_performance()
+        matches!(self, Self::NagaV2Pro | Self::NagaV2HyperSpeed)
+            || self.supports_saved_advanced_performance()
     }
 
     pub(crate) fn supports_saved_advanced_performance(self) -> bool {
@@ -483,7 +501,10 @@ impl SavedProfile {
             SavedMouseModel::DeathAdderV3HyperSpeed => {
                 Some(StandardMouseMacroLayout::DeathAdderV3HyperSpeed)
             }
-            SavedMouseModel::CobraPro | SavedMouseModel::NagaV2Pro => None,
+            SavedMouseModel::CobraPro
+            | SavedMouseModel::NagaV2Pro
+            | SavedMouseModel::NagaV2HyperSpeed
+            | SavedMouseModel::OrochiV2 => None,
         }
     }
 

@@ -203,6 +203,25 @@ pub(super) fn prepare_naga_v2_pro(args: &[OsString]) -> ExitCode {
     )
 }
 
+pub(super) fn prepare_hyperspeed_mouse(args: &[OsString]) -> ExitCode {
+    prepare_profile(
+        args,
+        "hyperspeed-mouse",
+        "Naga V2 HyperSpeed or Orochi V2",
+        |file, index| {
+            let import = file.draft_hyperspeed_mouse_profile(index)?;
+            if import.skipped_button_assignments > 0 {
+                eprintln!(
+                    "Skipped {} button assignments",
+                    import.skipped_button_assignments
+                );
+            }
+            Ok(import.bundle)
+        },
+        None,
+    )
+}
+
 pub(super) fn prepare_deathadder_v3_hyperspeed(args: &[OsString]) -> ExitCode {
     prepare_profile(
         args,

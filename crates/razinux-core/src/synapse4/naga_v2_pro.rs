@@ -46,21 +46,25 @@ impl Synapse4File {
             .unwrap()
             .naga_v2_wheel = wheel;
         bundle.validate().map_err(invalid)?;
-        let skipped_button_assignments = assignment_count(payload.get("mappings"))
-            + payload
-                .get("sidePanelMappings")
-                .and_then(Value::as_object)
-                .map_or(0, |plates| {
-                    plates
-                        .values()
-                        .map(|rows| assignment_count(Some(rows)))
-                        .sum()
-                });
+        let skipped_button_assignments = unmapped_assignment_count(payload);
         Ok(NagaV2ProProfileImport {
             bundle,
             skipped_button_assignments,
         })
     }
+}
+
+pub(super) fn unmapped_assignment_count(payload: &Value) -> usize {
+    assignment_count(payload.get("mappings"))
+        + payload
+            .get("sidePanelMappings")
+            .and_then(Value::as_object)
+            .map_or(0, |plates| {
+                plates
+                    .values()
+                    .map(|rows| assignment_count(Some(rows)))
+                    .sum()
+            })
 }
 
 fn assignment_count(rows: Option<&Value>) -> usize {

@@ -396,6 +396,13 @@ Physical assignment updates and input timing remain open.
 [DeathAdder V3 HyperSpeed button evidence](research/deathadder-v3-hyperspeed-buttons.md)
 [DeathAdder V3 HyperSpeed evidence](research/deathadder-v3-hyperspeed-performance.md)
 
+The Naga V2 HyperSpeed and both Orochi V2 product IDs now have saved-profile
+import and performance editor coverage for DPI stages, axis preferences and
+separate polling rates. Reference exports verify hidden stages and retain the
+standalone DPI alongside the selected stage. Physical application, power
+preferences and button assignments still require reference and Linux validation.
+[HyperSpeed and Orochi configuration evidence](research/hyperspeed-mouse-configurations.md)
+
 | Area | Current evidence and implementation | Remaining acceptance |
 | --- | --- | --- |
 | Reference installation | Official App Engine/Synapse 4.0.896 packages acquired; Windows Synapse UI runs and reports frontend 4.0.86.2610281118 | Pin installed frontend/module payloads, complete screen/action inventory |

@@ -1,0 +1,13 @@
+{
+  "productId": 180,
+  "deviceName": "Razer Naga V2 Hyperspeed",
+  "category": "MOUSE",
+  "profiles": [
+    {
+      "name": "Stock 180",
+      "payload": "eyJndWlkIjoiZml4dHVyZS0xODAiLCJuYW1lIjoiU3RvY2sgMTgwIiwiZHBpIjp7IngiOjE2MDAsInkiOjE2MDB9LCJkcGlTdGFnZXMiOnsic3RhZ2VzIjpbeyJ4Ijo0MDAsInkiOjQwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfSx7IngiOjgwMCwieSI6ODAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9LHsieCI6MTYwMCwieSI6MTYwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfSx7IngiOjMyMDAsInkiOjMyMDAsImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZX0seyJ4Ijo2NDAwLCJ5Ijo2NDAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9XSwiYWN0aXZlIjozLCJlbmFibGUiOnRydWUsImNvdW50Ijo1fSwicG9sbGluZ1JhdGUiOjEwMDAsInBvbGxpbmdSYXRlV2lyZWxlc3MiOjEwMDAsImxvd1Bvd2VyTW9kZSI6NSwibWFwcGluZ3MiOltdLCJzaWRlUGFuZWxNYXBwaW5ncyI6eyIxMkJ1dHRvblNpZGUiOltdfX0=",
+      "hash": "108722432acae0467fb1e24dd72db2a3"
+    }
+  ],
+  "macros": []
+}
