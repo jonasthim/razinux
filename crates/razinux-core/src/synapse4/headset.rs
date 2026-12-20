@@ -1,7 +1,8 @@
 use super::{Record, Synapse4File, naga::invalid};
 use crate::workspace::{
-    ImportedHeadsetProfile, ProfileBundle, SavedHeadsetEqBank, SavedHeadsetEqMode,
-    SavedHeadsetEqPreset, SavedHeadsetEqualizer, SavedHeadsetModel,
+    ImportedHeadsetProfile, ProfileBundle, SavedHeadsetEnhancements, SavedHeadsetEqBank,
+    SavedHeadsetEqMode, SavedHeadsetEqPreset, SavedHeadsetEqualizer, SavedHeadsetModel,
+    SavedPlaybackEnhancementValue,
 };
 use serde::Deserialize;
 use std::io;
@@ -18,11 +19,31 @@ impl Synapse4File {
         let playback_equalizer = Equalizer::deserialize(&payload["audioEqualizer"])
             .map_err(invalid)?
             .into_saved()?;
+        let playback_enhancements = match (
+            payload.get("bassBoost"),
+            payload.get("soundNormalization"),
+            payload.get("voiceClarity"),
+        ) {
+            (Some(bass), Some(normalisation), Some(voice)) => Some(SavedHeadsetEnhancements {
+                bass_boost: Enhancement::deserialize(bass)
+                    .map_err(invalid)?
+                    .into_saved(),
+                sound_normalisation: Enhancement::deserialize(normalisation)
+                    .map_err(invalid)?
+                    .into_saved(),
+                voice_clarity: Enhancement::deserialize(voice)
+                    .map_err(invalid)?
+                    .into_saved(),
+            }),
+            (None, None, None) => None,
+            _ => return Err(invalid("Incomplete saved playback enhancements")),
+        };
         let bundle = ProfileBundle::unbound_headset(
             name.clone(),
             ImportedHeadsetProfile {
                 model,
                 playback_equalizer,
+                playback_enhancements,
             },
         );
         bundle.validate().map_err(invalid)?;
@@ -83,5 +104,21 @@ impl Equalizer {
             esports,
             current_frequency_data_db: self.current_frequency_data,
         })
+    }
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Enhancement {
+    is_enabled: bool,
+    value: u16,
+}
+
+impl Enhancement {
+    fn into_saved(self) -> SavedPlaybackEnhancementValue {
+        SavedPlaybackEnhancementValue {
+            enabled: self.is_enabled,
+            level: self.value,
+        }
     }
 }

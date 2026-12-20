@@ -36,6 +36,10 @@ impl SavedHeadsetModel {
         }
     }
 
+    pub fn enhancements_exclusive(self) -> bool {
+        self == Self::KrakenV4
+    }
+
     fn esports_presets(self) -> Option<[&'static str; 5]> {
         let fortnite = match self {
             Self::BlackSharkV2HyperSpeed => "fortnite",
@@ -242,11 +246,112 @@ impl SavedHeadsetEqualizer {
     }
 }
 
+/// The vendor's three playback enhancement sliders use integral 10–100 levels.
+pub const HEADSET_ENHANCEMENT_LEVEL: crate::device::Range = crate::device::Range {
+    min: 10,
+    max: 100,
+    step: 1,
+};
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SavedPlaybackEnhancement {
+    BassBoost,
+    SoundNormalisation,
+    VoiceClarity,
+}
+
+impl SavedPlaybackEnhancement {
+    pub const ALL: [Self; 3] = [
+        Self::BassBoost,
+        Self::SoundNormalisation,
+        Self::VoiceClarity,
+    ];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Self::BassBoost => "Bass boost",
+            Self::SoundNormalisation => "Sound normalisation",
+            Self::VoiceClarity => "Voice clarity",
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SavedPlaybackEnhancementValue {
+    pub enabled: bool,
+    pub level: u16,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SavedHeadsetEnhancements {
+    pub bass_boost: SavedPlaybackEnhancementValue,
+    pub sound_normalisation: SavedPlaybackEnhancementValue,
+    pub voice_clarity: SavedPlaybackEnhancementValue,
+}
+
+impl SavedHeadsetEnhancements {
+    pub fn setting(&self, effect: SavedPlaybackEnhancement) -> SavedPlaybackEnhancementValue {
+        match effect {
+            SavedPlaybackEnhancement::BassBoost => self.bass_boost,
+            SavedPlaybackEnhancement::SoundNormalisation => self.sound_normalisation,
+            SavedPlaybackEnhancement::VoiceClarity => self.voice_clarity,
+        }
+    }
+
+    fn setting_mut(
+        &mut self,
+        effect: SavedPlaybackEnhancement,
+    ) -> &mut SavedPlaybackEnhancementValue {
+        match effect {
+            SavedPlaybackEnhancement::BassBoost => &mut self.bass_boost,
+            SavedPlaybackEnhancement::SoundNormalisation => &mut self.sound_normalisation,
+            SavedPlaybackEnhancement::VoiceClarity => &mut self.voice_clarity,
+        }
+    }
+
+    pub fn set_enabled(
+        &mut self,
+        model: SavedHeadsetModel,
+        effect: SavedPlaybackEnhancement,
+        enabled: bool,
+    ) {
+        if enabled && model.enhancements_exclusive() {
+            for other in SavedPlaybackEnhancement::ALL {
+                self.setting_mut(other).enabled = other == effect;
+            }
+        } else {
+            self.setting_mut(effect).enabled = enabled;
+        }
+    }
+
+    pub fn set_level(&mut self, effect: SavedPlaybackEnhancement, level: u16) -> bool {
+        let setting = self.setting_mut(effect);
+        if !setting.enabled || !HEADSET_ENHANCEMENT_LEVEL.contains(level) {
+            return false;
+        }
+        setting.level = level;
+        true
+    }
+
+    fn validate(&self, model: SavedHeadsetModel) -> bool {
+        let settings = SavedPlaybackEnhancement::ALL.map(|effect| self.setting(effect));
+        settings
+            .iter()
+            .all(|setting| HEADSET_ENHANCEMENT_LEVEL.contains(setting.level))
+            && (!model.enhancements_exclusive()
+                || settings.iter().filter(|setting| setting.enabled).count() <= 1)
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ImportedHeadsetProfile {
     pub model: SavedHeadsetModel,
     pub playback_equalizer: SavedHeadsetEqualizer,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub playback_enhancements: Option<SavedHeadsetEnhancements>,
 }
 
 impl ImportedHeadsetProfile {
@@ -256,7 +361,25 @@ impl ImportedHeadsetProfile {
                 "Invalid imported headset equaliser".into(),
             ));
         }
+        if self
+            .playback_enhancements
+            .as_ref()
+            .is_some_and(|settings| !settings.validate(self.model))
+        {
+            return Err(WorkspaceError::Invalid(
+                "Invalid imported headset playback enhancements".into(),
+            ));
+        }
         Ok(())
+    }
+
+    pub(super) fn permits_edit(&self, edited: &Self) -> bool {
+        self.model == edited.model
+            && self.playback_enhancements.is_some() == edited.playback_enhancements.is_some()
+            && self
+                .playback_equalizer
+                .permits_edit(&edited.playback_equalizer, self.model)
+            && edited.validate().is_ok()
     }
 }
 
