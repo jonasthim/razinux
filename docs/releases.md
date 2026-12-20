@@ -2064,3 +2064,23 @@ The [product page](https://razinux.thim.dev/) matches GitHub Pages commit `8f97b
 [Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.11) · [Release notes](releases/v0.1.11.md) · [Exact main CI](https://github.com/jonasthim/razinux/actions/runs/50644957971) · [Nonpublishing preview](https://github.com/jonasthim/razinux/actions/runs/50647227027) · [Publication](https://github.com/jonasthim/razinux/actions/runs/50647488635)
 
 Source commit `5c649cb72f3afa64c29aacf57212a449aa1f4930`.
+
+## Verified 0.1.12 release
+
+The exact packaged desktop imported all sixty saved Naga Trinity assignment slots across both layers of the interchangeable two-, seven- and twelve-button sideplates. It edited independent positions on the seven- and twelve-button plates, preserved linked macros, restored a paired Side button 6 hold to Key 6 across both layers, and retained saved settings after resident restart. Physical application remains pending.
+
+The AppImage upgrade replaced an idle protocol 76 resident with protocol 77. The binary AUR recipe rebuilt against the accepted Arch package. All six main CI checks passed, and the ten public downloads matched the accepted build and nonpublishing preview.
+
+| Evidence | SHA-256 |
+| --- | --- |
+| Accepted checksum manifest | `bf70407a7b81129bae889ce9302684cc0f7b29bb0df54e162bb256dfc34b22fa` |
+| Public download verification receipt | `345b36a3fa43e108647f658c82f18483b518fc00707bf7d7930d3359bdd53284` |
+| AppImage upgrade receipt | `e69297f95f88cccb9fcc8d9f00e8a7e3e882bd42e3643b0a189fba0263eb3606` |
+| AUR rebuild receipt | `ae0f7f7f73aff8ce92ce79dd8feb70b972be781f169ac0919371160044d14a99` |
+| Trinity desktop | `71c77dd7f1895588de120ec0c856b1b6d66c7fa2a49c0864baf6b221a599e137` |
+
+The [product page](https://razinux.thim.dev/) matches GitHub Pages commit `7a53c92a57661f06233b378176455a2706710551` with live HTML SHA-256 `e93a7b355ee57128b6562965e160f138fa9a8a9b19292d47e65d04702e424271`.
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.12) · [Release notes](releases/v0.1.12.md) · [Exact main CI](https://github.com/jonasthim/razinux/actions/runs/50647770175) · [Nonpublishing preview](https://github.com/jonasthim/razinux/actions/runs/50649385693) · [Publication](https://github.com/jonasthim/razinux/actions/runs/50649775310)
+
+Source commit `3a502fc77af368c2e319bb7b2d250161f356fddd`.
