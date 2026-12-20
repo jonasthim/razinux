@@ -470,3 +470,5 @@ packages matched the retained isolated Linux mixed-EQ samples, with physical
 routing and ten-band conversion still pending. The imported profile is unassigned.
 
 The [verified 0.1.10 release](releases.md#verified-0110-release) records the current packaged saved mouse and headset acceptance, AppImage upgrade, AUR rebuild and public asset verification. Physical application remains limited to the separately measured device and firmware routes.
+
+The [verified 0.1.13 release](releases.md#verified-0113-release) records the six exact modern mouse saved Performance desktop tests, AppImage upgrade, AUR rebuild, public downloads and product page. Physical application remains pending for these models.
