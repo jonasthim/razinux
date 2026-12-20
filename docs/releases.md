@@ -24,6 +24,39 @@ new attempt number. Tagged releases reuse artifacts from a
 successful main CI run for the exact commit.
 [GitHub job reruns](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs)
 
+## Verified 0.1.8 release
+
+The exact packaged desktop edited the Naga V2 HyperSpeed saved button
+assignments and restored a paired Side button 5 hold to Key 5 on both layers.
+It changed secondary click to Forward, preserved the linked macros, keyboard
+chord and other assignments, and reopened the same workspace after restart.
+The six new mouse profile exports imported through the packaged CLI. In a separate
+packaged desktop trial the Naga Trinity wired polling rate changed from 500 to
+1000 Hz and the selected DPI stage from five to three. Its independent hidden
+stage and direct DPI remained unchanged. The saved profiles stayed unassigned.
+Both desktop trials ran without physical devices.
+
+An isolated AppImage upgrade replaced the idle protocol 72 resident with
+protocol 73. The binary AUR recipe rebuilt against the accepted Arch package
+and matched its executables and device-access policy payload.
+
+All ten public downloads matched the accepted build of
+`f87fa86a60ccea1acd110ea13f4dfdc198dc3109` and its nonpublishing preview.
+
+- Accepted checksum manifest SHA-256 `3ccf9caa6ed4bce820de9c930f5afeeeaa5a46098f937bca8d13d82ab4def13d`
+- AppImage upgrade receipt manifest SHA-256 `d8b2660c36fd60478c040928afb13dd7f9f681b2c9b2a789d809be38a609b578`
+- Naga V2 HyperSpeed desktop receipt SHA-256 `8d23f17c1d5808d2e9deaca695159f11aa39641e1fd1a349b9c0f65a82c20c25`
+- Naga Trinity desktop receipt SHA-256 `53a22cdc67a1d45d55e5c5cbf0bb2467bf8605e5db9b6b29ec95ecea462a91a8`
+- Six CLI imports receipt SHA-256 `f852a48739910ff3b232bfb3083ec0657a6f38b503e1f14122922e09913ad046`
+- Binary AUR rebuild receipt manifest SHA-256 `cd68eac10149ee60b321d81206532137fe52da7ca16a014efb3e345046e5bf35`
+- Public download verification receipt SHA-256 `1ea5dc5029f80454071bc7cc6cc75329f1c340f40f5ed1c8a627608e10b0710b`
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.8) ·
+[Release notes](releases/v0.1.8.md) ·
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/50630856501) ·
+[Nonpublishing preview](https://github.com/jonasthim/razinux/actions/runs/50632510233) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/50632791928)
+
 ## Verified 0.1.7 release
 
 The packaged desktop imported Orochi V2 assignments, edited a Secondary click
