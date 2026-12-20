@@ -12,28 +12,15 @@ pub struct BrightnessDraft {
 }
 
 impl BrightnessDraft {
-    pub const LAB_RANGE: crate::device::Range = crate::device::Range {
+    pub const PERCENT_RANGE: crate::device::Range = crate::device::Range {
         min: 0,
         max: 100,
         step: 1,
     };
 
     #[cfg(feature = "naga-wired-brightness-trial")]
-    pub const WIRED_WHEEL_TRIAL_RANGE: crate::device::Range = crate::device::Range {
-        min: WiredBrightnessEdit::WIRED_WHEEL_TRIAL_PERCENT as u16,
-        max: 75,
-        step: 25,
-    };
-
-    #[cfg(feature = "naga-wired-brightness-trial")]
-    pub fn wired_wheel_trial_edit(baseline: &NagaLightingObservation) -> Option<Self> {
-        let edit = Self {
-            baseline: baseline.clone(),
-            selection: BrightnessSelection::Zone(std::num::NonZeroU8::MIN),
-            percent: WiredBrightnessEdit::WIRED_WHEEL_TRIAL_PERCENT,
-        };
-        edit.plan(BrightnessTarget::NagaProWheelTrial).ok()?;
-        Some(edit)
+    pub fn supports_wired_wheel(baseline: &NagaLightingObservation) -> bool {
+        WiredBrightnessEdit::supports_wired_wheel_baseline(baseline)
     }
 
     fn plan(&self, target: BrightnessTarget) -> Result<WiredBrightnessEdit, PlanError> {
@@ -83,18 +70,6 @@ pub enum LightingApplyDraft {
 }
 
 impl LightingApplyDraft {
-    #[cfg(feature = "naga-wired-brightness-trial")]
-    pub fn wired_wheel_trial_restore(applied: &NagaLightingObservation) -> Option<Self> {
-        let mut baseline = applied.clone();
-        baseline.samples.first_mut()?.raw = 191;
-        let draft = Self::Restore {
-            edit: BrightnessDraft::wired_wheel_trial_edit(&baseline)?,
-            applied: applied.clone(),
-        };
-        draft.plan(BrightnessTarget::NagaProWheelTrial).ok()?;
-        Some(draft)
-    }
-
     pub fn plan(&self, target: BrightnessTarget) -> Result<WiredBrightnessEdit, PlanError> {
         match self {
             Self::Set { edit } => edit.plan(target),

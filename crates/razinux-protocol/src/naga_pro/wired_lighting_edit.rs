@@ -105,9 +105,6 @@ pub(super) struct Readback {
 }
 
 impl WiredBrightnessEdit {
-    #[cfg(feature = "naga-wired-brightness-trial")]
-    pub const WIRED_WHEEL_TRIAL_PERCENT: u8 = 50;
-
     /// The reference floors percent × 255 / 100 to the nearest byte below.
     pub fn new(baseline: &Observation, region: NonZeroU8, percent: u8) -> Result<Self, PlanError> {
         Self::with_raw(
@@ -210,6 +207,10 @@ impl WiredBrightnessEdit {
 
     pub fn verifies(&self, observation: &Observation) -> bool {
         &self.expected == observation
+    }
+
+    pub fn expected_observation(&self) -> &Observation {
+        &self.expected
     }
 
     /// Restore the exact previous byte, including values not representable by

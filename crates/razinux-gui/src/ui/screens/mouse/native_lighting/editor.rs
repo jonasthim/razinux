@@ -1,6 +1,4 @@
 use super::*;
-#[cfg(feature = "naga-wired-brightness-trial")]
-use razinux_core::ipc::LightingApplyDraft;
 use razinux_core::ipc::{BrightnessDraft, BrightnessSelection};
 
 pub(super) fn show(
@@ -32,18 +30,7 @@ pub(super) fn show(
     let trial = connection.is_naga_wheel_lighting_trial_connection();
     #[cfg(not(feature = "naga-wired-brightness-trial"))]
     let trial = false;
-    #[cfg(feature = "naga-wired-brightness-trial")]
-    let range = if trial {
-        BrightnessDraft::WIRED_WHEEL_TRIAL_RANGE
-    } else {
-        BrightnessDraft::LAB_RANGE
-    };
-    #[cfg(not(feature = "naga-wired-brightness-trial"))]
-    let range = BrightnessDraft::LAB_RANGE;
-    #[cfg(feature = "naga-wired-brightness-trial")]
-    let restoring = trial && LightingApplyDraft::wired_wheel_trial_restore(observation).is_some();
-    #[cfg(not(feature = "naga-wired-brightness-trial"))]
-    let restoring = false;
+    let range = BrightnessDraft::PERCENT_RANGE;
     let zones: Vec<_> = observation
         .samples
         .iter()
@@ -67,7 +54,7 @@ pub(super) fn show(
         inner.min + Vec2::new(s::ZERO, p::CONTROL_LABEL_GAP),
         Vec2::new(inner.width(), theme::CONTROL_HEIGHT),
     );
-    let enabled = !read.pending() && !restoring;
+    let enabled = !read.pending();
     scope(ui, selector, id.with("zone-scope"), |ui| {
         ui.add_enabled_ui(enabled && read.draft_value(handle).is_none(), |ui| {
             egui::ScrollArea::horizontal()

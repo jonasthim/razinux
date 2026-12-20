@@ -688,3 +688,31 @@ at other brightness levels has been measured.
 | Physical brightness acceptance receipt | `35dacaec331d2a91c50eb3429d25b06c5d4988c49a4def924128e7e1d30d0a19` |
 | Four-setting-write feature trace | `8fa3fb9d2ccea1424f220ca3e690812d185a54ea97b4781853fb59fc365bd55c` |
 | Trial binary checksum manifest | `06e3a5f4877fb1c7cdd93402deae418744459aaeaf5260b1c86873ccdcce19c2` |
+
+### Full wheel percentage range in validation
+
+The next validation build uses the previously recovered 101-value Synapse
+percentage conversion and preserves the actual observed raw brightness
+byte for Restore. It admits Static RGB values supported by the wheel
+control, while retaining the measured wired firmware, sideplate, slot,
+mode and other-zone baseline. Every effect edit in this scope now requires
+matching live and stored brightness across its readback. A brightness
+change still checks both banks and all effect replies before and after the
+individual SET.
+
+Two identical runs passed the revised Rust plan through the pinned wired
+`v2.03.02_r1` archived dispatcher at `0x49534` using Unicorn 2.1.4. The
+103 cases covered all 101 integer percentages with a synthetic original
+wheel byte of 189 and the independently read physical cyan RGB bytes.
+Both banks returned each requested byte and Restore recovered raw 189.
+That original byte cannot be represented by an integer percentage. A
+stored-only fault produced an unconfirmed outcome and recovered the exact
+original byte on Restore. An Off-wheel case rejected the edit before SET.
+The operating context and region-list replies were retained physical
+getters. These experiments exercised the archived handler in emulated RAM.
+The new range still needs physical acceptance on firmware `2.1.0.0`.
+
+| Private evidence | SHA-256 |
+| --- | --- |
+| Archived full-range replay | `02ac1a73876ca17540a3096e10bc168689221f4cce299f0ad21192bd6e67ba6c` |
+| Source, fixtures, probe and byte-identical result manifest | `d3e72ce341b23a5b36ea9b49486fb76645ec9159825f805fe43c0f8184b24a02` |

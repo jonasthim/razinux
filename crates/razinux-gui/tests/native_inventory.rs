@@ -4709,22 +4709,25 @@ fn wheel_lighting_snapshot(
 
 #[cfg(feature = "naga-wired-brightness-trial")]
 #[test]
-fn desktop_wired_brightness_trial_stages_applies_and_recovers_after_reopen() {
+fn desktop_wired_brightness_trial_stages_and_restores_exact_observed_values() {
     use eframe::egui::{
         Event,
         accesskit::{Action, ActionData, ActionRequest, Role, TreeId},
     };
     use razinux_core::ipc::{
         LightingApplyDraft, LightingApplyOutcome, NagaLightingObservation,
-        wheel_lighting_trial::{Outcome, Request, WheelTrialEffect},
+        wheel_lighting_trial::{Outcome, Request, WheelTrialEffect, WiredEffectSnapshot},
     };
     use razinux_gui::ui::state::Route;
     use std::sync::{Arc, Mutex};
 
-    let snapshot = wheel_lighting_snapshot(WheelTrialEffect::Static([0x24, 0x68, 0xac]));
+    let mut snapshot = serde_json::to_value(wheel_lighting_snapshot(WheelTrialEffect::Static([
+        0x5c, 0xe1, 0xe6,
+    ])))
+    .unwrap();
+    snapshot["brightness"]["samples"][0]["raw"] = serde_json::json!(189);
     let baseline: NagaLightingObservation =
-        serde_json::from_value(serde_json::to_value(&snapshot).unwrap()["brightness"].clone())
-            .unwrap();
+        serde_json::from_value(snapshot["brightness"].clone()).unwrap();
     let device_state = Arc::new(Mutex::new(baseline.clone()));
     let mut device = naga_control(NAGA_PRO_WIRED_PID, 1);
     let HidAssociation::Usb { parent, .. } = &mut device.association else {
@@ -4737,12 +4740,16 @@ fn desktop_wired_brightness_trial_stages_applies_and_recovers_after_reopen() {
         move |_| Ok(vec![device.clone()]),
         |server| {
             let get = device_state.clone();
+            let get_effect = device_state.clone();
             server
                 .with_naga_lighting_reader(move |_, _| Ok(get.lock().unwrap().clone()))
                 .with_wheel_lighting_trial(move |_, request, _| {
                     assert_eq!(*request, Request::Read {});
+                    let mut current = snapshot.clone();
+                    current["brightness"] =
+                        serde_json::to_value(get_effect.lock().unwrap().clone()).unwrap();
                     Outcome::Observed {
-                        snapshot: snapshot.clone(),
+                        snapshot: serde_json::from_value::<WiredEffectSnapshot>(current).unwrap(),
                     }
                 })
                 .with_lighting_applier(move |_, draft, _| {
@@ -4750,8 +4757,8 @@ fn desktop_wired_brightness_trial_stages_applies_and_recovers_after_reopen() {
                     match draft {
                         LightingApplyDraft::Set { edit } => {
                             assert_eq!(&edit.baseline, &original);
-                            assert_eq!(edit.percent, 50);
-                            current.samples[0].raw = 127;
+                            assert_eq!(edit.percent, 20);
+                            current.samples[0].raw = 51;
                         }
                         LightingApplyDraft::Restore { edit, applied } => {
                             assert_eq!(&edit.baseline, &original);
@@ -4810,7 +4817,7 @@ fn desktop_wired_brightness_trial_stages_applies_and_recovers_after_reopen() {
         &mut app,
         vec![Event::AccessKitActionRequest(ActionRequest {
             action: Action::SetValue,
-            data: Some(ActionData::NumericValue(50.)),
+            data: Some(ActionData::NumericValue(20.)),
             target_node: slider,
             target_tree: TreeId::ROOT,
         })],
@@ -4823,19 +4830,31 @@ fn desktop_wired_brightness_trial_stages_applies_and_recovers_after_reopen() {
         LightingApplyDraft::Set { .. }
     ));
     wait_for(&ui, &mut app, "Restore brightness");
-    drop(app);
-
-    let mut app = open();
-    let ui = GearTestUi::new();
-    ui.click(&mut app, "Read brightness");
-    wait_for(&ui, &mut app, "Restore brightness");
-    assert!(received.try_recv().is_err());
     ui.click(&mut app, "Restore brightness");
     assert!(matches!(
         received.recv_timeout(Duration::from_secs(2)).unwrap(),
         LightingApplyDraft::Restore { .. }
     ));
     wait_for(&ui, &mut app, "Brightness restored");
+    assert!(received.try_recv().is_err());
+    drop(app);
+
+    let mut app = open();
+    let ui = GearTestUi::new();
+    ui.click(&mut app, "Read wheel effect");
+    wait_for(&ui, &mut app, "Static");
+    ui.click(&mut app, "Read brightness");
+    let deadline = Instant::now() + Duration::from_secs(5);
+    while !ui.frame(&mut app, vec![]).into_iter().any(|(_, node)| {
+        node.role() == Role::Slider && node.label() == Some("Brightness") && !node.is_disabled()
+    }) {
+        assert!(
+            Instant::now() < deadline,
+            "Brightness slider never became available after reopening"
+        );
+        thread::sleep(Duration::from_millis(5));
+    }
+    assert!(!ui.has_label(&mut app, "Restore brightness"));
     assert!(received.try_recv().is_err());
 }
 
