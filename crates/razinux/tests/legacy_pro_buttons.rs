@@ -190,4 +190,21 @@ fn unsupported_mouse_inputs_and_repeat_ranges_are_reported() {
     secondary["mouseGroup"]["turboMode"]["keysPerSecond"] = 99.into();
     let import = file.draft_legacy_pro_mouse_profile(0).unwrap();
     assert_eq!(import.skipped_button_assignments, 2);
+    let (&device, _) = import
+        .bundle
+        .profile
+        .imported_mice
+        .first_key_value()
+        .unwrap();
+    let rows = &import.bundle.profile.mouse_buttons[&device];
+    for layer in [Base, Second] {
+        assert!(rows.iter().any(|binding| binding.input == PrimaryClick
+            && binding.layer == layer
+            && binding.action == Action::LeftClick));
+    }
+    assert!(
+        !rows
+            .iter()
+            .any(|binding| binding.input == SecondaryClick && binding.layer == Second)
+    );
 }

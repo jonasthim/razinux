@@ -739,6 +739,8 @@ pub enum WorkspaceEdit {
         devices: BTreeMap<DeviceId, DeviceSettings>,
         device_names: BTreeMap<DeviceId, String>,
         imported_mice: BTreeMap<DeviceId, ImportedMouseProfile>,
+        imported_keyboards: BTreeMap<DeviceId, ImportedKeyboardProfile>,
+        imported_headsets: BTreeMap<DeviceId, ImportedHeadsetProfile>,
         mouse_macros: BTreeMap<DeviceId, Vec<MouseMacroBinding>>,
         mouse_keys: BTreeMap<DeviceId, Vec<MouseKeyBinding>>,
         mouse_buttons: BTreeMap<DeviceId, Vec<MouseButtonBinding>>,

@@ -649,21 +649,15 @@ fn add_paired_mouse_defaults(
     use MouseButtonLayer::{Base, Second};
 
     // Reserve explicitly stored inputs even when their actions are unsupported.
-    let Some(occupied) = sources
-        .iter()
-        .flat_map(|(panel, rows)| rows.iter().map(move |row| (*panel, row)))
-        .map(|(panel, row)| {
-            let input = Layout::PairedMouse(hold_layout).decode(
-                panel,
-                row["inputID"].as_str()?,
-                row["inputType"].as_str()?,
-            )?;
-            Some((input, button_layer(row)?))
-        })
-        .collect::<Option<BTreeSet<_>>>()
-    else {
-        return;
-    };
+    let mut occupied = BTreeSet::new();
+    for (panel, rows) in sources {
+        reserve_overrides(
+            rows,
+            *panel,
+            Layout::PairedMouse(hold_layout),
+            &mut occupied,
+        );
+    }
     for &input in hold_layout.inputs() {
         for layer in [Base, Second] {
             if !occupied.contains(&(input, layer))
