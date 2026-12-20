@@ -86,6 +86,8 @@ pub(crate) enum SavedMouseModel {
     ViperMiniSignatureEdition,
     DeathAdderV2Lite,
     TurretMouseGearsOfWar5,
+    Lancehead,
+    TurretMouseXboxOne,
 }
 
 impl SavedMouseModel {
@@ -142,6 +144,8 @@ impl SavedMouseModel {
 
     pub(crate) fn older_mouse_performance_product(product: u32) -> Option<Self> {
         match product {
+            89 => Some(Self::Lancehead),
+            117 => Some(Self::TurretMouseXboxOne),
             98 => Some(Self::Atheris),
             106 => Some(Self::AbyssusEliteDva),
             107 => Some(Self::AbyssusEssential),
@@ -223,6 +227,8 @@ impl SavedMouseModel {
             Self::ViperMiniSignatureEdition => "Razer Viper Mini Signature Edition",
             Self::DeathAdderV2Lite => "Razer DeathAdder V2 Lite",
             Self::TurretMouseGearsOfWar5 => "Razer Turret Mouse Gears Of War 5 Edition",
+            Self::Lancehead => "Razer Lancehead",
+            Self::TurretMouseXboxOne => "Razer Turret Mouse Xbox One Edition",
         }
     }
 
@@ -233,7 +239,7 @@ impl SavedMouseModel {
                 max: 26_000,
                 step: 50,
             },
-            Self::MambaElite70 | Self::NagaHexV2 | Self::NagaChroma => Range {
+            Self::MambaElite70 | Self::NagaHexV2 | Self::NagaChroma | Self::Lancehead => Range {
                 min: 100,
                 max: 16_000,
                 step: 1,
@@ -249,7 +255,8 @@ impl SavedMouseModel {
             | Self::MambaWireless
             | Self::ProClick
             | Self::BasiliskXHyperSpeed
-            | Self::TurretMouseGearsOfWar5 => Range {
+            | Self::TurretMouseGearsOfWar5
+            | Self::TurretMouseXboxOne => Range {
                 min: 100,
                 max: 16_000,
                 step: 50,
@@ -369,7 +376,9 @@ impl SavedMouseModel {
             | Self::DeathAdderV2XHyperSpeed
             | Self::ViperMiniSignatureEdition
             | Self::DeathAdderV2Lite
-            | Self::TurretMouseGearsOfWar5 => None,
+            | Self::TurretMouseGearsOfWar5
+            | Self::Lancehead
+            | Self::TurretMouseXboxOne => None,
             Self::Viper8Khz => Some(PairedLayerHoldLayout::Viper8Khz),
             Self::Cobra => Some(PairedLayerHoldLayout::Cobra),
             Self::DeathAdderV3 => Some(PairedLayerHoldLayout::DeathAdderV3),
@@ -445,7 +454,9 @@ impl SavedMouseModel {
             | Self::BasiliskUltimate
             | Self::ProClickMini
             | Self::DeathAdderV2XHyperSpeed
-            | Self::TurretMouseGearsOfWar5 => &MOUSE_STANDARD_POLLING_HZ,
+            | Self::TurretMouseGearsOfWar5
+            | Self::Lancehead
+            | Self::TurretMouseXboxOne => &MOUSE_STANDARD_POLLING_HZ,
             Self::DeathAdderV3ProHyperPolling
             | Self::DeathAdderV3HyperSpeed
             | Self::CobraPro
@@ -459,7 +470,14 @@ impl SavedMouseModel {
 
     pub(crate) fn accepts_wireless_rate(self, hertz: Option<u16>) -> bool {
         let rates = self.wireless_profile_rates();
-        hertz.map_or_else(|| rates.is_empty(), |rate| rates.contains(&rate))
+        hertz.map_or_else(
+            || rates.is_empty() || self.wireless_rate_optional(),
+            |rate| rates.contains(&rate),
+        )
+    }
+
+    pub(crate) fn wireless_rate_optional(self) -> bool {
+        matches!(self, Self::TurretMouseXboxOne)
     }
 
     pub(crate) fn supports_separate_xy(self) -> bool {
@@ -518,6 +536,8 @@ impl SavedMouseModel {
                 | Self::BasiliskUltimate
                 | Self::ViperMiniSignatureEdition
                 | Self::TurretMouseGearsOfWar5
+                | Self::Lancehead
+                | Self::TurretMouseXboxOne
         ) || self.supports_saved_advanced_performance()
     }
 
@@ -1008,7 +1028,9 @@ impl SavedProfile {
             | SavedMouseModel::DeathAdderV2XHyperSpeed
             | SavedMouseModel::ViperMiniSignatureEdition
             | SavedMouseModel::DeathAdderV2Lite
-            | SavedMouseModel::TurretMouseGearsOfWar5 => None,
+            | SavedMouseModel::TurretMouseGearsOfWar5
+            | SavedMouseModel::Lancehead
+            | SavedMouseModel::TurretMouseXboxOne => None,
             SavedMouseModel::Viper8Khz => Some(StandardMouseMacroLayout::Viper8Khz),
             SavedMouseModel::Cobra => Some(StandardMouseMacroLayout::Cobra),
             SavedMouseModel::DeathAdderV3 => Some(StandardMouseMacroLayout::DeathAdderV3),

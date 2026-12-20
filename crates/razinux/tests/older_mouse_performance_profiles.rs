@@ -69,6 +69,16 @@ fn older_mouse_saved_performance_matches_the_original_renderer_and_writer() {
             &[][..],
         ),
         (
+            117,
+            "Razer Turret Mouse Xbox One Edition",
+            100,
+            16000,
+            50,
+            true,
+            standard,
+            standard,
+        ),
+        (
             128,
             "Razer Pro Click",
             100,
@@ -259,4 +269,145 @@ fn older_mouse_saved_performance_matches_the_original_renderer_and_writer() {
                 .1
         );
     }
+}
+
+#[test]
+fn lancehead_numeric_dpi_is_finer_than_its_slider() {
+    let source = reference("editor", 89)
+        .draft_legacy_pro_mouse_profile(0)
+        .unwrap()
+        .bundle;
+    let exact = reference("number-editor", 89)
+        .draft_legacy_pro_mouse_profile(0)
+        .unwrap()
+        .bundle;
+    let (&device, mouse) = source.profile.imported_mice.first_key_value().unwrap();
+    let (limits, baseline) = mouse.editable_performance().unwrap();
+    let edited = exact
+        .profile
+        .imported_mice
+        .values()
+        .next()
+        .unwrap()
+        .editable_performance()
+        .unwrap()
+        .1;
+    assert_eq!(mouse.model, "Razer Lancehead");
+    assert_eq!(mouse.source_product_id, Some(89));
+    assert_eq!(limits.dpi.step, 1);
+    assert_eq!(limits.dpi_slider_step, Some(100));
+    assert_eq!(baseline.sensitivity.stages[4], [15900, 16000]);
+    assert_eq!(edited.sensitivity.stages[4], [15949, 16000]);
+    let mut expected = baseline.clone();
+    expected.sensitivity.stages[4][0] = 15949;
+    assert_eq!(expected, edited);
+    assert!(baseline.permits_edit(&edited, limits));
+    let mut workspace = Workspace::default();
+    let profile = workspace
+        .import_profile(source, ImportConflict::Reject)
+        .unwrap();
+    workspace
+        .edit(WorkspaceEdit::EditSavedMousePerformance {
+            profile,
+            device,
+            expected: baseline,
+            edited: edited.clone(),
+        })
+        .unwrap();
+    let reopened = decode_workspace(&encode_workspace(&workspace).unwrap())
+        .unwrap()
+        .export_profile(profile)
+        .unwrap();
+    assert_eq!(
+        reopened.profile.imported_mice[&device]
+            .editable_performance()
+            .unwrap()
+            .1,
+        edited
+    );
+    let stock = reference("stock", 89)
+        .draft_legacy_pro_mouse_profile(0)
+        .unwrap()
+        .bundle;
+    let (_, mut visibility) = stock
+        .profile
+        .imported_mice
+        .values()
+        .next()
+        .unwrap()
+        .editable_performance()
+        .unwrap();
+    visibility.sensitivity.active = 4;
+    for (index, visible, applied) in [
+        (4, false, true),
+        (0, false, true),
+        (2, false, true),
+        (1, false, false),
+        (3, false, false),
+        (4, true, true),
+        (0, true, true),
+    ] {
+        assert_eq!(
+            visibility.set_stage_visibility(limits, index, visible),
+            applied
+        );
+    }
+    let measured = reference("stage-visibility", 89)
+        .draft_legacy_pro_mouse_profile(0)
+        .unwrap()
+        .bundle;
+    assert_eq!(
+        visibility,
+        measured
+            .profile
+            .imported_mice
+            .values()
+            .next()
+            .unwrap()
+            .editable_performance()
+            .unwrap()
+            .1
+    );
+}
+
+#[test]
+fn turret_receiver_polling_can_be_initially_absent() {
+    let source = reference("stock", 117)
+        .draft_legacy_pro_mouse_profile(0)
+        .unwrap()
+        .bundle;
+    let (&device, mouse) = source.profile.imported_mice.first_key_value().unwrap();
+    let (limits, baseline) = mouse.editable_performance().unwrap();
+    assert!(limits.wireless_polling_optional);
+    assert_eq!(
+        baseline.dual_rate.as_ref().unwrap().wireless_polling_hz,
+        None
+    );
+    let mut edited = baseline.clone();
+    edited.dual_rate.as_mut().unwrap().wireless_polling_hz = Some(125);
+    assert!(baseline.permits_edit(&edited, limits));
+    assert!(!edited.permits_edit(&baseline, limits));
+    let mut workspace = Workspace::default();
+    let profile = workspace
+        .import_profile(source, ImportConflict::Reject)
+        .unwrap();
+    workspace
+        .edit(WorkspaceEdit::EditSavedMousePerformance {
+            profile,
+            device,
+            expected: baseline,
+            edited: edited.clone(),
+        })
+        .unwrap();
+    let reopened = decode_workspace(&encode_workspace(&workspace).unwrap())
+        .unwrap()
+        .export_profile(profile)
+        .unwrap();
+    assert_eq!(
+        reopened.profile.imported_mice[&device]
+            .editable_performance()
+            .unwrap()
+            .1,
+        edited
+    );
 }

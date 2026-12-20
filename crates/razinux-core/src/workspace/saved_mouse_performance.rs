@@ -12,10 +12,13 @@ use razinux_protocol::naga_pro::stages;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SavedMousePerformanceLimits {
     pub dpi: Range,
+    /// A separate slider increment when the reference numeric field accepts finer values.
+    pub dpi_slider_step: Option<u16>,
     pub max_stages: usize,
     pub separate_xy: bool,
     pub polling_hz: &'static [u16],
     pub wireless_polling_hz: &'static [u16],
+    pub wireless_polling_optional: bool,
     pub scroll_wheel: bool,
     pub naga_v2_wheel: bool,
     pub rotation: bool,
@@ -33,10 +36,12 @@ pub(crate) const NAGA_WIRED_PROFILE_LIMITS: SavedMousePerformanceLimits =
             max: stages::DPI_MAX,
             step: stages::DPI_STEP,
         },
+        dpi_slider_step: None,
         max_stages: 5,
         separate_xy: true,
         polling_hz: &MOUSE_STANDARD_POLLING_HZ,
         wireless_polling_hz: &[],
+        wireless_polling_optional: false,
         scroll_wheel: false,
         naga_v2_wheel: false,
         rotation: false,
@@ -105,7 +110,10 @@ impl SavedMousePerformanceSettings {
                 Some(settings) => {
                     (limits.separate_xy || settings.dpi[0] == settings.dpi[1])
                         && settings.wireless_polling_hz.map_or_else(
-                            || limits.wireless_polling_hz.is_empty(),
+                            || {
+                                limits.wireless_polling_hz.is_empty()
+                                    || limits.wireless_polling_optional
+                            },
                             |rate| limits.wireless_polling_hz.contains(&rate),
                         )
                         && settings
@@ -169,6 +177,7 @@ impl SavedMousePerformanceSettings {
             (None, None) => true,
             (Some(saved), Some(next)) => {
                 saved.dpi == next.dpi
+                    && (saved.wireless_polling_hz.is_none() || next.wireless_polling_hz.is_some())
                     && (saved.in_game_polling.is_none() || next.in_game_polling.is_some())
                     && (limits.switch_dpi_stages
                         || saved.dpi_stages_enabled == next.dpi_stages_enabled)
@@ -257,10 +266,12 @@ impl ImportedMouseProfile {
             let model = SavedMouseModel::from_profile(self)?;
             SavedMousePerformanceLimits {
                 dpi: model.dpi_range(),
+                dpi_slider_step: matches!(model, SavedMouseModel::Lancehead).then_some(100),
                 separate_xy: model.supports_separate_xy(),
                 max_stages: DUAL_RATE_MOUSE_MAX_STAGES,
                 polling_hz: model.wired_profile_rates(),
                 wireless_polling_hz: model.wireless_profile_rates(),
+                wireless_polling_optional: model.wireless_rate_optional(),
                 naga_v2_wheel: matches!(model, SavedMouseModel::NagaV2Pro),
                 rotation: model.supports_saved_rotation_and_game_polling(),
                 dynamic_sensitivity: model.supports_saved_advanced_performance(),

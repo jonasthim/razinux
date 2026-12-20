@@ -198,10 +198,12 @@ fn slider_with_offset(
                 .last();
             (delta, candidate)
         });
-        if let Some(new) = quantise(
-            range,
-            assistive_value.unwrap_or(i64::from(*value) + assistive_delta),
-        ) {
+        if (assistive_delta != 0 || assistive_value.is_some())
+            && let Some(new) = quantise(
+                range,
+                assistive_value.unwrap_or(i64::from(*value) + assistive_delta),
+            )
+        {
             *value = new;
         }
         if response.has_focus() {
@@ -213,13 +215,13 @@ fn slider_with_offset(
                 (inc as i64 - dec as i64) * i64::from(range.step)
             });
             let candidate = if ui.input_mut(|input| input.consume_key(Modifiers::NONE, Key::Home)) {
-                i64::from(range.min)
+                Some(i64::from(range.min))
             } else if ui.input_mut(|input| input.consume_key(Modifiers::NONE, Key::End)) {
-                i64::from(range.max)
+                Some(i64::from(range.max))
             } else {
-                i64::from(*value) + delta
+                (delta != 0).then(|| i64::from(*value) + delta)
             };
-            if let Some(new) = quantise(range, candidate) {
+            if let Some(new) = candidate.and_then(|candidate| quantise(range, candidate)) {
                 *value = new;
             }
         }
@@ -404,6 +406,19 @@ pub fn slider_number(
     unit: &str,
     widths: SliderNumberWidth,
 ) -> Response {
+    slider_number_with_ranges(ui, id, label, value, (range, range), unit, widths)
+}
+
+/// The numeric field can accept a finer increment than the slider.
+pub fn slider_number_with_ranges(
+    ui: &mut Ui,
+    id: Id,
+    label: &str,
+    value: &mut u16,
+    (slider_range, number_range): (Range, Range),
+    unit: &str,
+    widths: SliderNumberWidth,
+) -> Response {
     let width = widths.total;
     let number_width = widths.number;
     ui.horizontal(|ui| {
@@ -413,7 +428,7 @@ pub fn slider_number(
             id.with("slider"),
             label,
             value,
-            range,
+            slider_range,
             (width - number_width - s::PROFILE_LABEL_GAP).max(m::SLIDER_THUMB),
         );
         let b = number_field(
@@ -421,7 +436,7 @@ pub fn slider_number(
             id.with("number"),
             label,
             value,
-            range,
+            number_range,
             unit,
             number_width,
         );
