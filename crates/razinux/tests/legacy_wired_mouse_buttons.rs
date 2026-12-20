@@ -195,7 +195,7 @@ fn jugan_uses_only_its_five_measured_inputs_and_preserves_saved_assignments() {
     assert_eq!(bundle.skipped_macro_assignments, 0);
     let bundle = bundle.bundle;
     let (&device, mouse) = bundle.profile.imported_mice.first_key_value().unwrap();
-    assert!(mouse.editable_lighting().is_none());
+    assert!(mouse.editable_lighting().is_some());
     let layout = bundle.profile.paired_layer_hold_layout(device).unwrap();
     let macros = bundle.profile.standard_mouse_macro_layout(device).unwrap();
     assert!(!layout.supports(SideBack));
@@ -266,7 +266,7 @@ fn older_naga_profiles_keep_measured_sideplate_slots_independent() {
         assert_eq!(imported.skipped_macro_assignments, 0, "{product}");
         let bundle = imported.bundle;
         let (&device, mouse) = bundle.profile.imported_mice.first_key_value().unwrap();
-        assert!(mouse.editable_lighting().is_none());
+        assert!(mouse.editable_lighting().is_some());
         let layout = bundle.profile.paired_layer_hold_layout(device).unwrap();
         assert_eq!(layout, PairedLayerHoldLayout::LegacyWired(product));
         let holds = &bundle.profile.mouse_layer_triggers[&device];

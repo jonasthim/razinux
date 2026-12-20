@@ -1,0 +1,13 @@
+{
+  "productId": 80,
+  "deviceName": "Razer Naga Hex V2",
+  "category": "MOUSE",
+  "profiles": [
+    {
+      "name": "Stock 80",
+      "payload": "eyJndWlkIjoiZml4dHVyZS04MCIsIm5hbWUiOiJTdG9jayA4MCIsImRwaSI6eyJ4IjoxODAwLCJ5IjoxODAwfSwiYnJpZ2h0bmVzcyI6eyJpc0VuYWJsZWQiOnRydWUsInZhbHVlIjoxMDB9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxMiwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7ImNvbG9yQm9vc3QiOjEuNzV9LCJyZWdpb25JZCI6MH0sInNpZGVQYW5lbE1hcHBpbmdzIjp7IjdCdXR0b25TaWRlIjpbXX0sIm1hcHBpbmdzIjpbXSwiZHBpU3RhZ2VzIjp7InN0YWdlcyI6W3sieCI6ODAwLCJ5Ijo4MDAsImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZX0seyJ4IjoxODAwLCJ5IjoxODAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9LHsieCI6NDUwMCwieSI6NDUwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfSx7IngiOjkwMDAsInkiOjkwMDAsImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZX0seyJ4IjoxNjAwMCwieSI6MTYwMDAsImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZX1dLCJhY3RpdmUiOjIsImVuYWJsZSI6dHJ1ZSwiY291bnQiOjV9LCJwb2xsaW5nUmF0ZSI6NTAwfQ==",
+      "hash": "40718c7b736e2b396126c3dad6bb72ac"
+    }
+  ],
+  "macros": []
+}

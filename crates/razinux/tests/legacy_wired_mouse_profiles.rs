@@ -210,9 +210,7 @@ fn saved_wired_mouse_variants_keep_measured_renderer_limits_and_profile_edits() 
         assert_eq!(after.source_product_id, Some(product));
         assert!(before.target.is_none() && after.target.is_none());
         assert!(original.bundle.profile.devices.is_empty());
-        if [80, 83, 96, 99, 100, 101, 140, 141, 147].contains(&product) {
-            assert!(before.editable_lighting().is_none());
-        }
+        assert!(before.editable_lighting().is_some());
         assert_eq!(original.skipped_button_assignments, 0);
         assert!(!original.bundle.profile.mouse_buttons.is_empty());
         let (limits, baseline) = before.editable_performance().unwrap();
@@ -370,7 +368,9 @@ fn measured_stage_visibility_keeps_values_and_wraps_active_selection() {
 #[test]
 fn saved_brightness_uses_the_measured_switch_and_slider_behaviour() {
     use razinux_core::workspace::{SavedBrightness, SavedBrightnessSlider};
-    for product in [70, 92, 108, 110, 113, 120, 132, 133, 150, 152] {
+    for product in [
+        70, 80, 83, 92, 96, 99, 100, 101, 108, 110, 113, 120, 132, 133, 140, 141, 147, 150, 152,
+    ] {
         let reference = reference("brightness", product)
             .draft_legacy_pro_mouse_profile(0)
             .unwrap();
@@ -462,8 +462,10 @@ fn saved_effects_use_the_measured_model_choices_and_persist_independently() {
     use razinux_core::workspace::{
         SavedLightingEffect, SavedLightingEffectKind, SavedWaveDirection,
     };
-    for product in [70, 92, 108, 120, 132, 133, 150] {
-        let with_wave = matches!(product, 70 | 108);
+    for product in [
+        70, 80, 83, 92, 96, 99, 100, 101, 108, 120, 132, 133, 140, 141, 147, 150,
+    ] {
+        let with_wave = matches!(product, 70 | 96 | 108);
         let choices = if with_wave {
             &Kind::LEGACY_WIRED_WAVE[..]
         } else {
@@ -606,7 +608,9 @@ fn saved_custom_effect_parameters_match_the_original_storage_writer() {
     };
     let first = SavedEffectColor::Rgb([0x24, 0x68, 0xac]);
     let second = SavedEffectColor::Rgb([0xac, 0x68, 0x24]);
-    for product in [70, 92, 108, 120, 132, 133, 150] {
+    for product in [
+        70, 80, 83, 92, 96, 99, 100, 101, 108, 120, 132, 133, 140, 141, 147, 150,
+    ] {
         let effects = [
             (
                 1,

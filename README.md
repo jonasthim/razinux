@@ -44,10 +44,11 @@ wired plates and the twelve-button plate through the linked receiver.
 
 ## What you can use today
 
-The 0.1.33 release consolidates the individually tested development milestones 0.1.19–0.1.32. The linked milestone notes retain their specific validation scope, and the 0.1.33 release notes describe the combined build.
+The 0.1.37 release consolidates development milestones 0.1.34–0.1.36 for nine older wired mouse variants. The preceding 0.1.33 release consolidated milestones 0.1.19–0.1.32. The linked notes retain each milestone’s validation scope.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.37](docs/releases/v0.1.37.md) | Saved Lighting for nine additional wired mouse variants, including model-specific quick effects and Wave on Lancehead TE. | Physical device application remains pending. |
 | [0.1.36](docs/releases/v0.1.36.md) | Saved Buttons editing for four older Naga mice, including independent sideplate groups on Naga Classic Edition. | Physical device application and sideplate detection remain pending. |
 | [0.1.35](docs/releases/v0.1.35.md) | Saved Buttons editing for five additional older wired mice, including model-specific right-side and sensitivity inputs. | Physical device application remains pending. |
 | [0.1.34](docs/releases/v0.1.34.md) | Saved performance for nine additional wired mouse families, including stage visibility and measured per-stage axes. | Physical device application remains pending. |

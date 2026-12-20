@@ -49,13 +49,7 @@ impl Synapse4File {
         let Some(Record::Decoded { name, payload, .. }) = self.profiles.get(index) else {
             return Err(invalid("Choose an existing, decoded profile record"));
         };
-        let brightness = if SavedMouseModel::legacy_wired_product(self.product_id).is_some()
-            && !SavedMouseModel::legacy_wired_lighting_mapped(self.product_id)
-        {
-            None
-        } else {
-            profile_brightness(payload, "brightness")?
-        };
+        let brightness = profile_brightness(payload, "brightness")?;
         if matches!(self.product_id, 165 | 178 | 184 | 190 | 229) && brightness.is_some() {
             return Err(invalid("This mouse has no supported profile brightness"));
         }

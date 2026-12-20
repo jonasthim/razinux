@@ -126,18 +126,6 @@ impl SavedMouseModel {
         }
     }
 
-    pub(crate) fn legacy_wired_lighting_mapped(product: u32) -> bool {
-        matches!(
-            product,
-            70 | 92 | 108 | 110 | 113 | 120 | 132 | 133 | 150 | 152
-        )
-    }
-
-    pub(crate) fn legacy_wired_buttons_mapped(product: u32) -> bool {
-        Self::legacy_wired_lighting_mapped(product)
-            || matches!(product, 80 | 83 | 96 | 99 | 100 | 101 | 140 | 141 | 147)
-    }
-
     pub(crate) fn from_profile(profile: &ImportedMouseProfile) -> Option<Self> {
         if let Some(product) = profile.source_product_id {
             return Self::legacy_wired_product(product)
@@ -739,7 +727,7 @@ impl ImportedMouseProfile {
     pub(crate) fn saved_effect_limits(&self) -> SavedEffectLimits {
         let wave_directions: &[_] =
             match (self.source_product_id, SavedMouseModel::from_profile(self)) {
-                (Some(70 | 108), _) => &SavedWaveDirection::VERTICAL,
+                (Some(70 | 96 | 108), _) => &SavedWaveDirection::VERTICAL,
                 (_, Some(SavedMouseModel::BasiliskV3Pro)) => &SavedWaveDirection::ROTATIONAL,
                 _ => &[],
             };
@@ -753,10 +741,7 @@ impl ImportedMouseProfile {
         {
             SavedBrightnessSlider::KeepSwitch
         } else if !self.saved_effect_kinds().is_empty()
-            || self
-                .source_product_id
-                .is_some_and(SavedMouseModel::legacy_wired_lighting_mapped)
-                && SavedMouseModel::from_profile(self).is_some()
+            || self.source_product_id.is_some() && SavedMouseModel::from_profile(self).is_some()
             || self.model.eq_ignore_ascii_case(VIPER_MINI_MODEL)
             || self.model.eq_ignore_ascii_case(BASILISK_V3_MODEL)
         {
@@ -842,8 +827,7 @@ impl SavedProfile {
         let mouse = self.imported_mice.get(&device)?;
         let model = SavedMouseModel::from_profile(mouse)?;
         if let Some(product) = mouse.source_product_id {
-            return SavedMouseModel::legacy_wired_buttons_mapped(product)
-                .then_some(PairedLayerHoldLayout::LegacyWired(product));
+            return Some(PairedLayerHoldLayout::LegacyWired(product));
         }
         model.paired_layer_hold_layout()
     }
@@ -858,8 +842,7 @@ impl SavedProfile {
         let mouse = self.imported_mice.get(&device)?;
         let model = SavedMouseModel::from_profile(mouse)?;
         if let Some(product) = mouse.source_product_id {
-            return SavedMouseModel::legacy_wired_buttons_mapped(product)
-                .then_some(StandardMouseMacroLayout::LegacyWired(product));
+            return Some(StandardMouseMacroLayout::LegacyWired(product));
         }
         match model {
             SavedMouseModel::DeathAdderV3Pro => Some(StandardMouseMacroLayout::DeathAdderV3Pro),
