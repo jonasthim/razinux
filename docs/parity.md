@@ -474,6 +474,8 @@ preset selection, ten-band editing, restore defaults and flatten for BlackShark
 V2 HyperSpeed, Kraken V3 Pro and Kraken V4. The workspace retains the separate
 standard and available esports banks. Physical routing and application remain pending.
 
+The [saved playback enhancements investigation](research/headset-playback-enhancements.md) adds saved bass boost, sound normalisation and voice clarity for Kraken V3 Pro, Kraken V4 and BlackShark V2 HyperSpeed. Kraken V4's original combined editor allows one active enhancement. The other models use independent controls. Physical DSP application and endpoint equivalence remain pending.
+
 The [verified 0.1.10 release](releases.md#verified-0110-release) records the current packaged saved mouse and headset acceptance, AppImage upgrade, AUR rebuild and public asset verification. Physical application remains limited to the separately measured device and firmware routes.
 
 The [verified 0.1.13 release](releases.md#verified-0113-release) records the six exact modern mouse saved Performance desktop tests, AppImage upgrade, AUR rebuild, public downloads and product page. Physical application remains pending for these models.

@@ -195,6 +195,7 @@ fn saved_eq_edits_match_original_renderer_and_middleware_sequence() {
             .imported_headsets
             .first_key_value()
             .unwrap();
+        let base_headset = headset.clone();
         let base = headset.playback_equalizer.clone();
         let mut edited = base.clone();
         assert!(edited.select_preset("movie"));
@@ -231,11 +232,17 @@ fn saved_eq_edits_match_original_renderer_and_middleware_sequence() {
         let profile = workspace
             .import_profile(stock, ImportConflict::Reject)
             .unwrap();
-        let edit = |expected, edited| WorkspaceEdit::EditSavedHeadsetEqualizer {
-            profile,
-            device,
-            expected,
-            edited,
+        let edit = |expected, edited| {
+            let mut original = base_headset.clone();
+            original.playback_equalizer = expected;
+            let mut changed = base_headset.clone();
+            changed.playback_equalizer = edited;
+            WorkspaceEdit::EditSavedHeadsetAudio {
+                profile,
+                device,
+                expected: original,
+                edited: changed,
+            }
         };
         let mut tampered = edited.clone();
         tampered.standard.presets[0].default_db[0] = 0;
@@ -253,6 +260,101 @@ fn saved_eq_edits_match_original_renderer_and_middleware_sequence() {
             reopened.profile.imported_headsets[&device].playback_equalizer,
             edited
         );
+        assert!(reopened.profile.devices.is_empty());
+    }
+}
+
+#[test]
+fn saved_playback_enhancements_match_original_exports_and_preserve_eq() {
+    use razinux_core::workspace::SavedPlaybackEnhancement::{
+        BassBoost, SoundNormalisation, VoiceClarity,
+    };
+    let outputs = [
+        include_bytes!("fixtures/headset-enhancement-1390.synapse4").as_slice(),
+        include_bytes!("fixtures/headset-enhancement-1387.synapse4").as_slice(),
+        include_bytes!("fixtures/headset-enhancement-1325.synapse4").as_slice(),
+    ];
+    for ((model, stock, _), output) in REFERENCE.into_iter().zip(outputs) {
+        let stock = Synapse4File::from_bytes(stock)
+            .unwrap()
+            .draft_headset_profile(0)
+            .unwrap();
+        let imported = Synapse4File::from_bytes(output)
+            .unwrap()
+            .draft_headset_profile(0)
+            .unwrap();
+        let (&device, before) = stock.profile.imported_headsets.first_key_value().unwrap();
+        let before = before.clone();
+        let expected = imported
+            .profile
+            .imported_headsets
+            .first_key_value()
+            .unwrap()
+            .1;
+        let mut edited = before.clone();
+        let enhancements = edited.playback_enhancements.as_mut().unwrap();
+        assert!(!enhancements.set_level(BassBoost, 10));
+        let sequence = if model.enhancements_exclusive() {
+            [
+                (SoundNormalisation, 66),
+                (BassBoost, 10),
+                (VoiceClarity, 100),
+            ]
+        } else {
+            [
+                (BassBoost, 10),
+                (SoundNormalisation, 66),
+                (VoiceClarity, 100),
+            ]
+        };
+        for (effect, value) in sequence {
+            enhancements.set_enabled(model, effect, true);
+            assert!(enhancements.set_level(effect, value));
+            assert!(!enhancements.set_level(effect, 9));
+            assert!(!enhancements.set_level(effect, 101));
+            enhancements.set_enabled(model, effect, false);
+            assert_eq!(enhancements.setting(effect).level, value);
+            enhancements.set_enabled(model, effect, true);
+        }
+        assert_eq!(&edited, expected);
+        let mut workspace = Workspace::default();
+        let profile = workspace
+            .import_profile(stock, ImportConflict::Reject)
+            .unwrap();
+        let edit = |updated| WorkspaceEdit::EditSavedHeadsetAudio {
+            profile,
+            device,
+            expected: before.clone(),
+            edited: updated,
+        };
+        let mut tampered = edited.clone();
+        tampered
+            .playback_enhancements
+            .as_mut()
+            .unwrap()
+            .bass_boost
+            .level = 101;
+        assert!(workspace.edit(edit(tampered)).is_err());
+        let mut tampered = edited.clone();
+        tampered.playback_enhancements = None;
+        assert!(workspace.edit(edit(tampered)).is_err());
+        if model.enhancements_exclusive() {
+            let mut tampered = edited.clone();
+            tampered
+                .playback_enhancements
+                .as_mut()
+                .unwrap()
+                .bass_boost
+                .enabled = true;
+            assert!(workspace.edit(edit(tampered)).is_err());
+        }
+        workspace.edit(edit(edited.clone())).unwrap();
+        assert!(workspace.edit(edit(edited.clone())).is_err());
+        let reopened = decode_workspace(&encode_workspace(&workspace).unwrap())
+            .unwrap()
+            .export_profile(profile)
+            .unwrap();
+        assert_eq!(reopened.profile.imported_headsets[&device], edited);
         assert!(reopened.profile.devices.is_empty());
     }
 }

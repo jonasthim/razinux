@@ -271,7 +271,7 @@ impl Workspace {
                 mouse.sensor = edited.sensor;
                 result.profile = Some(saved.id);
             }
-            WorkspaceEdit::EditSavedHeadsetEqualizer {
+            WorkspaceEdit::EditSavedHeadsetAudio {
                 profile,
                 device,
                 expected,
@@ -282,15 +282,15 @@ impl Workspace {
                     .imported_headsets
                     .get_mut(&device)
                     .ok_or(WorkspaceError::Missing)?;
-                if headset.playback_equalizer != expected {
+                if *headset != expected {
                     return Err(WorkspaceError::Conflict);
                 }
-                if !expected.permits_edit(&edited, headset.model) {
+                if !expected.permits_edit(&edited) {
                     return Err(WorkspaceError::Invalid(
-                        "Saved equaliser is outside the profile limits".into(),
+                        "Saved audio settings are outside the profile limits".into(),
                     ));
                 }
-                headset.playback_equalizer = edited;
+                *headset = edited;
                 result.profile = Some(saved.id);
             }
             WorkspaceEdit::EditSavedMouseLighting {

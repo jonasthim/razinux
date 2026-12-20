@@ -9,19 +9,19 @@ use eframe::egui::{Id, Rect, Ui};
 use razinux_core::{
     ProfileId,
     device::DeviceId,
-    workspace::{SavedHeadsetEqualizer, WorkspaceEdit},
+    workspace::{ImportedHeadsetProfile, WorkspaceEdit},
 };
 
 pub(super) struct Draft {
-    base: SavedHeadsetEqualizer,
-    edited: SavedHeadsetEqualizer,
+    base: ImportedHeadsetProfile,
+    edited: ImportedHeadsetProfile,
 }
 
 impl Draft {
-    fn new(equalizer: &SavedHeadsetEqualizer) -> Self {
+    fn new(headset: &ImportedHeadsetProfile) -> Self {
         Self {
-            base: equalizer.clone(),
-            edited: equalizer.clone(),
+            base: headset.clone(),
+            edited: headset.clone(),
         }
     }
 
@@ -61,13 +61,12 @@ impl DesktopApp {
         profile: ProfileId,
         device: DeviceId,
     ) {
-        let Some(equalizer) = self
+        let Some(headset) = self
             .workspace
             .profiles
             .iter()
             .find(|saved| saved.id == profile)
             .and_then(|saved| saved.imported_headsets.get(&device))
-            .map(|headset| &headset.playback_equalizer)
         else {
             common::not_mapped_card(
                 ui,
@@ -81,9 +80,9 @@ impl DesktopApp {
         let draft = self
             .saved_headset_audio
             .entry((profile, device))
-            .or_insert_with(|| Draft::new(equalizer));
-        if !draft.dirty() && &draft.base != equalizer {
-            *draft = Draft::new(equalizer);
+            .or_insert_with(|| Draft::new(headset));
+        if !draft.dirty() && &draft.base != headset {
+            *draft = Draft::new(headset);
         }
         headset::show_saved_audio(ui, content, profile, device, &mut draft.edited, interactive);
     }
@@ -115,7 +114,7 @@ impl DesktopApp {
         ) {
             Some(DockAction::Discard) => draft.edited.clone_from(&draft.base),
             Some(DockAction::Save) => {
-                let edit = WorkspaceEdit::EditSavedHeadsetEqualizer {
+                let edit = WorkspaceEdit::EditSavedHeadsetAudio {
                     profile,
                     device,
                     expected: draft.base.clone(),
@@ -130,7 +129,7 @@ impl DesktopApp {
                     )
                 });
                 if let Err(error) = result {
-                    self.workspace_failure("Could not save equaliser", &error.to_string());
+                    self.workspace_failure("Could not save audio settings", &error.to_string());
                 }
             }
             _ => {}

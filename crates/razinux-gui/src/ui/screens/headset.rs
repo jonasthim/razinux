@@ -236,12 +236,13 @@ pub fn show_saved_audio(
     content: Rect,
     profile: razinux_core::ProfileId,
     device: DeviceId,
-    equalizer: &mut razinux_core::workspace::SavedHeadsetEqualizer,
+    headset: &mut razinux_core::workspace::ImportedHeadsetProfile,
     interactive: bool,
 ) {
     use razinux_core::workspace::{
         HEADSET_EQ_FREQUENCIES_HZ, HEADSET_EQ_GAIN_DB, SavedHeadsetEqMode,
     };
+    let equalizer = &mut headset.playback_equalizer;
     let rect = body_rect(content);
     let id = Id::unique(("saved-headset-audio", profile, device));
     header(
@@ -249,7 +250,7 @@ pub fn show_saved_audio(
         rect,
         id,
         "Audio",
-        "Editing saved playback equaliser.",
+        "Editing saved playback settings.",
         false,
     );
     let card = Rect::from_min_size(
@@ -396,5 +397,74 @@ pub fn show_saved_audio(
                 .font(FontRole::Hint.id())
                 .color(theme::MUTED),
         );
+    });
+    if let Some(settings) = headset.playback_enhancements.as_mut() {
+        let enhancements = Rect::from_min_size(
+            Pos2::new(rect.left(), card.bottom() + m::CARD_GAP),
+            Vec2::new(rect.width(), h::ENHANCEMENT_CARD_HEIGHT),
+        );
+        show_saved_enhancements(
+            ui,
+            enhancements,
+            id.with("playback-enhancements"),
+            headset.model,
+            settings,
+            interactive,
+        );
+    }
+}
+
+fn show_saved_enhancements(
+    ui: &mut Ui,
+    card: Rect,
+    id: Id,
+    model: razinux_core::workspace::SavedHeadsetModel,
+    settings: &mut razinux_core::workspace::SavedHeadsetEnhancements,
+    interactive: bool,
+) {
+    use razinux_core::workspace::{HEADSET_ENHANCEMENT_LEVEL, SavedPlaybackEnhancement};
+    panel(ui, card);
+    scope(ui, card.shrink(m::CARD_PADDING), id, |ui| {
+        ui.label(egui::RichText::new("Playback enhancements").font(FontRole::SectionHeading.id()));
+        if model.enhancements_exclusive() {
+            ui.label(
+                egui::RichText::new("One enhancement at a time.")
+                    .font(FontRole::Hint.id())
+                    .color(theme::MUTED),
+            );
+        }
+        ui.add_enabled_ui(interactive, |ui| {
+            ui.columns(SavedPlaybackEnhancement::ALL.len(), |columns| {
+                for (column, effect) in columns.iter_mut().zip(SavedPlaybackEnhancement::ALL) {
+                    let label = effect.label();
+                    let mut enabled = settings.setting(effect).enabled;
+                    if w::toggle(column, id.with((label, "enabled")), label, &mut enabled).changed()
+                    {
+                        settings.set_enabled(model, effect, enabled);
+                    }
+                    let setting = settings.setting(effect);
+                    let mut level = setting.level;
+                    column.add_enabled_ui(setting.enabled, |ui| {
+                        let width = ui.available_width();
+                        if w::slider_number(
+                            ui,
+                            id.with((label, "level")),
+                            label,
+                            &mut level,
+                            HEADSET_ENHANCEMENT_LEVEL,
+                            "",
+                            w::SliderNumberWidth {
+                                total: width,
+                                number: p::VALUE_WIDTH,
+                            },
+                        )
+                        .changed()
+                        {
+                            settings.set_level(effect, level);
+                        }
+                    });
+                }
+            });
+        });
     });
 }

@@ -853,11 +853,11 @@ pub enum WorkspaceEdit {
         expected: SavedMousePerformanceSettings,
         edited: SavedMousePerformanceSettings,
     },
-    EditSavedHeadsetEqualizer {
+    EditSavedHeadsetAudio {
         profile: uuid::Uuid,
         device: DeviceId,
-        expected: SavedHeadsetEqualizer,
-        edited: SavedHeadsetEqualizer,
+        expected: ImportedHeadsetProfile,
+        edited: ImportedHeadsetProfile,
     },
     EditSavedMouseLighting {
         profile: uuid::Uuid,
@@ -992,8 +992,10 @@ pub use saved_mouse_effect::{
 
 mod headset_profiles;
 pub use headset_profiles::{
-    HEADSET_EQ_FREQUENCIES_HZ, HEADSET_EQ_GAIN_DB, ImportedHeadsetProfile, SavedHeadsetEqBank,
-    SavedHeadsetEqMode, SavedHeadsetEqPreset, SavedHeadsetEqualizer, SavedHeadsetModel,
+    HEADSET_ENHANCEMENT_LEVEL, HEADSET_EQ_FREQUENCIES_HZ, HEADSET_EQ_GAIN_DB,
+    ImportedHeadsetProfile, SavedHeadsetEnhancements, SavedHeadsetEqBank, SavedHeadsetEqMode,
+    SavedHeadsetEqPreset, SavedHeadsetEqualizer, SavedHeadsetModel, SavedPlaybackEnhancement,
+    SavedPlaybackEnhancementValue,
 };
 mod keyboard_profiles;
 pub use keyboard_profiles::{
