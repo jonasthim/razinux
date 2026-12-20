@@ -248,6 +248,9 @@ pub(crate) fn show_saved_audio(
     interactive: bool,
 ) {
     use razinux_core::workspace::SavedHeadsetEqMode;
+    if headset.microphone.is_none() && headset.microphone_equalizer.is_none() {
+        *page = SavedAudioPage::Playback;
+    }
     let rect = body_rect(content);
     let id = Id::unique(("saved-headset-audio", profile, device));
     header(
