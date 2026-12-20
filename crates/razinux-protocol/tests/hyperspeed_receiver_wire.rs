@@ -1,6 +1,7 @@
 use razinux_protocol::{
     frame25::{Protocol25Encoder, ReplyError, decode_reply},
     naga_pro::{Command, PollingRate, Response},
+    power25::{decode_low_power_mode_read, encode_low_power_mode_read},
 };
 use serde::Deserialize;
 
@@ -10,7 +11,7 @@ struct Trace<'a> {
     constructor: &'a str,
     interface: u8,
     connection_probe: &'a str,
-    exchanges: [Exchange<'a>; 3],
+    exchanges: [Exchange<'a>; 7],
 }
 
 #[derive(Deserialize)]
@@ -50,11 +51,33 @@ fn recovered_receiver_routes_use_distinct_polling_selectors_and_shared_dpi_gette
         } else {
             Command::Polling
         };
-        for (index, (exchange, command)) in trace
-            .exchanges
-            .into_iter()
-            .zip([polling, Command::Dpi { class_id: 1 }, Command::NormalStages])
-            .enumerate()
+        let [
+            performance_polling,
+            performance_dpi,
+            performance_stages,
+            battery,
+            critical,
+            sleep,
+            low_power,
+        ] = trace.exchanges;
+        for (index, (exchange, command)) in [
+            performance_polling,
+            performance_dpi,
+            performance_stages,
+            battery,
+            critical,
+            sleep,
+        ]
+        .into_iter()
+        .zip([
+            polling,
+            Command::Dpi { class_id: 1 },
+            Command::NormalStages,
+            Command::BatteryLevel,
+            Command::CriticalBatteryThreshold,
+            Command::IdleSleepTimeout,
+        ])
+        .enumerate()
         {
             let request = command.encode(&mut encoder).unwrap();
             assert_eq!(
@@ -105,8 +128,17 @@ fn recovered_receiver_routes_use_distinct_polling_selectors_and_shared_dpi_gette
                         [[1, 800, 800, 0], [2, 1600, 1600, 0]]
                     );
                 }
+                (3, Response::BatteryLevel { raw: 128 }) => {}
+                (4, Response::CriticalBatteryThreshold { raw: 13 }) => {}
+                (5, Response::IdleSleepTimeout { seconds: 300 }) => {}
                 _ => panic!("Unexpected reference decode for product {product}, command {index}"),
             }
         }
+        let request = encode_low_power_mode_read(&mut encoder).unwrap();
+        assert_eq!(request, frame(low_power.request));
+        assert_eq!(
+            decode_low_power_mode_read(decode_reply(&frame(low_power.response), &request).unwrap()),
+            Ok(25)
+        );
     }
 }

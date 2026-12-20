@@ -31,3 +31,25 @@ Ranges are exclusive UTF-16 offsets. Main entries and Windows driver binding has
 | 224 | `[161216,161337)`, `[161338,161381)`, `[161382,161486)`, `[165475,165578)` | `[1210089,1210264)`, `[1210265,1210402)`, `[1233727,1234219)` | `[2272703,2273275)` |
 
 The full repeated startup and receiver-route receipts have SHA-256 `d0f3ace5ae0a69961a35222d18216e7b1d0e5b8a43feccf007be6b3229689b8e` and `75b51d19a85fdccdd179368dc4ff16a371c99474cd513383e726c68d66c9a20d` respectively. The [compact synthetic frame fixture](../../crates/razinux-protocol/tests/fixtures/hyperspeed-receiver-wire.json) retains the exact requested report bytes and synthetic reply pairs. The Rust test checks the existing encoder, polling selectors, correlated replies and class-1 DPI decoder against each product independently. No live route is enabled from this replay.
+
+
+## Receiver battery and power queries
+
+REA evidence `ev_f2c2e7285efce49587f6aa72882f31668d11d6d82a27c8b6aae0580903c96fd9` records the battery and power getter module 55052 and report definitions in module 96578. The same isolated original receiver routes were replayed twice, with four additional getter calls. Product-specific startup configuration was unchanged. Each product generated the same additional requests below.
+
+| Getter | Class / command | Body size and selector | Synthetic reply · reference-decoded result |
+| --- | --- | --- | --- |
+| Battery | `07 / 80` | 2 · battery 0 | `00 80` · 50% |
+| Critical battery threshold | `07 / 81` | 1 · zero | `0d` · 5% |
+| Idle timeout | `07 / 83` | 2 · zero | `01 2c` · 300 seconds |
+| Low-power mode state | `07 / 95` | 1 · zero | `19` · raw byte 25 |
+
+The original low-power getter returns its first data byte directly. The critical battery threshold instead converts its raw byte to a percentage. Razinux's new shared `power25` read codec preserves the raw low-power value and requires a successful response with exactly one byte. This is separate from the existing critical-threshold decoder. The Rust fixture now checks all seven correlated read exchanges with the existing battery and timeout codecs plus the new low-power getter. The receiver fixtures establish request encoding and synthetic response interpretation. Physical battery and low-power reads remain unverified for these three products.
+
+| Product | Power implementation module range | Power report definition module range |
+| --- | --- | --- |
+| 180 | `[717361,726670)` | `[726677,730334)` |
+| 148 | `[696282,705120)` | `[705127,707848)` |
+| 224 | `[696286,705124)` | `[705131,707852)` |
+
+Power replay SHA-256 `b5ecf9a6b4deeb9b02b51fdf739fc3fc4e5efc6e00fd9490a1689d3fe086bc6b`.
