@@ -7,7 +7,7 @@ use crate::ui::{
     theme::{self, FontRole, headset as h, metrics as m, mouse as p, shell as s},
     widgets as w,
 };
-use eframe::egui::{Id, Pos2, Rect, Ui, Vec2};
+use eframe::egui::{self, Id, Pos2, Rect, Ui, Vec2};
 use razinux_core::{device::*, settings::*};
 
 pub fn show(
@@ -228,4 +228,173 @@ fn overview(ui: &mut Ui, rect: Rect, data: &PageData<'_>) -> Vec<PageAction> {
         }
     }
     actions
+}
+
+/// Saved playback EQ uses the measured preset banks without attaching a hardware target.
+pub fn show_saved_audio(
+    ui: &mut Ui,
+    content: Rect,
+    profile: razinux_core::ProfileId,
+    device: DeviceId,
+    equalizer: &mut razinux_core::workspace::SavedHeadsetEqualizer,
+    interactive: bool,
+) {
+    use razinux_core::workspace::{
+        HEADSET_EQ_FREQUENCIES_HZ, HEADSET_EQ_GAIN_DB, SavedHeadsetEqMode,
+    };
+    let rect = body_rect(content);
+    let id = Id::unique(("saved-headset-audio", profile, device));
+    header(
+        ui,
+        rect,
+        id,
+        "Audio",
+        "Editing saved playback equaliser.",
+        false,
+    );
+    let card = Rect::from_min_size(
+        rect.min + Vec2::new(s::ZERO, p::HEADER_HEIGHT),
+        Vec2::new(rect.width(), h::EQ_CARD_HEIGHT),
+    );
+    panel(ui, card);
+    let inner = card.shrink(m::CARD_PADDING);
+    scope(ui, inner, id.with("controls"), |ui| {
+        ui.add_enabled_ui(interactive, |ui| {
+            ui.label(egui::RichText::new("Playback equaliser").font(FontRole::SectionHeading.id()));
+            if equalizer.esports.is_some() {
+                let mut mode = equalizer.selected_mode;
+                if w::segmented(
+                    ui,
+                    id.with("mode"),
+                    &mut mode,
+                    &[
+                        (SavedHeadsetEqMode::Standard, "Standard"),
+                        (SavedHeadsetEqMode::Esports, "Esports"),
+                    ],
+                )
+                .changed()
+                {
+                    equalizer.select_mode(mode);
+                }
+            }
+            if let Some(bank) = equalizer.selected_bank() {
+                let mut selected = bank.selected.clone();
+                let choices: Vec<_> = bank
+                    .presets
+                    .iter()
+                    .map(|preset| (preset.name.clone(), preset.label()))
+                    .collect();
+                let mut changed = false;
+                ui.horizontal(|ui| {
+                    ui.label("Preset");
+                    ui.add_space(m::CARD_GAP);
+                    changed = w::dropdown(
+                        ui,
+                        id.with("preset"),
+                        "Preset",
+                        &mut selected,
+                        &choices,
+                        p::OVERVIEW_RIGHT,
+                    )
+                    .changed();
+                });
+                if changed {
+                    equalizer.select_preset(&selected);
+                }
+            }
+            let Some(preset) = equalizer.selected_preset() else {
+                return;
+            };
+            let mut gains = preset.current_db;
+            let defaults = preset.default_db;
+            ui.add_space(m::CARD_GAP);
+            ui.columns(2, |columns| {
+                for (column, band_group) in columns.iter_mut().zip([0..5, 5..10]) {
+                    for band in band_group {
+                        let frequency = format!("{} Hz", HEADSET_EQ_FREQUENCIES_HZ[band]);
+                        column.horizontal(|ui| {
+                            let name_rect = ui
+                                .allocate_exact_size(
+                                    Vec2::new(p::VALUE_WIDTH, theme::CONTROL_HEIGHT),
+                                    egui::Sense::hover(),
+                                )
+                                .0;
+                            w::label_at(
+                                ui,
+                                id.with((band, "label")),
+                                name_rect.left_top(),
+                                &frequency,
+                                FontRole::Body,
+                                theme::TEXT,
+                            );
+                            let width = (ui.available_width() - p::VALUE_WIDTH - m::CARD_GAP)
+                                .max(m::SLIDER_THUMB);
+                            w::signed_slider(
+                                ui,
+                                id.with((band, "slider")),
+                                &frequency,
+                                &mut gains[band],
+                                HEADSET_EQ_GAIN_DB,
+                                width,
+                            );
+                            w::signed_number_field(
+                                ui,
+                                id.with((band, "value")),
+                                &frequency,
+                                &mut gains[band],
+                                HEADSET_EQ_GAIN_DB,
+                                "dB",
+                                p::VALUE_WIDTH,
+                            );
+                        });
+                    }
+                }
+            });
+            if gains != preset.current_db {
+                equalizer.set_current_gains(gains);
+            }
+            ui.add_space(m::CARD_GAP);
+            ui.horizontal(|ui| {
+                for (index, (text, enabled)) in [
+                    ("Restore defaults", gains != defaults),
+                    ("Flatten", gains != [0; 10]),
+                ]
+                .into_iter()
+                .enumerate()
+                {
+                    if index != 0 {
+                        ui.add_space(m::CARD_GAP);
+                    }
+                    let button = ui
+                        .allocate_exact_size(
+                            Vec2::new(w::button_width(ui, text), theme::CONTROL_HEIGHT),
+                            egui::Sense::hover(),
+                        )
+                        .0;
+                    if w::button(
+                        ui,
+                        id.with(text),
+                        button,
+                        text,
+                        w::ButtonKind::Normal,
+                        enabled && interactive,
+                    )
+                    .clicked()
+                    {
+                        if text == "Restore defaults" {
+                            equalizer.restore_selected_defaults();
+                        } else {
+                            equalizer.set_current_gains([0; 10]);
+                        }
+                    }
+                }
+            });
+        });
+        ui.add_space(m::CARD_GAP);
+        ui.label(
+            egui::RichText::new("Not assigned · Save to profile stores these settings.")
+                .font(FontRole::Hint.id())
+                .color(theme::MUTED),
+        );
+    });
 }

@@ -254,7 +254,8 @@ pub fn rail(ui: &Ui, window: Rect, route: Route) -> Option<Route> {
         | Route::SavedMousePerformance(..)
         | Route::SavedMouseLighting(..)
         | Route::SavedKeyboardKeys(..)
-        | Route::SavedKeyboardOverview(..) => RailPage::Profiles,
+        | Route::SavedKeyboardOverview(..)
+        | Route::SavedHeadsetAudio(..) => RailPage::Profiles,
         Route::Device(..)
         | Route::NativePerformance(_)
         | Route::NativeButtons(_)
@@ -500,6 +501,24 @@ pub(crate) fn saved_keyboard_side(
             DeviceSection::Overview => Route::SavedKeyboardOverview(profile.id, id),
             _ => Route::SavedKeyboardKeys(profile.id, id),
         },
+    )
+}
+
+pub(crate) fn saved_headset_side(
+    ui: &mut Ui,
+    window: Rect,
+    profile: &SavedProfile,
+    id: DeviceId,
+    model: &str,
+) -> Option<Route> {
+    device_side(
+        ui,
+        window,
+        saved_side_device(profile, id, model, DeviceKind::Headset),
+        DeviceSection::Audio,
+        None,
+        &[DeviceSection::Audio],
+        |_| Route::SavedHeadsetAudio(profile.id, id),
     )
 }
 

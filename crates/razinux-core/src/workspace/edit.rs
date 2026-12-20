@@ -271,6 +271,28 @@ impl Workspace {
                 mouse.sensor = edited.sensor;
                 result.profile = Some(saved.id);
             }
+            WorkspaceEdit::EditSavedHeadsetEqualizer {
+                profile,
+                device,
+                expected,
+                edited,
+            } => {
+                let saved = self.profile_mut(profile)?;
+                let headset = saved
+                    .imported_headsets
+                    .get_mut(&device)
+                    .ok_or(WorkspaceError::Missing)?;
+                if headset.playback_equalizer != expected {
+                    return Err(WorkspaceError::Conflict);
+                }
+                if !expected.permits_edit(&edited, headset.model) {
+                    return Err(WorkspaceError::Invalid(
+                        "Saved equaliser is outside the profile limits".into(),
+                    ));
+                }
+                headset.playback_equalizer = edited;
+                result.profile = Some(saved.id);
+            }
             WorkspaceEdit::EditSavedMouseLighting {
                 profile,
                 device,
