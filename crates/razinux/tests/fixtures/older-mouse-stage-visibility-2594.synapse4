@@ -1,0 +1,13 @@
+{
+  "productId": 2594,
+  "deviceName": "Razer Turret Mouse Gears Of War 5 Edition",
+  "category": "MOUSE",
+  "profiles": [
+    {
+      "name": "Stock 2594",
+      "payload": "eyJndWlkIjoiZml4dHVyZS0yNTk0IiwibmFtZSI6IlN0b2NrIDI1OTQiLCJkcGkiOnsieCI6MTgwMCwieSI6MTgwMH0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJxdWlja0VmZmVjdHMiOnsic2VsZWN0ZWRFZmZlY3RJZCI6M30sImRwaVN0YWdlcyI6eyJzdGFnZXMiOlt7IngiOjgwMCwieSI6ODAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9LHsieCI6MTgwMCwieSI6MTgwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfSx7IngiOjQ1MDAsInkiOjQ1MDAsImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6ZmFsc2V9LHsieCI6OTAwMCwieSI6OTAwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfSx7IngiOjE2MDAwLCJ5IjoxNjAwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfV0sImFjdGl2ZSI6MiwiZW5hYmxlIjp0cnVlLCJjb3VudCI6NH0sInBvbGxpbmdSYXRlIjoxMDAwLCJwb2xsaW5nUmF0ZVdpcmVsZXNzIjoxMDAwLCJsb3dQb3dlck1vZGUiOjMwLCJtYXBwaW5ncyI6W119",
+      "hash": "1de4dfa0b372480721f0981a02a97d32"
+    }
+  ],
+  "macros": []
+}

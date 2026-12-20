@@ -1,0 +1,13 @@
+{
+  "productId": 131,
+  "deviceName": "Razer Basilisk X Hyperspeed",
+  "category": "MOUSE",
+  "profiles": [
+    {
+      "name": "Stock 131",
+      "payload": "eyJndWlkIjoiZml4dHVyZS0xMzEiLCJuYW1lIjoiU3RvY2sgMTMxIiwiZHBpIjp7IngiOjE4MDAsInkiOjE4MDB9LCJsZWRQb3dlclNldHRpbmdzIjp7ImlkbGVTdGF0ZSI6MSwiaWRsZVZhbHVlIjo2MH0sImxvd0JhdHRlcnlFZmZlY3RzIjo1LCJtYXBwaW5ncyI6W10sImRwaVN0YWdlcyI6eyJzdGFnZXMiOlt7IngiOjgwMCwieSI6ODAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9LHsieCI6MTgwMCwieSI6MTgwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjpmYWxzZX0seyJ4IjozNjAwLCJ5IjozNjAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9LHsieCI6NzIwMCwieSI6NzIwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfSx7IngiOjE1OTUwLCJ5IjoxNTk1MCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfV0sImFjdGl2ZSI6NSwiZW5hYmxlIjp0cnVlLCJjb3VudCI6NH0sInBvbGxpbmdSYXRlV2lyZWxlc3MiOjEyNSwicG9sbGluZ1JhdGUiOjUwMH0=",
+      "hash": "b73a3d9fad5a65dfb478c1a4895ad7dc"
+    }
+  ],
+  "macros": []
+}

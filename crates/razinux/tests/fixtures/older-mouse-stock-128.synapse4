@@ -1,0 +1,13 @@
+{
+  "productId": 128,
+  "deviceName": "Razer Pro Click",
+  "category": "MOUSE",
+  "profiles": [
+    {
+      "name": "Stock 128",
+      "payload": "eyJndWlkIjoiZml4dHVyZS0xMjgiLCJuYW1lIjoiU3RvY2sgMTI4IiwiZHBpIjp7IngiOjE4MDAsInkiOjE4MDB9LCJxdWlja0VmZmVjdHMiOnt9LCJtYXBwaW5ncyI6W10sImRwaVN0YWdlcyI6eyJzdGFnZXMiOlt7IngiOjgwMCwieSI6ODAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9LHsieCI6MTgwMCwieSI6MTgwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfSx7IngiOjM2MDAsInkiOjM2MDAsImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZX0seyJ4Ijo3MjAwLCJ5Ijo3MjAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9LHsieCI6MTYwMDAsInkiOjE2MDAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9XSwiYWN0aXZlIjoyLCJlbmFibGUiOnRydWUsImNvdW50Ijo1fSwicG9sbGluZ1JhdGVXaXJlbGVzcyI6MTAwMCwicG9sbGluZ1JhdGUiOjEwMDB9",
+      "hash": "02bf93a4929c726b7392386150ffd11f"
+    }
+  ],
+  "macros": []
+}

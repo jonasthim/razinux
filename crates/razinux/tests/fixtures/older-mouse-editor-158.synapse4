@@ -1,0 +1,13 @@
+{
+  "productId": 158,
+  "deviceName": "Razer Viper Mini Signature Edition",
+  "category": "MOUSE",
+  "profiles": [
+    {
+      "name": "Stock 158",
+      "payload": "eyJndWlkIjoiZml4dHVyZS0xNTgiLCJuYW1lIjoiU3RvY2sgMTU4IiwiZHBpIjp7IngiOjgwMCwieSI6ODAwfSwibGVkUG93ZXJTZXR0aW5ncyI6eyJpZGxlU3RhdGUiOjEsImlkbGVWYWx1ZSI6NjB9LCJsb3dQb3dlck1vZGUiOjUsIm1hcHBpbmdzIjpbXSwiZHBpU3RhZ2VzIjp7InN0YWdlcyI6W3sieCI6NDAwLCJ5Ijo0MDAsImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZX0seyJ4Ijo4MDAsInkiOjgwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjpmYWxzZX0seyJ4IjoxNjAwLCJ5IjoxNjAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9LHsieCI6MzIwMCwieSI6MzIwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfSx7IngiOjI5OTUwLCJ5IjozMDAwMCwiaW5kZXBlbmRlbnQiOnRydWUsInZpc2libGUiOnRydWV9XSwiYWN0aXZlIjo1LCJlbmFibGUiOnRydWUsImNvdW50Ijo0fSwicG9sbGluZ1JhdGUiOjUwMCwicG9sbGluZ1JhdGVXaXJlbGVzcyI6MTI1fQ==",
+      "hash": "250aaee2b8423dcc9c5a81ed833ec0e4"
+    }
+  ],
+  "macros": []
+}

@@ -1,0 +1,13 @@
+{
+  "productId": 156,
+  "deviceName": "Razer DeathAdder V2 X Hyperspeed",
+  "category": "MOUSE",
+  "profiles": [
+    {
+      "name": "Stock 156",
+      "payload": "eyJndWlkIjoiZml4dHVyZS0xNTYiLCJuYW1lIjoiU3RvY2sgMTU2IiwiZHBpIjp7IngiOjE2MDAsInkiOjE2MDB9LCJsZWRQb3dlclNldHRpbmdzIjp7ImlkbGVTdGF0ZSI6MSwiaWRsZVZhbHVlIjo2MH0sImxvd0JhdHRlcnlFZmZlY3RzIjo1LCJtYXBwaW5ncyI6W10sImRwaVN0YWdlcyI6eyJzdGFnZXMiOlt7IngiOjQwMCwieSI6NDAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9LHsieCI6ODAwLCJ5Ijo4MDAsImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZX0seyJ4IjoxNjAwLCJ5IjoxNjAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9LHsieCI6MzIwMCwieSI6MzIwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfSx7IngiOjY0MDAsInkiOjY0MDAsImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZX1dLCJhY3RpdmUiOjMsImVuYWJsZSI6dHJ1ZSwiY291bnQiOjV9LCJwb2xsaW5nUmF0ZVdpcmVsZXNzIjoxMDAwLCJwb2xsaW5nUmF0ZSI6MTAwMH0=",
+      "hash": "48c17ad2f4766d59f5d638ac6cd800bb"
+    }
+  ],
+  "macros": []
+}

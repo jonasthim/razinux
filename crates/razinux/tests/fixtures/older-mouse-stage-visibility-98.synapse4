@@ -1,0 +1,13 @@
+{
+  "productId": 98,
+  "deviceName": "Razer Atheris",
+  "category": "MOUSE",
+  "profiles": [
+    {
+      "name": "Stock 98",
+      "payload": "eyJndWlkIjoiZml4dHVyZS05OCIsIm5hbWUiOiJTdG9jayA5OCIsImRwaSI6eyJ4IjoxODAwLCJ5IjoxODAwfSwibG93UG93ZXJNb2RlIjozMCwibWFwcGluZ3MiOltdLCJkcGlTdGFnZXMiOnsic3RhZ2VzIjpbeyJ4Ijo0MDAsInkiOjQwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfSx7IngiOjgwMCwieSI6ODAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9LHsieCI6MTgwMCwieSI6MTgwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjpmYWxzZX0seyJ4IjoyNDAwLCJ5IjoyNDAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9LHsieCI6MzIwMCwieSI6MzIwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfV0sImFjdGl2ZSI6MiwiZW5hYmxlIjp0cnVlLCJjb3VudCI6NH0sInBvbGxpbmdSYXRlV2lyZWxlc3MiOjEwMDAsInBvbGxpbmdSYXRlIjoxMDAwfQ==",
+      "hash": "303cf257f5aa0b2a4fc43bfdb86514a9"
+    }
+  ],
+  "macros": []
+}
