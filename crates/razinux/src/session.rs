@@ -238,7 +238,7 @@ pub fn command(args: &[OsString]) -> ExitCode {
                         cancel,
                     )
                 });
-                #[cfg(feature = "naga-lighting-write-lab")]
+                #[cfg(feature = "naga-lighting-editor")]
                 {
                     let pool = pool.clone();
                     let runtime = dpi_runtime.clone();
@@ -248,7 +248,7 @@ pub fn command(args: &[OsString]) -> ExitCode {
                         )
                     });
                 }
-                #[cfg(feature = "naga-lighting-write-lab")]
+                #[cfg(feature = "naga-lighting-editor")]
                 {
                     let pool = pool.clone();
                     let runtime = dpi_runtime.clone();

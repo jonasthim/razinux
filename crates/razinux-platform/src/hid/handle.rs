@@ -45,7 +45,7 @@ impl HidHandle {
     }
 
     #[cfg(any(
-        feature = "naga-lighting-write-lab",
+        feature = "naga-lighting-editor",
         feature = "naga-wired-wheel-lighting-trial",
         feature = "naga-side-button-wired-trial",
         feature = "naga-dpi-wired",

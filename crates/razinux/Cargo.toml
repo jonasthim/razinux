@@ -11,6 +11,7 @@ default = [
     "naga-side-button-wired-trial",
     "naga-dpi-wired",
     "naga-wired-wheel-lighting-trial",
+    "naga-wired-brightness-trial",
 ]
 x11-text-paste-lab = ["rustix/event", "x11rb/res", "x11rb/xfixes", "x11rb/xtest"]
 keyboard-onboard-key-write-lab = ["razinux-platform/keyboard-onboard-key-write-lab", "razinux-service/keyboard-onboard-key-write-lab"]
@@ -20,8 +21,10 @@ naga-side-button-wired-trial = ["razinux-platform/naga-side-button-wired-trial",
 naga-dpi-write-lab = ["razinux-platform/naga-dpi-write-lab", "razinux-service/naga-dpi-write-lab"]
 naga-dpi-wired = ["razinux-platform/naga-dpi-wired", "razinux-service/naga-dpi-wired"]
 viper-dpi-write-lab = ["razinux-platform/viper-dpi-write-lab", "razinux-service/viper-dpi-write-lab"]
-naga-lighting-write-lab = ["razinux-platform/naga-lighting-write-lab", "razinux-service/naga-lighting-write-lab", "rustix/event"]
+naga-lighting-editor = ["razinux-platform/naga-lighting-editor", "razinux-service/naga-lighting-editor", "rustix/event"]
+naga-lighting-write-lab = ["naga-lighting-editor", "razinux-platform/naga-lighting-write-lab", "razinux-service/naga-lighting-write-lab"]
 naga-wired-wheel-lighting-trial = ["razinux-platform/naga-wired-wheel-lighting-trial", "razinux-service/naga-wired-wheel-lighting-trial"]
+naga-wired-brightness-trial = ["naga-lighting-editor", "naga-wired-wheel-lighting-trial", "razinux-platform/naga-wired-brightness-trial", "razinux-service/naga-wired-brightness-trial"]
 naga-polling-write-lab = ["razinux-platform/naga-polling-write-lab", "razinux-service/naga-polling-write-lab"]
 viper-polling-write-lab = ["razinux-platform/viper-polling-write-lab", "razinux-service/viper-polling-write-lab"]
 naga-power-write-lab = ["razinux-platform/naga-power-write-lab", "razinux-service/naga-power-write-lab"]

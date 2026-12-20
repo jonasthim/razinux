@@ -75,7 +75,7 @@ pub fn macro_dock(ui: &Ui, content: Rect) -> Option<DockAction> {
     feature = "keyboard-onboard-key-write-lab",
     feature = "naga-dpi-editor",
     feature = "viper-dpi-write-lab",
-    feature = "naga-lighting-write-lab",
+    feature = "naga-lighting-editor",
     feature = "naga-wired-wheel-lighting-trial",
     feature = "naga-onboard-profile-write-lab",
     feature = "naga-polling-write-lab",
@@ -85,6 +85,15 @@ pub fn macro_dock(ui: &Ui, content: Rect) -> Option<DockAction> {
     feature = "viper-button-write-lab",
 ))]
 pub fn device_apply_dock(ui: &Ui, content: Rect, applying: bool) -> Option<DockAction> {
+    device_apply_dock_with_validation(ui, content, applying, true)
+}
+
+pub fn device_apply_dock_with_validation(
+    ui: &Ui,
+    content: Rect,
+    applying: bool,
+    can_apply: bool,
+) -> Option<DockAction> {
     let label = if applying {
         "Applying to device…"
     } else {
@@ -100,7 +109,7 @@ pub fn device_apply_dock(ui: &Ui, content: Rect, applying: bool) -> Option<DockA
                 "Apply to device",
                 DockAction::Apply,
                 ButtonKind::Primary,
-                !applying,
+                !applying && can_apply,
             ),
         ],
     )
@@ -115,7 +124,7 @@ pub fn assignment_restore_dock(ui: &Ui, content: Rect) -> Option<DockAction> {
     )
 }
 
-#[cfg(feature = "naga-lighting-write-lab")]
+#[cfg(feature = "naga-lighting-editor")]
 pub fn lighting_restore_dock(ui: &Ui, content: Rect, restoring: bool) -> Option<DockAction> {
     let label = if restoring {
         "Restoring brightness…"

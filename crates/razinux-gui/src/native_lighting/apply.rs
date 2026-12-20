@@ -142,7 +142,7 @@ impl LightingRead {
         }
     }
 
-    pub fn dock(&self, handle: UsbConnectionId) -> Option<LightingDock> {
+    pub fn dock(&self, handle: UsbConnectionId, _model: BrightnessTarget) -> Option<LightingDock> {
         if let Some(job) = &self.editor.job {
             return (job.handle == handle).then_some(match job.draft {
                 LightingApplyDraft::Set { .. } => LightingDock::Applying,
@@ -153,13 +153,32 @@ impl LightingRead {
             None
         } else if self.draft_value(handle).is_some() {
             Some(LightingDock::Draft)
-        } else if self.editor.undo.as_ref().is_some_and(|undo| {
-            undo.handle == handle && self.result(handle) == Some(Ok(&undo.applied))
-        }) {
+        } else if self.restore_draft(handle, _model).is_some() {
             Some(LightingDock::Applied)
         } else {
             None
         }
+    }
+
+    fn restore_draft(
+        &self,
+        handle: UsbConnectionId,
+        _model: BrightnessTarget,
+    ) -> Option<LightingApplyDraft> {
+        let observation = self.result(handle)?.ok()?;
+        #[cfg(feature = "naga-wired-brightness-trial")]
+        if _model == BrightnessTarget::NagaProWheelTrial {
+            return LightingApplyDraft::wired_wheel_trial_restore(observation);
+        }
+        let undo = self
+            .editor
+            .undo
+            .as_ref()
+            .filter(|undo| undo.handle == handle && &undo.applied == observation)?;
+        Some(LightingApplyDraft::Restore {
+            edit: undo.edit.clone(),
+            applied: undo.applied.clone(),
+        })
     }
 
     pub(super) fn recheck_editor(&mut self, current: Option<UsbConnectionId>) {
@@ -207,18 +226,9 @@ impl LightingRead {
                     },
                 }
             }
-            LightingDock::Applied => {
-                let undo = self
-                    .editor
-                    .undo
-                    .as_ref()
-                    .filter(|undo| undo.handle == handle && &undo.applied == observation)
-                    .ok_or("Read the current brightness before restoring it.")?;
-                LightingApplyDraft::Restore {
-                    edit: undo.edit.clone(),
-                    applied: undo.applied.clone(),
-                }
-            }
+            LightingDock::Applied => self
+                .restore_draft(handle, model)
+                .ok_or("Read the current brightness before restoring it.")?,
             LightingDock::Applying | LightingDock::Restoring => return Ok(()),
         };
         draft

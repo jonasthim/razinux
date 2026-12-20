@@ -202,7 +202,7 @@ pub(super) trait Driver {
             message: "Power Apply unavailable".into(),
         }
     }
-    #[cfg(feature = "naga-lighting-write-lab")]
+    #[cfg(feature = "naga-lighting-editor")]
     fn apply_lighting(
         &mut self,
         _: &super::dpi::Target,
@@ -213,7 +213,7 @@ pub(super) trait Driver {
             message: "Lighting Apply unavailable".into(),
         }
     }
-    #[cfg(feature = "naga-lighting-write-lab")]
+    #[cfg(feature = "naga-lighting-editor")]
     fn preview_wired_lighting(
         &mut self,
         _: &super::dpi::Target,
@@ -526,7 +526,7 @@ pub(super) fn serve(
                         outcome: driver.apply_wired_power(&target, &runtime, &draft),
                     })
                 }
-                #[cfg(feature = "naga-lighting-write-lab")]
+                #[cfg(feature = "naga-lighting-editor")]
                 Operation::ApplyLighting {
                     target,
                     runtime,
@@ -540,7 +540,7 @@ pub(super) fn serve(
                         outcome: driver.apply_lighting(&target, &runtime, &draft),
                     })
                 }
-                #[cfg(feature = "naga-lighting-write-lab")]
+                #[cfg(feature = "naga-lighting-editor")]
                 Operation::PreviewWiredLighting {
                     target,
                     runtime,

@@ -617,3 +617,104 @@ reconnect still require hardware acceptance.
 | --- | --- |
 | Paired Rust transaction through the updater handler | `a8a8a2084364029d54245db1c3a709a2dda69de85202e5c53ac32712a52c2235` |
 | Guest USB wire acceptance receipt | `1669cb60d33ed03d4bd7fe46b094bf6e891b50d5d9778c0ef44bf9e8fa6a6b7e` |
+
+### Wired scroll-wheel brightness control
+
+The `naga-wired-brightness-trial` feature connects the existing device
+Lighting page to a bounded brightness operation. Version 0.1.6 enables
+it in regular packages.
+It uses the wire contract and firmware/context checks above. The
+physical target must pass the same USB generation, wired product,
+control descriptor and Linux host checks as the accepted static-wheel
+trial. Use it only with the measured six-button plate and the observed
+profile slot. The separate dummy-USB lighting features remain opt-in.
+
+The only admitted edit starts with wheel and logo raw 191 and sideplate
+raw 0 in slot 1. Its chosen value is 50% (raw 127) for the wheel. The
+worker requires the original live wheel byte to agree and checks the
+recorded Static wheel colour `#2468AC`, Off logo and Spectrum sideplate
+effect. Reading and staging issue no SET. Apply checks both brightness
+selectors and the effects again after the SET. Restore writes the
+original raw 191 and verifies the same readback, retaining the exact
+brightness and effect replies of the untouched regions.
+
+The protocol tests cover rejection before SET for a different colour
+and recovery when a successful reply changed only the stored wheel
+value. In that case the first action reports an unconfirmed result.
+After a fresh observation, Restore can recover the specifically observed
+stored-127/live-191 pair. A live-only change and any other divergence
+are outside this recovery path.
+
+Two identical replays passed the opt-in Rust transaction through the archived
+Razer dispatcher at `0x49534` from the pinned `v2.03.02_r1` updater image
+identified above. The original handler applied raw 127 to both wheel banks and
+restored raw 191. With an injected stored-only fault it reported the first
+operation unconfirmed, then restored both raw 191 values on a separate Restore.
+The wrong Static colour generated no brightness SET. The context and region
+replies came from physical getters, and the fault and RAM state were fixtures.
+The desktop and service tests also passed without hardware writes.
+
+| Private evidence | SHA-256 |
+| --- | --- |
+| Archived wheel-brightness replay receipt | `98fdc85e12c4b0c56ba4e2c32c56bda245b15fb9d0bb8e97a057dccf4261d63a` |
+
+### Check whether the renderer uses the stored brightness
+
+The archived wired `v2.03.02_r1` image also separates returned brightness
+from output scaling. In the byte-identical ARM ELF projection identified
+above, REA 6.7.0 and Ghidra 12.1.4 recovered the render step at `0x379a0`
+(`ev_e3c198aa2bb53046e6b3bd686259b71cee65edab82bcd43710878d61caf8cd8a`).
+It reads the live region brightness at offset 5 and prepares three 16-bit
+channel values for each pixel. When both state bytes at `0x200041da` and
+`0x20003179` are zero, it multiplies the input channels by 255. Either
+nonzero byte selects a multiplier based on live brightness and the current
+phase ratio.
+
+Two byte-identical Unicorn 2.1.4 runs covered 60 cases using synthetic
+pixels, phase values and state bytes. At a phase ratio of one, the input
+blue `#2468AC` produced channel words `6876, 19864, 32852` at raw 191 and
+`4572, 13208, 21844` at raw 127 when either gate was on. With both gates off,
+both settings produced `9180, 26520, 43860`. These are intermediate render
+words in emulated RAM. The experiment exercised no LED output.
+
+The pinned product 143 middleware chunk `7846.f61ac09d901526264e32.js`
+declares `0f:90` as **Get Force Chroma Ctrl** in UTF-16 range
+`[1888718,1888788)`. The wrapper and reply decoder at
+`[1162230,1162436)` decode the first reply byte. The archived dispatcher at
+`0x466cc` returned the first state byte through that getter. Its access
+check rejected `0f:96` during emulation. The Linux capture used only the
+reference-backed getter.
+
+The physical wired Naga Pro on firmware `2.1.0.0` returned byte 1 from
+`0f:90` before and after the wheel effect getters on the same connection.
+This establishes the first flag in that read-only capture. The archived
+renderer still cannot establish visible dimming on the connected firmware.
+The trial verifies the wheel's visible change and restoration separately
+from both brightness replies and all effect replies.
+
+| Private evidence | SHA-256 |
+| --- | --- |
+| Archived render stage with getter replay | `febc749a5b0da6b4fb7fdb03adb4834e2daa7cef806a4b21f3ad37d905fe57a7` |
+| Wired Force Chroma Control getter capture | `3e62ce589a0f3b9857c6d60d1bd50e097735d462f2d68b1fe0bb054862ea8fa7` |
+
+### Physical brightness Apply and Restore on firmware 2.1.0.0
+
+On 20 December 2026 the operator used the isolated desktop build from
+`4c7bde4bdb5172d18f1a49f655a3e443ddaede54` to apply Static blue, then
+change the wheel brightness from 75% to 50% and restore it to 75%.
+Both selector bytes changed from 191 to 127 and returned to 191. The
+operator confirmed that the wheel visibly dimmed and brightened. The
+trace recorded one brightness SET per explicit action (`0f:04` with
+`01017f` and `0101bf`), each acknowledged. Both effect selectors for all
+three regions and both brightness selectors for the untouched regions
+matched the baseline. The operator applied Off and confirmed darkness.
+Independent final readback confirmed the original effects, all six
+brightness values and host lighting override byte 1 on the same USB
+generation. Neither persistence through reconnect nor physical output
+at other brightness levels has been measured.
+
+| Private evidence | SHA-256 |
+| --- | --- |
+| Physical brightness acceptance receipt | `35dacaec331d2a91c50eb3429d25b06c5d4988c49a4def924128e7e1d30d0a19` |
+| Four-setting-write feature trace | `8fa3fb9d2ccea1424f220ca3e690812d185a54ea97b4781853fb59fc365bd55c` |
+| Trial binary checksum manifest | `06e3a5f4877fb1c7cdd93402deae418744459aaeaf5260b1c86873ccdcce19c2` |

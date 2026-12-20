@@ -101,12 +101,17 @@ verified an edit and restoration with simulated USB replies. A later
 [traced physical wheel trial](research/naga-effects.md#traced-repeat-on-wired-firmware-2100)
 verified Off → Static `#2468AC` → Off with visible light and independent
 readback on the measured wired six-button configuration. The regular
-[0.1.4](releases/v0.1.4.md) build enables this wheel control. Other colours,
-zones, transports and full Quick Effects rendering remain open.
+[0.1.4](releases/v0.1.4.md) build enables this wheel control. The [0.1.6](releases/v0.1.6.md) control adds arbitrary Static RGB input.
+A [physical traced edit](research/naga-effects.md#physical-custom-colour-apply-and-off-on-firmware-2100)
+confirmed both selectors for pink and cyan and restored Off. Other zones,
+transports, colour accuracy and full Quick Effects rendering remain open.
 The [0.1.5](releases/v0.1.5.md) diagnostic verified both brightness
 selectors on the measured wired Naga Pro and checked the device context
-before reporting the results. Live brightness editing still requires
-hardware acceptance. [Brightness evidence](research/naga-lighting.md#native-linux-selector-diagnostic)
+before reporting the results. The [physical brightness trial](research/naga-lighting.md#physical-brightness-apply-and-restore-on-firmware-2100)
+confirmed visible dimming at 50%, restoration to 75%, both selector bytes
+and the original Off effect. Version 0.1.6 enables that bounded control.
+Other brightness values, effects, zones, transports and persistence remain
+open. [Brightness evidence](research/naga-lighting.md#native-linux-selector-diagnostic)
 
 The Viper Mini polling lab verified a device-wide edit and restoration through
 Linux USB with simulated replies. The transaction rejects a stale baseline or

@@ -1,5 +1,6 @@
 use crate::{
     native_read::ConnectionRead,
+    ui::widgets::parse_hex_rgb,
     workspace_connection::{ServiceConfig, check_cancel},
 };
 use razinux_core::{
@@ -10,12 +11,38 @@ use razinux_core::{
 };
 use std::time::{Duration, Instant};
 
+#[derive(Clone)]
+pub(crate) struct WheelDraft {
+    pub static_enabled: bool,
+    pub hex: String,
+}
+
+impl From<WheelTrialEffect> for WheelDraft {
+    fn from(effect: WheelTrialEffect) -> Self {
+        let [red, green, blue] = effect.colour().unwrap_or([0x24, 0x68, 0xac]);
+        Self {
+            static_enabled: effect.colour().is_some(),
+            hex: format!("{red:02X}{green:02X}{blue:02X}"),
+        }
+    }
+}
+
+impl WheelDraft {
+    fn effect(&self) -> Option<WheelTrialEffect> {
+        if self.static_enabled {
+            parse_hex_rgb(&self.hex).map(WheelTrialEffect::Static)
+        } else {
+            Some(WheelTrialEffect::Off)
+        }
+    }
+}
+
 #[derive(Default)]
 pub(crate) struct WheelTrial {
     operation: ConnectionRead<Outcome>,
     handle: Option<UsbConnectionId>,
     snapshot: Option<WiredEffectSnapshot>,
-    draft: Option<WheelTrialEffect>,
+    draft: Option<WheelDraft>,
     applying: bool,
     status: Option<String>,
 }
@@ -29,26 +56,44 @@ impl WheelTrial {
         self.applying
     }
 
-    pub fn selected(&self) -> Option<WheelTrialEffect> {
+    fn stored_effect(&self) -> Option<WheelTrialEffect> {
+        WiredWheelEffectTrial::current(self.snapshot.as_ref()?).ok()
+    }
+
+    pub fn has_readback(&self, handle: UsbConnectionId) -> bool {
+        self.handle == Some(handle) && self.stored_effect().is_some()
+    }
+
+    pub fn controls(&self) -> Option<WheelDraft> {
         self.draft
-            .or_else(|| WiredWheelEffectTrial::current(self.snapshot.as_ref()?).ok())
+            .clone()
+            .or_else(|| self.stored_effect().map(Into::into))
+    }
+
+    pub fn selected(&self) -> Option<WheelTrialEffect> {
+        match &self.draft {
+            Some(draft) => draft.effect(),
+            None => self.stored_effect(),
+        }
     }
 
     pub fn has_draft(&self) -> bool {
         self.draft.is_some()
     }
 
+    pub fn can_apply(&self) -> bool {
+        self.draft.as_ref().and_then(WheelDraft::effect).is_some()
+    }
+
     pub fn status(&self) -> Option<&str> {
         self.status.as_deref()
     }
 
-    pub fn select(&mut self, effect: WheelTrialEffect) {
-        if let Some(snapshot) = &self.snapshot
+    pub fn select(&mut self, draft: WheelDraft) {
+        if let Some(stored) = self.stored_effect()
             && !self.pending()
         {
-            self.draft = WiredWheelEffectTrial::new(snapshot, effect)
-                .is_ok()
-                .then_some(effect);
+            self.draft = (draft.effect() != Some(stored)).then_some(draft);
             self.status = None;
         }
     }
@@ -78,7 +123,10 @@ impl WheelTrial {
     pub fn apply(&mut self, handle: UsbConnectionId, config: &ServiceConfig) {
         if self.handle == Some(handle)
             && !self.pending()
-            && let (Some(baseline), Some(effect)) = (self.snapshot.clone(), self.draft)
+            && let (Some(baseline), Some(effect)) = (
+                self.snapshot.clone(),
+                self.draft.as_ref().and_then(WheelDraft::effect),
+            )
         {
             self.start(handle, config, Request::Apply { baseline, effect });
         }
@@ -141,5 +189,28 @@ impl WheelTrial {
             Ok(Outcome::BeforeWrite { message } | Outcome::Unconfirmed { message })
             | Err(message) => Some(crate::ui::screens::home::native::escaped(&message)),
         };
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn incomplete_static_hex_cannot_apply_a_previous_colour() {
+        let mut trial = WheelTrial {
+            draft: Some(WheelDraft {
+                static_enabled: true,
+                hex: "F".into(),
+            }),
+            ..Default::default()
+        };
+        assert!(trial.has_draft());
+        assert!(!trial.can_apply());
+        assert_eq!(trial.selected(), None);
+
+        trial.draft.as_mut().unwrap().hex = "000000".into();
+        assert!(trial.can_apply());
+        assert_eq!(trial.selected(), Some(WheelTrialEffect::Static([0, 0, 0])));
     }
 }

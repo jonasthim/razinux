@@ -177,9 +177,9 @@ mod wheel_lighting_trial;
 pub(crate) use wheel_lighting_trial::run_wheel_lighting_trial;
 mod effects;
 mod lighting;
-#[cfg(feature = "naga-lighting-write-lab")]
+#[cfg(feature = "naga-lighting-editor")]
 mod lighting_apply;
-#[cfg(feature = "naga-lighting-write-lab")]
+#[cfg(feature = "naga-lighting-editor")]
 mod lighting_preview;
 mod onboard;
 #[cfg(feature = "naga-onboard-profile-write-lab")]
@@ -203,9 +203,9 @@ pub(crate) use buttons::{observe_button_assignments, read_naga_buttons, read_nag
 pub(crate) use connection::{read_naga_connections, read_naga_identity};
 pub(crate) use effects::{observe_effects, read_naga_effects};
 pub(crate) use lighting::{observe_lighting, read_mouse_lighting};
-#[cfg(feature = "naga-lighting-write-lab")]
+#[cfg(feature = "naga-lighting-editor")]
 pub(crate) use lighting_apply::apply_mouse_lighting;
-#[cfg(feature = "naga-lighting-write-lab")]
+#[cfg(feature = "naga-lighting-editor")]
 pub(crate) use lighting_preview::preview_naga_lighting;
 pub(crate) use onboard::{observe_extended_firmware, observe_onboard, read_naga_onboard};
 #[cfg(feature = "naga-onboard-profile-write-lab")]

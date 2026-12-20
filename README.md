@@ -33,10 +33,12 @@ sensitivity stages** enables coupled DPI editing for the active stage.
 **Apply to device** confirms both axes and all five stages by reading them
 back from the mouse. [DPI evidence](docs/research/naga-read-state.md#physical-linux-edit-and-restoration)
 
-**Lighting → Read wheel effect** enables **Off** and **Static** blue
-on the measured wired Naga Pro with the six-button plate. Use **Apply to
-device** to change the effect or restore the original state. **Read
-brightness** shows the stored brightness of each zone for both measured
+**Lighting → Read wheel effect** enables **Off** and **Static** with a
+custom RGB colour on the measured wired Naga Pro with the six-button
+plate. Use **Apply to device** to send the draft. With Static `#2468AC`
+applied and the verified 75% baseline, **Read brightness** also enables
+a 50% wheel setting and restoration to 75%. Both changes were exercised
+physically. Stored brightness readback remains available for both measured
 wired plates and the twelve-button plate through the linked receiver.
 [Wheel lighting evidence](docs/research/naga-effects.md#traced-repeat-on-wired-firmware-2100) · [Lighting readback](docs/research/naga-lighting.md)
 
@@ -44,6 +46,7 @@ wired plates and the twelve-button plate through the linked receiver.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.6](docs/releases/v0.1.6.md) | Custom Static wheel colours, wheel brightness 75% → 50% and Restore on the measured wired Naga Pro. | Both wheel effect and brightness selectors were independently checked during physical trials. |
 | [0.1.5](docs/releases/v0.1.5.md) | Gear marks configurable mice **Partly mapped** and reports idle dongles under **USB receivers**. | `naga-brightness-selectors` reads both brightness selectors on the measured wired Naga Pro. |
 | [0.1.4](docs/releases/v0.1.4.md) | **Gear → Configure → Lighting** turns the measured wired Naga Pro scroll-wheel light Off or sets it to Static blue. | The traced hardware test verified both effect selectors and restored all original lighting settings. |
 | [0.1.3](docs/releases/v0.1.3.md) | Device-access setup works from the mounted AppImage on FUSE. | The AppImage uses the fixed administrator installer for the USB and input permissions used by Gear. |

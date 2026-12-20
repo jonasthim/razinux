@@ -96,7 +96,7 @@ pub(super) fn exchange_until(
     decode_reply(&reply)
 }
 
-#[cfg(feature = "naga-lighting-write-lab")]
+#[cfg(feature = "naga-lighting-editor")]
 pub(super) fn exchange_one_shot_until(
     worker: ProcessWorker,
     request: &Operation,

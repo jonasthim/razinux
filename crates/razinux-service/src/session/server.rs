@@ -474,7 +474,7 @@ impl Server {
         self.dpi.power_applier = Some(Arc::new(apply));
         self
     }
-    #[cfg(feature = "naga-lighting-write-lab")]
+    #[cfg(feature = "naga-lighting-editor")]
     pub fn with_lighting_applier(
         mut self,
         apply: impl Fn(
@@ -490,7 +490,7 @@ impl Server {
         self
     }
 
-    #[cfg(feature = "naga-lighting-write-lab")]
+    #[cfg(feature = "naga-lighting-editor")]
     pub fn with_lighting_previewer(
         mut self,
         preview: impl Fn(
@@ -1063,7 +1063,7 @@ fn serve(
                 RequestBody::PowerApplyPoll { connection, job } => {
                     dpi.poll_power_apply(connection, job, &inventory.reader)
                 }
-                #[cfg(feature = "naga-lighting-write-lab")]
+                #[cfg(feature = "naga-lighting-editor")]
                 RequestBody::LightingApplyCapability { connection } => {
                     ResponseBody::LightingApplyCapability {
                         connection,
@@ -1072,21 +1072,21 @@ fn serve(
                                 .reader
                                 .freeze()
                                 .resolve_connection(connection)
-                                .is_ok_and(|target| target.lighting_apply_lab_target().is_some()),
+                                .is_ok_and(|target| target.lighting_apply_target().is_some()),
                     }
                 }
-                #[cfg(feature = "naga-lighting-write-lab")]
+                #[cfg(feature = "naga-lighting-editor")]
                 RequestBody::LightingApplyStart { connection, draft } => dpi.start_lighting_apply(
                     connection,
                     draft,
                     &inventory.reader,
                     dpi_access.lighting_applier.as_ref(),
                 ),
-                #[cfg(feature = "naga-lighting-write-lab")]
+                #[cfg(feature = "naga-lighting-editor")]
                 RequestBody::LightingApplyPoll { connection, job } => {
                     dpi.poll_lighting_apply(connection, job, &inventory.reader)
                 }
-                #[cfg(feature = "naga-lighting-write-lab")]
+                #[cfg(feature = "naga-lighting-editor")]
                 RequestBody::LightingPreviewCapability { connection } => {
                     ResponseBody::LightingPreviewCapability {
                         connection,
@@ -1098,7 +1098,7 @@ fn serve(
                                 .is_ok_and(|target| target.is_naga_lighting_lab_connection()),
                     }
                 }
-                #[cfg(feature = "naga-lighting-write-lab")]
+                #[cfg(feature = "naga-lighting-editor")]
                 RequestBody::LightingPreviewStart { connection, effect } => dpi
                     .start_lighting_preview(
                         connection,
@@ -1106,11 +1106,11 @@ fn serve(
                         &inventory.reader,
                         dpi_access.lighting_previewer.as_ref(),
                     ),
-                #[cfg(feature = "naga-lighting-write-lab")]
+                #[cfg(feature = "naga-lighting-editor")]
                 RequestBody::LightingPreviewPoll { connection, job } => {
                     dpi.poll_lighting_preview(connection, job, &inventory.reader)
                 }
-                #[cfg(feature = "naga-lighting-write-lab")]
+                #[cfg(feature = "naga-lighting-editor")]
                 RequestBody::LightingPreviewStop { connection, job } => {
                     dpi.stop_lighting_preview(connection, job, &inventory.reader)
                 }

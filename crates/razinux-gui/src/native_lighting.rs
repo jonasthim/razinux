@@ -6,11 +6,11 @@ use razinux_core::{
 use razinux_service::session::Client;
 use std::io;
 
-#[cfg(feature = "naga-lighting-write-lab")]
+#[cfg(feature = "naga-lighting-editor")]
 mod apply;
-#[cfg(feature = "naga-lighting-write-lab")]
+#[cfg(feature = "naga-lighting-editor")]
 mod preview;
-#[cfg(feature = "naga-lighting-write-lab")]
+#[cfg(feature = "naga-lighting-editor")]
 pub(crate) use apply::LightingDock;
 
 #[cfg(feature = "naga-wired-wheel-lighting-trial")]
@@ -22,17 +22,17 @@ pub(crate) struct LightingRead {
     effects: ConnectionRead<NagaEffectsObservation>,
     #[cfg(feature = "naga-wired-wheel-lighting-trial")]
     pub wheel_trial: wheel_trial::WheelTrial,
-    #[cfg(feature = "naga-lighting-write-lab")]
+    #[cfg(feature = "naga-lighting-editor")]
     editor: apply::Editor,
-    #[cfg(feature = "naga-lighting-write-lab")]
+    #[cfg(feature = "naga-lighting-editor")]
     preview: preview::Preview,
 }
 
 struct Readout {
     observation: NagaLightingObservation,
-    #[cfg(feature = "naga-lighting-write-lab")]
+    #[cfg(feature = "naga-lighting-editor")]
     lab_enabled: bool,
-    #[cfg(feature = "naga-lighting-write-lab")]
+    #[cfg(feature = "naga-lighting-editor")]
     preview_enabled: bool,
 }
 
@@ -42,7 +42,7 @@ impl LightingRead {
         if self.wheel_trial.pending() {
             return true;
         }
-        #[cfg(feature = "naga-lighting-write-lab")]
+        #[cfg(feature = "naga-lighting-editor")]
         if self.applying() || self.preview.pending() {
             return true;
         }
@@ -78,7 +78,7 @@ impl LightingRead {
         self.effects.clear();
         #[cfg(feature = "naga-wired-wheel-lighting-trial")]
         self.wheel_trial.clear();
-        #[cfg(feature = "naga-lighting-write-lab")]
+        #[cfg(feature = "naga-lighting-editor")]
         {
             self.editor.clear_draft();
             self.preview.clear();
@@ -89,7 +89,7 @@ impl LightingRead {
         if self.pending() {
             return;
         }
-        #[cfg(feature = "naga-lighting-write-lab")]
+        #[cfg(feature = "naga-lighting-editor")]
         {
             self.editor.clear_draft();
             self.preview.clear();
@@ -105,9 +105,9 @@ impl LightingRead {
                 };
                 Ok(Some(Readout {
                     observation,
-                    #[cfg(feature = "naga-lighting-write-lab")]
+                    #[cfg(feature = "naga-lighting-editor")]
                     lab_enabled: client.lighting_apply_enabled(handle).unwrap_or(false),
-                    #[cfg(feature = "naga-lighting-write-lab")]
+                    #[cfg(feature = "naga-lighting-editor")]
                     preview_enabled: client.lighting_preview_enabled(handle).unwrap_or(false),
                 }))
             },
@@ -119,7 +119,7 @@ impl LightingRead {
         self.effects.poll(current);
         #[cfg(feature = "naga-wired-wheel-lighting-trial")]
         self.wheel_trial.poll(current);
-        #[cfg(feature = "naga-lighting-write-lab")]
+        #[cfg(feature = "naga-lighting-editor")]
         {
             self.recheck_editor(current);
             if current.is_none_or(|handle| {

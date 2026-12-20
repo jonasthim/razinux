@@ -23,19 +23,19 @@ pub mod viper_polling_edit;
 pub mod viper_stage_edit;
 pub mod wired_edit;
 #[cfg(any(
-    feature = "naga-lighting-write-lab",
+    feature = "naga-lighting-editor",
     feature = "naga-wired-wheel-lighting-trial"
 ))]
 pub mod wired_effect_edit;
 #[cfg(any(
-    feature = "naga-lighting-write-lab",
+    feature = "naga-lighting-editor",
     feature = "naga-wired-wheel-lighting-trial",
     feature = "viper-lighting-write-lab"
 ))]
 pub mod wired_lighting_edit;
-#[cfg(feature = "naga-lighting-write-lab")]
+#[cfg(feature = "naga-lighting-editor")]
 pub mod wired_lighting_frame;
-#[cfg(feature = "naga-lighting-write-lab")]
+#[cfg(feature = "naga-lighting-editor")]
 pub mod wired_lighting_preview;
 #[cfg(feature = "naga-onboard-profile-write-lab")]
 pub mod wired_onboard_profile;

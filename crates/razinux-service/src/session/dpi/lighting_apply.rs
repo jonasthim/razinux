@@ -46,10 +46,10 @@ impl Session {
                 "Brightness Apply connection unavailable",
             );
         };
-        let Some(model) = target.lighting_apply_lab_target() else {
+        let Some(model) = target.lighting_apply_target() else {
             return error(
                 ErrorCode::Unavailable,
-                "Brightness Apply requires a supported simulated mouse",
+                "Brightness Apply is unavailable for this connection",
             );
         };
         if draft.plan(model).is_err() {
