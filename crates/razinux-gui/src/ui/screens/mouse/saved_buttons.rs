@@ -680,13 +680,13 @@ impl Draft {
         if self.is_saved_naga {
             return SavedMouseAssignment::naga_default(input, self.layer);
         }
-        let binding = if self.is_saved_basilisk_v3 {
-            input.basilisk_v3_default_button(self.layer)
-        } else {
-            self.paired_layer_hold_layout?
-                .default_button(input, self.layer)
-        }?;
-        Some(SavedMouseAssignment::Button(binding))
+        if self.is_saved_basilisk_v3 {
+            return input
+                .basilisk_v3_default_button(self.layer)
+                .map(SavedMouseAssignment::Button);
+        }
+        self.paired_layer_hold_layout?
+            .default_assignment(input, self.layer)
     }
 
     fn stage_restore_defaults(&mut self, row: Row) {
@@ -761,16 +761,18 @@ impl Draft {
     }
 
     fn can_edit_button(&self, row: Row, button: &MouseButtonBinding) -> bool {
+        let interchangeable_sideplates =
+            self.paired_layer_hold_layout != Some(PairedLayerHoldLayout::NagaV2HyperSpeed);
         button.action != MouseButtonAction::LeftClick
             || !self
                 .original_buttons
                 .iter()
-                .any(|original| original.has_left_click_on(button))
+                .any(|original| original.has_left_click_on(button, interchangeable_sideplates))
             || (0..self.original_buttons.len()).any(|other| {
                 Row::Button(other) != row
-                    && self
-                        .button_binding(other)
-                        .is_some_and(|binding| binding.has_left_click_on(button))
+                    && self.button_binding(other).is_some_and(|binding| {
+                        binding.has_left_click_on(button, interchangeable_sideplates)
+                    })
             })
             || self
                 .edited_keys
@@ -779,9 +781,9 @@ impl Draft {
                 .chain(self.edited_macros.keys().copied().map(Row::Macro))
                 .any(|other| {
                     other != row
-                        && self
-                            .staged_key_button(other)
-                            .is_some_and(|binding| binding.has_left_click_on(button))
+                        && self.staged_key_button(other).is_some_and(|binding| {
+                            binding.has_left_click_on(button, interchangeable_sideplates)
+                        })
                 })
     }
 
@@ -903,12 +905,16 @@ pub(crate) fn show(
         .row_slots()
         .filter(|&(_, _, layer)| layer == draft.layer)
         .collect();
+    let fixed_sideplate =
+        draft.paired_layer_hold_layout == Some(PairedLayerHoldLayout::NagaV2HyperSpeed);
     rows.sort_by_key(|&(_, input, _)| match input {
-        MouseBindingInput::Side { .. } => (true, None),
+        MouseBindingInput::Side { .. } => (true, fixed_sideplate.then_some(input)),
         _ => (false, Some(input)),
     });
     if draft.paired_layer_hold_layout == Some(PairedLayerHoldLayout::ViperV3Pro) {
         show_viper_diagram(ui, stage, id.with("diagram"), &rows);
+    } else if fixed_sideplate {
+        show_fixed_sideplate_diagram(ui, stage, id.with("diagram"), &rows);
     } else {
         art::paint(
             ui,
@@ -1151,6 +1157,88 @@ pub(crate) fn show(
     );
     show_text_editor(ui, id.with("text-assignment"), draft, interactive);
     inter_device::show(ui, id.with("inter-device"), draft, interactive);
+}
+
+fn show_fixed_sideplate_diagram(
+    ui: &Ui,
+    stage: Rect,
+    id: Id,
+    rows: &[(Row, MouseBindingInput, MouseButtonLayer)],
+) {
+    use MouseBindingInput::*;
+
+    let side: Vec<_> = rows
+        .iter()
+        .enumerate()
+        .filter_map(|(index, &(_, input, _))| {
+            let Side {
+                plate: MouseSideplate::TwelveButtons,
+                position,
+            } = input
+            else {
+                return None;
+            };
+            let position = usize::from(position.checked_sub(1)?);
+            Some((index, input, position % 3, position / 3))
+        })
+        .collect();
+    let rows_high = side.iter().map(|(_, _, _, row)| row + 1).max().unwrap_or(0);
+    let footer = if rows_high == 0 {
+        s::ZERO
+    } else {
+        rows_high as f32 * p::BUTTON_GRID_PITCH + m::CARD_PADDING + m::CARD_GAP
+    };
+    let top = Rect::from_min_max(stage.min, Pos2::new(stage.right(), stage.bottom() - footer));
+    let art_bounds = Rect::from_center_size(top.center(), top.size().min(p::ART_BUTTONS.into()));
+    if let Some(bounds) = art::paint(
+        ui,
+        id.with("art"),
+        art_bounds,
+        DeviceKind::Mouse,
+        theme::MUTED,
+    ) {
+        for (index, &(_, input, _)) in rows.iter().enumerate() {
+            let anchors = match input {
+                PrimaryClick => p::TOP_BUTTON_CALLOUTS[0],
+                SecondaryClick => p::TOP_BUTTON_CALLOUTS[1],
+                WheelClick => p::TOP_BUTTON_CALLOUTS[2],
+                SensitivityUp => p::TOP_BUTTON_CALLOUTS[3],
+                SensitivityDown => p::TOP_BUTTON_CALLOUTS[4],
+                WheelLeft => p::WHEEL_CALLOUTS[0],
+                WheelRight => p::WHEEL_CALLOUTS[1],
+                WheelUp => p::WHEEL_CALLOUTS[2],
+                WheelDown => p::WHEEL_CALLOUTS[3],
+                _ => continue,
+            };
+            w::diagram_callout(
+                ui,
+                id.with(index),
+                bounds,
+                anchors,
+                index,
+                &input_name(input),
+            );
+        }
+    }
+    if let Some(columns) = side.iter().map(|(_, _, column, _)| column + 1).max() {
+        let title = Pos2::new(stage.center().x, top.bottom() + m::CARD_GAP / 2.);
+        w::label_center(
+            ui,
+            id.with("sideplate"),
+            title,
+            "Sideplate",
+            FontRole::SectionHeading,
+            theme::TEXT,
+        );
+        let origin = Pos2::new(
+            title.x - (columns - 1) as f32 * p::BUTTON_GRID_PITCH / 2.,
+            title.y + p::BUTTON_GRID_PITCH,
+        );
+        for (index, input, column, row) in side {
+            let centre = origin + Vec2::new(column as f32, row as f32) * p::BUTTON_GRID_PITCH;
+            w::diagram_marker(ui, id.with(index), centre, index, &input_name(input));
+        }
+    }
 }
 
 fn show_viper_diagram(

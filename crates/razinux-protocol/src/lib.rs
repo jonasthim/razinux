@@ -5,6 +5,7 @@ pub mod haptic_wheel25;
 pub mod keyboard25;
 pub mod lighting25;
 pub mod naga_pro;
+pub mod power25;
 pub mod profiles25;
 pub mod protocol25;
 

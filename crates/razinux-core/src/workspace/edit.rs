@@ -160,7 +160,7 @@ impl Workspace {
                         })
                         .cloned();
                     buttons.retain(|entry| !matches(entry.input, entry.layer));
-                    preserve_saved_left_clicks(buttons, removed_left_click)?;
+                    preserve_saved_left_clicks(buttons, removed_left_click, true)?;
                     if buttons.is_empty() {
                         saved.mouse_buttons.remove(&device);
                     }
@@ -530,7 +530,13 @@ impl Workspace {
                     .mouse_buttons
                     .get(&device)
                     .map_or(&[][..], Vec::as_slice);
-                preserve_saved_left_clicks(buttons, removed_left_clicks)?;
+                let interchangeable_sideplates = saved.paired_layer_hold_layout(device)
+                    != Some(PairedLayerHoldLayout::NagaV2HyperSpeed);
+                preserve_saved_left_clicks(
+                    buttons,
+                    removed_left_clicks,
+                    interchangeable_sideplates,
+                )?;
                 result.profile = Some(profile);
             }
             WorkspaceEdit::PutRule(rule) => {
@@ -767,7 +773,7 @@ fn apply_paired_layer_hold(
         }
         PairedLayerHoldEdit::Remove { base, .. } => {
             let default = |layer| {
-                layout.default_button(input, layer).ok_or_else(|| {
+                layout.default_assignment(input, layer).ok_or_else(|| {
                     WorkspaceError::Invalid(
                         "A paired layer hold requires a default for both layers".into(),
                     )
@@ -775,17 +781,13 @@ fn apply_paired_layer_hold(
             };
             let base = match base {
                 Some(binding) => binding,
-                None => SavedMouseAssignment::Button(default(Base)?),
+                None => default(Base)?,
             };
             if base.input_and_layer() != (input, Base) {
                 return Err(WorkspaceError::Conflict);
             }
             remove_saved_mouse_trigger(saved, device, input)?;
-            add_saved_mouse_assignment(
-                saved,
-                device,
-                SavedMouseAssignment::Button(default(Second)?),
-            );
+            add_saved_mouse_assignment(saved, device, default(Second)?);
             add_saved_mouse_assignment(saved, device, base);
         }
     }
@@ -795,6 +797,7 @@ fn apply_paired_layer_hold(
 fn preserve_saved_left_clicks(
     buttons: &[MouseButtonBinding],
     removed: impl IntoIterator<Item = MouseButtonBinding>,
+    interchangeable_sideplates: bool,
 ) -> Result<(), WorkspaceError> {
     if removed.into_iter().any(|original| {
         !matches!(
@@ -802,7 +805,7 @@ fn preserve_saved_left_clicks(
             MouseBindingInput::WheelUp | MouseBindingInput::WheelDown
         ) && !buttons
             .iter()
-            .any(|binding| binding.has_left_click_on(&original))
+            .any(|binding| binding.has_left_click_on(&original, interchangeable_sideplates))
     }) {
         return Err(WorkspaceError::Invalid(
             "Keep a saved left-click assignment available on this layer".into(),

@@ -60,7 +60,7 @@ impl Synapse4File {
     ) -> io::Result<usize> {
         let mut bindings = BTreeMap::new();
         let mut skipped = collect_mappings(payload.get("mappings"), None, layout, &mut bindings)?;
-        if layout == Layout::Naga
+        if layout.has_side_panel_mappings()
             && let Some(panels) = payload.get("sidePanelMappings")
         {
             let panels = panels

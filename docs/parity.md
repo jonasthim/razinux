@@ -405,8 +405,9 @@ preferences and button assignments still require reference and Linux validation.
 
 Both Orochi V2 saved Buttons editors cover the eight recovered inputs and
 both layers, including paired holds, repeat, keyboard chords, media and
-supported linked macros. Naga V2 HyperSpeed has reference layout and
-assignment authoring evidence for its nine top inputs and twelve side inputs.
+supported linked macros. Naga V2 HyperSpeed now imports and edits the nine
+top inputs and fixed twelve side inputs on both layers, including paired
+holds, linked macros and stock side-key restoration.
 Physical application and the remaining vendor actions are still open.
 
 | Area | Current evidence and implementation | Remaining acceptance |

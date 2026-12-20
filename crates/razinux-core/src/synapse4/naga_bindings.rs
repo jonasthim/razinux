@@ -348,6 +348,10 @@ impl Layout {
         }
     }
 
+    pub(super) fn has_side_panel_mappings(self) -> bool {
+        self == Self::Naga || self.paired_layout() == Some(PairedLayerHoldLayout::NagaV2HyperSpeed)
+    }
+
     pub(super) fn allows_partial_macro_import(self) -> bool {
         matches!(self, Self::BasiliskV3 | Self::StandardMacroMouse(_))
     }
@@ -373,6 +377,32 @@ impl Layout {
             (Self::BasiliskV3, None, "RepeatScrollRight", "MouseInput") => Some(WheelRight),
             (Self::BasiliskV3, None, _, _) => decode_input(None, id, kind)
                 .filter(|input| MouseBindingInput::BASILISK_V3_PROFILE_INPUTS.contains(input)),
+            (Self::PairedMouse(PairedLayerHoldLayout::NagaV2HyperSpeed), panel, id, kind) => {
+                match (panel, id, kind) {
+                    (Some("12ButtonSide"), _, "KeyInput") => {
+                        let position = match named_usage(id)? {
+                            usage @ 30..=39 => usage - 29,
+                            45 => 11,
+                            46 => 12,
+                            _ => return None,
+                        };
+                        Some(Side {
+                            plate: crate::workspace::MouseSideplate::TwelveButtons,
+                            position,
+                        })
+                    }
+                    (None, "DKM_M_01", "DKMInput") => Some(SensitivityUp),
+                    (None, "DKM_M_02", "DKMInput") => Some(SensitivityDown),
+                    (None, "RepeatScrollLeft", "MouseInput") => Some(WheelLeft),
+                    (None, "RepeatScrollRight", "MouseInput") => Some(WheelRight),
+                    (
+                        None,
+                        "LeftClick" | "RightClick" | "ScrollButton" | "ScrollUp" | "ScrollDown",
+                        "MouseInput",
+                    ) => decode_input(None, id, kind),
+                    _ => None,
+                }
+            }
             (Self::PairedMouse(_), None, "Button5", "MouseInput") => Some(SideFront),
             (Self::PairedMouse(_), None, "Button4", "MouseInput") => Some(SideBack),
             (
@@ -420,7 +450,7 @@ fn collect_bindings(
         &mut bindings,
         &mut macro_inputs,
     )?;
-    if layout == Layout::Naga
+    if layout.has_side_panel_mappings()
         && let Some(panels) = payload["sidePanelMappings"].as_object()
     {
         for (panel, rows) in panels {
@@ -433,10 +463,23 @@ fn collect_bindings(
             )?;
         }
     }
+    let mut paired_sources = Vec::new();
     if let Some(hold_layout) = layout.paired_layout()
         && let Some(rows) = payload["mappings"].as_array()
     {
-        collect_paired_holds(rows, hold_layout, &mut bindings)?;
+        paired_sources.push((None, rows.as_slice()));
+        if layout.has_side_panel_mappings()
+            && let Some(panels) = payload["sidePanelMappings"].as_object()
+        {
+            for (panel, rows) in panels {
+                if let Some(rows) = rows.as_array() {
+                    paired_sources.push((Some(panel.as_str()), rows.as_slice()));
+                }
+            }
+        }
+        for (panel, rows) in &paired_sources {
+            collect_paired_holds(*panel, rows, hold_layout, &mut bindings)?;
+        }
     }
     if macro_inputs.into_iter().any(|(input, layer)| {
         bindings.contains(input, layer)
@@ -448,16 +491,17 @@ fn collect_bindings(
     }
     let mut skipped_assignments = 0;
     if let Some(hold_layout) = layout.paired_layout()
-        && let Some(rows) = payload["mappings"].as_array()
+        && !paired_sources.is_empty()
     {
-        let explicit_assignments = rows
+        let explicit_assignments = paired_sources
             .iter()
+            .flat_map(|(_, rows)| rows.iter())
             .filter(|row| row["outputType"] != "defaultGroup" && row["outputType"] != "macroGroup")
             .count();
         let imported_assignments =
             bindings.keys.len() + bindings.buttons.len() + 2 * bindings.layer_triggers.len();
         skipped_assignments = explicit_assignments.saturating_sub(imported_assignments);
-        add_paired_mouse_defaults(rows, hold_layout, &mut bindings);
+        add_paired_mouse_defaults(&paired_sources, hold_layout, &mut bindings);
     }
     if layout == Layout::Naga && unassigned {
         add_naga_defaults(payload, &mut bindings);
@@ -548,18 +592,19 @@ fn reserve_overrides(
 }
 
 fn add_paired_mouse_defaults(
-    rows: &[Value],
+    sources: &[(Option<&str>, &[Value])],
     hold_layout: PairedLayerHoldLayout,
     bindings: &mut Bindings,
 ) {
     use MouseButtonLayer::{Base, Second};
 
     // Reserve explicitly stored inputs even when their actions are unsupported.
-    let Some(occupied) = rows
+    let Some(occupied) = sources
         .iter()
-        .map(|row| {
+        .flat_map(|(panel, rows)| rows.iter().map(move |row| (*panel, row)))
+        .map(|(panel, row)| {
             let input = Layout::PairedMouse(hold_layout).decode(
-                None,
+                panel,
                 row["inputID"].as_str()?,
                 row["inputType"].as_str()?,
             )?;
@@ -572,15 +617,23 @@ fn add_paired_mouse_defaults(
     for &input in hold_layout.inputs() {
         for layer in [Base, Second] {
             if !occupied.contains(&(input, layer))
-                && let Some(binding) = hold_layout.default_button(input, layer)
+                && let Some(binding) = hold_layout.default_assignment(input, layer)
             {
-                bindings.buttons.insert((input, layer), binding);
+                match binding {
+                    crate::workspace::SavedMouseAssignment::Button(binding) => {
+                        bindings.buttons.insert((input, layer), binding);
+                    }
+                    crate::workspace::SavedMouseAssignment::Key(binding) => {
+                        bindings.keys.insert((input, layer), binding);
+                    }
+                }
             }
         }
     }
 }
 
 fn collect_paired_holds(
+    panel: Option<&str>,
     rows: &[Value],
     hold_layout: PairedLayerHoldLayout,
     bindings: &mut Bindings,
@@ -593,7 +646,7 @@ fn collect_paired_holds(
         let Some(input) = row["inputID"]
             .as_str()
             .zip(row["inputType"].as_str())
-            .and_then(|(id, kind)| Layout::PairedMouse(hold_layout).decode(None, id, kind))
+            .and_then(|(id, kind)| Layout::PairedMouse(hold_layout).decode(panel, id, kind))
             .filter(|&input| hold_layout.supports_stored_hold(input))
         else {
             continue;
