@@ -565,9 +565,16 @@ host lighting override flag. The brightness diagnostic continues to
 report both numeric brightness selectors. Actual LED output depends on
 the operating mode and renderer, and requires a separate observation.
 
+The native Rust diagnostic at `d4ec996e` was then run on the connected
+Naga Pro. The trace recorded eleven getter exchanges, including two
+`0f:90` replies with raw 1. Independent before/after brightness and
+lighting observations agreed on all selector values and the same USB
+generation. No setting writes were recorded.
+
 | Private evidence | SHA-256 |
 | --- | --- |
 | Wired Force Chroma Control getter capture | `3e62ce589a0f3b9857c6d60d1bd50e097735d462f2d68b1fe0bb054862ea8fa7` |
+| Native Rust getter and unchanged-state receipt manifest | `8f65d396191195a4a74f279e128ed627f434e57cd3af6ed4889cca0f03b10a76` |
 
 ### Check both banks during wired lab Apply and restoration
 
