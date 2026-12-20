@@ -80,3 +80,39 @@ REA evidence `ev_ac6f50986b3db398da06c55e2f74314b834e46f32ea7a8fe18d21e46b44d348
 | 224 | `73b6fd1c61c07696207976fe5c623c78ac4cb93dbe97614fecd200381787ba3a` | `[1536395,1538322)` | `[1549303,1551397)` | `bf91c70382234662a0df7d646eadc84de65100ab242d8279a7dc3ea61431ef36` |
 
 Razinux's saved-profile importer retains the measured fields and imports the profile as an unassigned mouse. It accepts both Orochi product IDs, enforces their coupled axes and 18,000 DPI range, and supports per-stage axis preferences for Naga V2 HyperSpeed up to 30,000 DPI. It uses the existing profile editor and command `razinux prepare-synapse4-hyperspeed-mouse SOURCE PROFILE_NUMBER`. It reports skipped button assignments. Power preferences, status LED settings, assignment editing and firmware application for these products still require their own mapping and validation.
+
+
+## Device-level power preference
+
+REA evidence `ev_6f0936543bbdad04ec6558158a2097216aed5b53b816bdf840dd92ccfdec0396` identifies the `lowPowerMode` saver and the profile collection reader. Two offline executions per product changed the device-store value from 5 to 25 and then executed the profile export. Each exported profile retained its original value of 5. The renderer declares a 5–100% slider in increments of five. Device-level power settings therefore need a separate control route and physical readback before admission. Power fields in the default exported profile are insufficient evidence of a current device setting.
+
+## Button layouts and saved assignments
+
+The exact renderer layout modules and lazy-editor routines were projected with REA (`ev_da04c5769f61ffa0588b64d2896fab44a5444d56620060de2d38627b72bdc78f`, `ev_42f10c44e4b890817010152ba56fc854c2d02bf2b081f34dd175c1299a47d335`). Two isolated Chromium runs per product executed the original layout factories, authoring functions, availability checks, middleware mapping saver and export writer. Lazy paths came from the pinned renderer's own webpack URL resolver. There were zero physical USB operations.
+
+The Naga V2 HyperSpeed renderer exposes nine top inputs and twelve fixed side inputs. The middleware saves the side rows under `12ButtonSide` using view index 1. Its stock factory's larger generic `BUTTON_LIST` is distinct from the actual presented layout. Both Orochi V2 renderers declare eight inputs, with the two motion-wheel directions separate from the wheel click. Both allow paired layer holds on the DPI cycle button and the five click inputs. Mouse click repeat is available on the five click inputs. The wheel directions omit sensitivity and hold actions. The standard macro playback menu offers Once, Repeat, Toggle, While held and Queue on the six press inputs. Wheel directions omit Toggle and While held.
+
+| Product | Layout module and range | Middleware mapping saver range | Edited profile with linked macro SHA-256 |
+| --- | --- | --- | --- |
+| 180 | `1368` · `[109282,119966)` | `[1589192,1593550)` | `58296f685a124da5efdc445fe431bf468cdf42181adb7ac87cbcbaf142d93e65` |
+| 148 | `21368` · `[74985,78448)` | `[1558893,1563251)` | `cbcceadb58559881cb6857cd33b00b5e73405b3c41e79264eb9a46b797430dcc` |
+| 224 | `1368` · `[108620,111891)` | `[1558897,1563255)` | `1769be1738508e6df4477c83823403105c25b0bcccb5cc28b9a7120f6eed4624` |
+
+| Product · editor | Artifact SHA-256 | Function ranges |
+| --- | --- | --- |
+| 148 · mouse | `55094f78e1168651339092b77bb0e28f2a5afb0365747a62a353cb30f46c928e` | `[4685,4958)`, `[4959,5258)` |
+| 148 · keyboard | `de8b89e81420cf56b0851350bc418e78fd20e0b4b5c68091c8758f44b4de2676` | `[13625,14525)`, `[14709,15402)` |
+| 148 · disable | `30da0b64a75ccd71b744467296f7bec8384eea590791fe2995814ce4f71a52a7` | `[719,892)` |
+| 148 · hyper | `309ad9e50a327bf299eb90e1bd5a7ff6d3db8c7cd021c1b61a941960b682a4a4` | `[741,1005)` |
+| 148 · sensitivity | `e33c840dca5a3b754cc77d63b811cfa8d44e9bd24cf2c100ba1dfc156919ab0e` | `[2340,2538)`, `[2539,2717)` |
+| 148 · MapMacro | `d4f3533b989f417dc91d49aa132877ecf2b703c8f8daf81164f141453eaca373` | `[1550,2441)`, `[4276,4524)`, `[4525,4731)` |
+| 148 · MapMedia | `e91bb202a07e650d7df9a0a07d187e14c9e2e9f17a48b6ecafa2cfdea6e735a2` | `[1888,2104)`, `[2105,2316)` |
+| 224 · mouse | `74ac262ad70f61806a3f5ccd5429881ac48b68a9e1230c851fc85971b94affb3` | `[4665,4938)`, `[4939,5238)` |
+| 224 · keyboard | `71c5885fcef74fe515772c023240d72561669df6692bc11231eb775ac89a2a10` | `[5221,6121)`, `[6305,6998)` |
+| 224 · disable | `2e6dcbf70dc98e4275cb2921a80537e5895c36198ba9f691db372f500cec6ef1` | `[712,885)` |
+| 224 · hyper | `83634cc42b5cb9c5b2cc07ac360e6311f3fa320b58739e2d12f810798cdef5bf` | `[731,995)` |
+| 224 · sensitivity | `9083d19c4d131ff550ea56f4a5be1893869e60e526c466f37af8d1c94f1b3b06` | `[3727,3925)`, `[3926,4104)` |
+| 224 · MapMacro | `1f865a7a4ad7121797ba40fed462077206f2a509ac0707d011d3bb7cba830cc8` | `[1530,2421)`, `[4256,4504)`, `[4505,4711)` |
+| 224 · MapMedia | `c0fa18b0e554e9b7200bb36b0033a752dc08b652fad893d2faa4abe911dc42ce` | `[1879,2095)`, `[2096,2307)` |
+
+The saved Orochi Buttons editor imports the measured default assignments, mouse actions and click repeat, keyboard chords, paired layer holds, sensitivity cycle actions, media actions and supported linked macros. The Rust fixture exercises a Second-layer edit and workspace reopen, preserving the Base layer, macro and hold. The original profiles remain unassigned to a physical mouse. Naga V2 HyperSpeed button import, host actions and the physical device application routes remain pending.

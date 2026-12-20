@@ -403,6 +403,12 @@ standalone DPI alongside the selected stage. Physical application, power
 preferences and button assignments still require reference and Linux validation.
 [HyperSpeed and Orochi configuration evidence](research/hyperspeed-mouse-configurations.md)
 
+Both Orochi V2 saved Buttons editors cover the eight recovered inputs and
+both layers, including paired holds, repeat, keyboard chords, media and
+supported linked macros. Naga V2 HyperSpeed has reference layout and
+assignment authoring evidence for its nine top inputs and twelve side inputs.
+Physical application and the remaining vendor actions are still open.
+
 | Area | Current evidence and implementation | Remaining acceptance |
 | --- | --- | --- |
 | Reference installation | Official App Engine/Synapse 4.0.896 packages acquired; Windows Synapse UI runs and reports frontend 4.0.86.2610281118 | Pin installed frontend/module payloads, complete screen/action inventory |

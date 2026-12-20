@@ -46,6 +46,7 @@ wired plates and the twelve-button plate through the linked receiver.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.7](docs/releases/v0.1.7.md) | Import saved Naga V2 HyperSpeed and Orochi V2 performance. Edit both Orochi button layers, repeat, chords, holds, media and linked macros in Profiles. | `naga-host-lighting-status` reads the verified wired Naga Pro host override state. |
 | [0.1.6](docs/releases/v0.1.6.md) | Custom Static wheel colours, wheel brightness 75% → 50% and Restore on the measured wired Naga Pro. | Both wheel effect and brightness selectors were independently checked during physical trials. |
 | [0.1.5](docs/releases/v0.1.5.md) | Gear marks configurable mice **Partly mapped** and reports idle dongles under **USB receivers**. | `naga-brightness-selectors` reads both brightness selectors on the measured wired Naga Pro. |
 | [0.1.4](docs/releases/v0.1.4.md) | **Gear → Configure → Lighting** turns the measured wired Naga Pro scroll-wheel light Off or sets it to Static blue. | The traced hardware test verified both effect selectors and restored all original lighting settings. |

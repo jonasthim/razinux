@@ -379,6 +379,7 @@ impl Layout {
                 Self::PairedMouse(
                     PairedLayerHoldLayout::StandardMouse
                     | PairedLayerHoldLayout::DeathAdderV3HyperSpeed
+                    | PairedLayerHoldLayout::OrochiV2
                     | PairedLayerHoldLayout::ViperV3Pro,
                 ),
                 None,
@@ -737,7 +738,11 @@ fn button_binding(
         action,
         turbo,
     };
-    binding.is_valid().then_some(binding)
+    (binding.is_valid()
+        && layout
+            .paired_layout()
+            .is_none_or(|layout| layout.supports_stored_button(&binding)))
+    .then_some(binding)
 }
 
 fn collect_rows(
