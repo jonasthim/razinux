@@ -2134,3 +2134,27 @@ The [product page](https://razinux.thim.dev/) matches GitHub Pages commit `ddd18
 [Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.14) · [Release notes](releases/v0.1.14.md) · [Exact main CI](https://github.com/jonasthim/razinux/actions/runs/50653157217) · [Nonpublishing preview](https://github.com/jonasthim/razinux/actions/runs/50655747842) · [Publication](https://github.com/jonasthim/razinux/actions/runs/50656137050)
 
 Source commit `de00556a5a147be1e9f5d7961b84e24355e05a11`.
+
+## Verified 0.1.15 release
+
+The exact packaged desktop edited the BlackShark V2 HyperSpeed, Kraken V3 Pro and Kraken V4 saved equaliser banks. The three isolated trials exercised preset selection, manual ten-band editing, restore defaults and flatten. They verified the original standard and available esports banks and the complete saved workspace after restarting. The profiles remained unassigned to local hardware. Physical endpoint application remains pending.
+
+An isolated AppImage upgrade replaced an idle protocol 79 resident with protocol 80. The binary AUR recipe rebuilt against the accepted Arch package and matched its executables, setup utility and device-access policy payload.
+
+All ten public downloads matched the accepted build of `f8a2a9b1eddfc530a93a986a93ee6a8e268a69e0` and its nonpublishing preview.
+
+- Accepted checksum manifest SHA-256 `c34375edb007d5d756f7f4b368c768fcc78fed02c82718b08d792756a40791de`
+- BlackShark V2 HyperSpeed desktop receipt SHA-256 `1959c5b86b95fa94c4c17b09f3a054c40b613f81b3b0866fb77c537828ca41dd`
+- Kraken V3 Pro desktop receipt SHA-256 `54dcc577aa6b20ada129e9378cbdcca3d2bda024c0f0b710dfc2a39847b9772d`
+- Kraken V4 desktop receipt SHA-256 `91e14add94f5a1491c0225bac492335088aaa367fc7d8be889bee7deaa94c365`
+- AppImage upgrade receipt manifest SHA-256 `93c863ec4c646bb7d826d4f0d1e5b002802381653857613a08fd13fe86ffe015`
+- Binary AUR rebuild receipt manifest SHA-256 `e25c23f0c8766f7fb8c7a81fabed805e537c5a37f0fd90b5cf072307363f5721`
+- Public download verification receipt SHA-256 `35428d8ffd3d7575e72f3473b54c983d4d0952b84c54e24803b5d2fc132f54be`
+
+The [product page](https://razinux.thim.dev/) matched GitHub Pages commit `5facb6dde0af63e6b31e2607f75010a39fb6808c` with live HTML SHA-256 `1659b533f05bd55c30c40a3ddf83168020793daa60d31f93a21caa5ec6402fc6`.
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.15) ·
+[Release notes](releases/v0.1.15.md) ·
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/50658094734) ·
+[Nonpublishing preview](https://github.com/jonasthim/razinux/actions/runs/50659944213) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/50660589373)
