@@ -48,6 +48,7 @@ The 0.1.43 release consolidates the saved Buttons editors for twenty-five additi
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.49](docs/releases/v0.1.49.md) | Saved quick effects for Basilisk V4 Pro, V4 HyperSpeed and Krakoff, with brightness for both Basilisk variants. | Physical device application and receiver lighting remain pending. |
 | [0.1.48](docs/releases/v0.1.48.md) | Saved brightness and quick effects for seven additional modern mouse models, including rotational Wave. | Physical device application and receiver lighting remain pending. |
 | [0.1.47](docs/releases/v0.1.47.md) | Saved brightness and model-specific quick effects for ten additional older mouse products. | Physical device application, receiver lighting and active Audio Meter processing remain pending. |
 | [0.1.46](docs/releases/v0.1.46.md) | Saved Pro Click V2 application-profile Buttons and optional application polling fields, with ordinary chords from the combined editor. | Separate device-level settings, physical application and advanced actions remain pending. |

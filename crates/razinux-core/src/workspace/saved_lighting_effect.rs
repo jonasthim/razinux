@@ -146,6 +146,27 @@ impl SavedLightingEffectKind {
         Self::Fire,
     ];
 
+    pub const BASILISK_V4_PRO: [Self; 8] = [
+        Self::Static,
+        Self::Breathing,
+        Self::Spectrum,
+        Self::Wave,
+        Self::Reactive,
+        Self::Starlight,
+        Self::Audio,
+        Self::Fire,
+    ];
+
+    pub const BASILISK_V4_HYPERSPEED: [Self; 7] = [
+        Self::Static,
+        Self::Breathing,
+        Self::Spectrum,
+        Self::Reactive,
+        Self::Starlight,
+        Self::Audio,
+        Self::Fire,
+    ];
+
     pub const COBRA_HYPERSPEED: [Self; 8] = [
         Self::Static,
         Self::Breathing,
@@ -175,6 +196,8 @@ impl SavedLightingEffectKind {
             203 | 204 | 214 | 45066 => &Self::BASILISK_V3_PRO,
             211 | 231 => &Self::COBRA,
             218 => &Self::COBRA_HYPERSPEED,
+            221 | 226 => &Self::BASILISK_V4_PRO,
+            235 => &Self::BASILISK_V4_HYPERSPEED,
             _ => &[],
         }
     }

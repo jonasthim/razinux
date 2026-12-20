@@ -1046,7 +1046,7 @@ impl ImportedMouseProfile {
         let wave_directions: &[_] =
             match (self.source_product_id, SavedMouseModel::from_profile(self)) {
                 (Some(70 | 89 | 96 | 108 | 112 | 134), _) => &SavedWaveDirection::VERTICAL,
-                (Some(203 | 204 | 214 | 218 | 45066), _)
+                (Some(203 | 204 | 214 | 218 | 221 | 226 | 45066), _)
                 | (_, Some(SavedMouseModel::BasiliskV3Pro)) => &SavedWaveDirection::ROTATIONAL,
                 _ => &[],
             };

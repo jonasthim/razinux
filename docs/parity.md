@@ -553,3 +553,5 @@ The regular [0.1.43 release](releases.md#verified-0143-release) passed 29 packag
 The [additional older mouse Lighting investigation](research/remaining-older-mouse-lighting.md) adds saved brightness and model-specific quick effects for ten more mouse products. Physical application, receiver behavior and active Audio Meter processing remain pending.
 
 The [additional modern mouse Lighting investigation](research/remaining-modern-mouse-lighting.md) adds saved brightness and measured quick effects for seven more mouse products. Five include rotational Wave, Starlight and Tidal. Physical application, receiver behavior and active Audio Meter processing remain pending.
+
+The [additional lazy Lighting view investigation](research/remaining-lazy-mouse-lighting.md) adds saved quick effects for three further mouse products and saved brightness for two. Product 221 retains its absence of a saved brightness field. Physical application, receiver behavior and active Audio Meter processing remain pending.

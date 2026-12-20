@@ -370,7 +370,8 @@ fn saved_brightness_uses_the_measured_switch_and_slider_behaviour() {
     use razinux_core::workspace::{SavedBrightness, SavedBrightnessSlider};
     for product in [
         70, 80, 83, 89, 92, 96, 99, 100, 101, 106, 107, 108, 110, 112, 113, 115, 116, 117, 120,
-        132, 133, 134, 140, 141, 147, 150, 152, 161, 203, 204, 211, 214, 218, 231, 2594, 45066,
+        132, 133, 134, 140, 141, 147, 150, 152, 161, 203, 204, 211, 214, 218, 226, 231, 235, 2594,
+        45066,
     ] {
         let reference = reference("brightness", product)
             .draft_legacy_pro_mouse_profile(0)
@@ -717,19 +718,29 @@ fn modern_mouse_lighting_preserves_measured_effects_and_other_profile_fields() {
     };
     let first = SavedEffectColor::Rgb([0x24, 0x68, 0xac]);
     let second = SavedEffectColor::Rgb([0xac, 0x68, 0x24]);
-    for product in [203, 204, 211, 214, 218, 231, 45066] {
+    for product in [203, 204, 211, 214, 218, 221, 226, 231, 235, 45066] {
         let choices = match product {
             211 | 231 => Kind::COBRA.as_slice(),
             218 => Kind::COBRA_HYPERSPEED.as_slice(),
+            221 | 226 => Kind::BASILISK_V4_PRO.as_slice(),
+            235 => Kind::BASILISK_V4_HYPERSPEED.as_slice(),
             _ => Kind::BASILISK_V3_PRO.as_slice(),
         };
-        let source = reference("brightness", product)
-            .draft_legacy_pro_mouse_profile(0)
-            .unwrap()
-            .bundle;
+        let source = reference(
+            if product == 221 {
+                "effect-3"
+            } else {
+                "brightness"
+            },
+            product,
+        )
+        .draft_legacy_pro_mouse_profile(0)
+        .unwrap()
+        .bundle;
         let (&device, original) = source.profile.imported_mice.first_key_value().unwrap();
         let (_, baseline) = original.editable_lighting().unwrap();
         assert_eq!(baseline.effect_choices(), choices, "product {product}");
+        assert_eq!(baseline.brightness.is_none(), product == 221);
         let mut expected = source.profile.clone();
         let mut workspace = Workspace::default();
         let profile = workspace
