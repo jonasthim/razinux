@@ -535,12 +535,8 @@ fn report_host_lighting(
         }
         Ok(raw)
     })?;
-    let text = match raw {
-        0 => "Off".to_owned(),
-        1 => "On".to_owned(),
-        raw => format!("Unrecognised value {raw}"),
-    };
-    writeln!(writer, "Host lighting override · {text}").map_err(|error| error.to_string())
+    write_status_response(writer, &Response::ForceChromaControl { raw })
+        .map_err(|error| error.to_string())
 }
 
 fn report_effects(
@@ -923,6 +919,11 @@ pub(crate) fn write_status_response(writer: &mut impl Write, value: &Response) -
             }
             Ok(())
         }
+        Response::ForceChromaControl { raw } => match raw {
+            0 => writeln!(writer, "Host lighting override · Off"),
+            1 => writeln!(writer, "Host lighting override · On"),
+            raw => writeln!(writer, "Host lighting override · Unrecognised value {raw}"),
+        },
         Response::LightingRegions { regions } => writeln!(writer, "Lighting regions: {regions:?}"),
         Response::LightingEffectList { region, ids } => write_effect_list(writer, *region, ids),
         Response::LightingEffect {
