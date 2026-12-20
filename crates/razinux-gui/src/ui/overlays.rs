@@ -75,7 +75,7 @@ pub fn macro_dock(ui: &Ui, content: Rect) -> Option<DockAction> {
     feature = "keyboard-onboard-key-write-lab",
     feature = "naga-dpi-editor",
     feature = "viper-dpi-write-lab",
-    feature = "naga-lighting-write-lab",
+    feature = "naga-lighting-editor",
     feature = "naga-wired-wheel-lighting-trial",
     feature = "naga-onboard-profile-write-lab",
     feature = "naga-polling-write-lab",
@@ -124,7 +124,7 @@ pub fn assignment_restore_dock(ui: &Ui, content: Rect) -> Option<DockAction> {
     )
 }
 
-#[cfg(feature = "naga-lighting-write-lab")]
+#[cfg(feature = "naga-lighting-editor")]
 pub fn lighting_restore_dock(ui: &Ui, content: Rect, restoring: bool) -> Option<DockAction> {
     let label = if restoring {
         "Restoring brightness…"

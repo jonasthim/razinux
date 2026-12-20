@@ -189,7 +189,7 @@ impl Driver for Hardware {
     ) -> razinux_core::ipc::PowerApplyOutcome {
         target.apply_wired_power(runtime, draft)
     }
-    #[cfg(feature = "naga-lighting-write-lab")]
+    #[cfg(feature = "naga-lighting-editor")]
     fn apply_lighting(
         &mut self,
         target: &super::dpi::Target,
@@ -198,7 +198,7 @@ impl Driver for Hardware {
     ) -> razinux_core::ipc::LightingApplyOutcome {
         target.apply_lighting(runtime, draft)
     }
-    #[cfg(feature = "naga-lighting-write-lab")]
+    #[cfg(feature = "naga-lighting-editor")]
     fn preview_wired_lighting(
         &mut self,
         target: &super::dpi::Target,

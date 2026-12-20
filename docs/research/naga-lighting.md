@@ -588,15 +588,16 @@ reconnect still require hardware acceptance.
 | Paired Rust transaction through the updater handler | `a8a8a2084364029d54245db1c3a709a2dda69de85202e5c53ac32712a52c2235` |
 | Guest USB wire acceptance receipt | `1669cb60d33ed03d4bd7fe46b094bf6e891b50d5d9778c0ef44bf9e8fa6a6b7e` |
 
-### Opt-in wired scroll-wheel brightness trial
+### Wired scroll-wheel brightness control
 
-The non-default `naga-wired-brightness-trial` feature connects the
-existing device Lighting page to a single bounded brightness operation.
+The `naga-wired-brightness-trial` feature connects the existing device
+Lighting page to a bounded brightness operation. Version 0.1.6 enables
+it in regular packages.
 It uses the wire contract and firmware/context checks above. The
 physical target must pass the same USB generation, wired product,
 control descriptor and Linux host checks as the accepted static-wheel
 trial. Use it only with the measured six-button plate and the observed
-profile slot. The installed release does not build this feature.
+profile slot. The separate dummy-USB lighting features remain opt-in.
 
 The only admitted edit starts with wheel and logo raw 191 and sideplate
 raw 0 in slot 1. Its chosen value is 50% (raw 127) for the wheel. The
@@ -612,8 +613,7 @@ and recovery when a successful reply changed only the stored wheel
 value. In that case the first action reports an unconfirmed result.
 After a fresh observation, Restore can recover the specifically observed
 stored-127/live-191 pair. A live-only change and any other divergence
-are outside this recovery path. No physical brightness change, visible
-dimming or reconnect persistence has been accepted for this trial.
+are outside this recovery path.
 
 Two identical replays passed the opt-in Rust transaction through the archived
 Razer dispatcher at `0x49534` from the pinned `v2.03.02_r1` updater image
@@ -666,3 +666,25 @@ from both brightness replies and all effect replies.
 | --- | --- |
 | Archived render stage with getter replay | `febc749a5b0da6b4fb7fdb03adb4834e2daa7cef806a4b21f3ad37d905fe57a7` |
 | Wired Force Chroma Control getter capture | `3e62ce589a0f3b9857c6d60d1bd50e097735d462f2d68b1fe0bb054862ea8fa7` |
+
+### Physical brightness Apply and Restore on firmware 2.1.0.0
+
+On 20 December 2026 the operator used the isolated desktop build from
+`4c7bde4bdb5172d18f1a49f655a3e443ddaede54` to apply Static blue, then
+change the wheel brightness from 75% to 50% and restore it to 75%.
+Both selector bytes changed from 191 to 127 and returned to 191. The
+operator confirmed that the wheel visibly dimmed and brightened. The
+trace recorded one brightness SET per explicit action (`0f:04` with
+`01017f` and `0101bf`), each acknowledged. Both effect selectors for all
+three regions and both brightness selectors for the untouched regions
+matched the baseline. The operator applied Off and confirmed darkness.
+Independent final readback confirmed the original effects, all six
+brightness values and host lighting override byte 1 on the same USB
+generation. Neither persistence through reconnect nor physical output
+at other brightness levels has been measured.
+
+| Private evidence | SHA-256 |
+| --- | --- |
+| Physical brightness acceptance receipt | `35dacaec331d2a91c50eb3429d25b06c5d4988c49a4def924128e7e1d30d0a19` |
+| Four-setting-write feature trace | `8fa3fb9d2ccea1424f220ca3e690812d185a54ea97b4781853fb59fc365bd55c` |
+| Trial binary checksum manifest | `06e3a5f4877fb1c7cdd93402deae418744459aaeaf5260b1c86873ccdcce19c2` |

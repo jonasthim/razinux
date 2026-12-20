@@ -41,7 +41,7 @@ impl<T, Target: Copy + Eq> ConnectionRead<T, Target> {
         self.job.is_some()
     }
 
-    #[cfg(feature = "naga-lighting-write-lab")]
+    #[cfg(feature = "naga-lighting-editor")]
     pub fn pending_for(&self, handle: Target) -> bool {
         self.selected == Some(handle) && self.pending()
     }
@@ -116,7 +116,7 @@ impl<T, Target: Copy + Eq> ConnectionRead<T, Target> {
     }
 
     #[cfg(any(
-        feature = "naga-lighting-write-lab",
+        feature = "naga-lighting-editor",
         feature = "naga-power-write-lab",
         feature = "viper-button-write-lab",
     ))]

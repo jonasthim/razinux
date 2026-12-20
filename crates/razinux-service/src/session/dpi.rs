@@ -9,9 +9,9 @@ mod identity;
 #[cfg(feature = "keyboard-onboard-key-write-lab")]
 mod keyboard_slot;
 mod lighting;
-#[cfg(feature = "naga-lighting-write-lab")]
+#[cfg(feature = "naga-lighting-editor")]
 mod lighting_apply;
-#[cfg(feature = "naga-lighting-write-lab")]
+#[cfg(feature = "naga-lighting-editor")]
 mod lighting_preview;
 mod onboard;
 #[cfg(feature = "naga-onboard-profile-write-lab")]
@@ -82,9 +82,9 @@ pub(super) struct Access {
     pub keyboard_slots: Option<keyboard_slot::Provider>,
     #[cfg(feature = "naga-onboard-profile-write-lab")]
     pub onboard_applier: Option<onboard_apply::Provider>,
-    #[cfg(feature = "naga-lighting-write-lab")]
+    #[cfg(feature = "naga-lighting-editor")]
     pub lighting_applier: Option<lighting_apply::Provider>,
-    #[cfg(feature = "naga-lighting-write-lab")]
+    #[cfg(feature = "naga-lighting-editor")]
     pub lighting_previewer: Option<lighting_preview::Provider>,
     #[cfg(any(feature = "naga-dpi-editor", feature = "viper-dpi-write-lab"))]
     pub applier: Option<apply::Provider>,
@@ -123,9 +123,9 @@ pub(super) struct Session {
     keyboard_slot_job: Option<keyboard_slot::Pending>,
     #[cfg(feature = "naga-onboard-profile-write-lab")]
     onboard_apply_job: Option<Job<razinux_core::ipc::OnboardApplyOutcome>>,
-    #[cfg(feature = "naga-lighting-write-lab")]
+    #[cfg(feature = "naga-lighting-editor")]
     lighting_apply_job: Option<Job<razinux_core::ipc::LightingApplyOutcome>>,
-    #[cfg(feature = "naga-lighting-write-lab")]
+    #[cfg(feature = "naga-lighting-editor")]
     lighting_preview_job: Option<Job<razinux_core::ipc::LightingPreviewOutcome>>,
     #[cfg(any(feature = "naga-dpi-editor", feature = "viper-dpi-write-lab"))]
     apply_job: Option<Job<apply::ResultData>>,
@@ -356,7 +356,7 @@ fn poll_wired_read<T: Send + 'static>(
 #[cfg(any(
     feature = "naga-dpi-editor",
     feature = "viper-dpi-write-lab",
-    feature = "naga-lighting-write-lab",
+    feature = "naga-lighting-editor",
     feature = "naga-wired-wheel-lighting-trial",
     feature = "naga-onboard-profile-write-lab",
     feature = "naga-polling-write-lab",
@@ -385,7 +385,7 @@ fn active_write_job<T>(
 #[cfg(any(
     feature = "naga-dpi-editor",
     feature = "viper-dpi-write-lab",
-    feature = "naga-lighting-write-lab",
+    feature = "naga-lighting-editor",
     feature = "naga-wired-wheel-lighting-trial",
     feature = "naga-onboard-profile-write-lab",
     feature = "naga-polling-write-lab",

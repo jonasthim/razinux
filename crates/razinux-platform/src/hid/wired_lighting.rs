@@ -1,4 +1,4 @@
-//! Candidate lighting writes use only synthetic USB devices on dummy_hcd.
+//! Lighting writes on pinned wired hardware or explicitly admitted dummy USB devices.
 use super::{
     ControlDevice, DiagnosticError, DiagnosticSession, HidHandle, MOUSE_CONTROL_DESCRIPTOR,
     UsbParentObservation, pinned_exchange, validate_dummy_usb_parent, validate_parent,
@@ -37,9 +37,12 @@ impl DiagnosticSession {
                 .admit_pinned_wired_naga(expected_parent)
                 .map_err(before_write)?,
             BrightnessTarget::NagaPro => self
-                .admit_wired_lab(expected_parent)
+                .admit_lighting_lab(expected_parent)
                 .map_err(before_write)?,
             BrightnessTarget::NagaProReceiver => {
+                if !cfg!(feature = "naga-lighting-write-lab") {
+                    return Err(before_write(DiagnosticError::UnsupportedTransport));
+                }
                 if !self.usable {
                     return Err(before_write(DiagnosticError::Unusable));
                 }
@@ -105,11 +108,18 @@ impl DiagnosticSession {
         result
     }
 
+    fn admit_lighting_lab(&self, parent: &UsbParentObservation) -> Result<(), DiagnosticError> {
+        if !cfg!(feature = "naga-lighting-write-lab") {
+            return Err(DiagnosticError::UnsupportedTransport);
+        }
+        self.admit_wired_lab(parent)
+    }
+
     fn admit_wired_effect_lab(
         &mut self,
         parent: &UsbParentObservation,
     ) -> Result<(), DiagnosticError> {
-        self.admit_wired_lab(parent)?;
+        self.admit_lighting_lab(parent)?;
         if self.device.report_descriptor()? != MOUSE_CONTROL_DESCRIPTOR {
             return Err(DiagnosticError::IdentityChanged);
         }
@@ -233,7 +243,7 @@ impl DiagnosticSession {
         )
             -> Result<PreviewAttempt<DiagnosticError>, PreviewError<DiagnosticError>>,
     ) -> Result<PreviewAttempt<DiagnosticError>, PreviewError<DiagnosticError>> {
-        self.admit_wired_lab(expected_parent)
+        self.admit_lighting_lab(expected_parent)
             .map_err(|error| PreviewError::Exchange(ExchangeError::Transport(error)))?;
         let mut transport = LabPreview {
             control: &self.control,

@@ -272,7 +272,7 @@ impl ProcessWorker {
     /// same deadline. A complete Spectrum cycle needs more than 30 seconds.
     /// Once the request has been sent, closing stdin signals the worker to
     /// stop sending frames and finish restoring the device.
-    #[cfg(feature = "naga-lighting-write-lab")]
+    #[cfg(feature = "naga-lighting-editor")]
     pub fn exchange_one_shot_until(
         mut self,
         bytes: &[u8],
@@ -396,7 +396,7 @@ mod tests {
         assert_eq!(pool.active_count(), 0);
     }
 
-    #[cfg(feature = "naga-lighting-write-lab")]
+    #[cfg(feature = "naga-lighting-editor")]
     #[test]
     fn lighting_preview_one_shot_has_a_separate_bounded_deadline_and_reaps_the_worker() {
         let pool = WorkerPool::new(1).unwrap();
@@ -435,7 +435,7 @@ mod tests {
         await_empty(&pool);
     }
 
-    #[cfg(feature = "naga-lighting-write-lab")]
+    #[cfg(feature = "naga-lighting-editor")]
     #[test]
     fn lighting_preview_one_shot_signals_stop_and_keeps_the_final_reply() {
         use std::os::{

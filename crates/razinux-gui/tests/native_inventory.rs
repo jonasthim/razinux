@@ -4721,7 +4721,7 @@ fn desktop_wired_brightness_trial_stages_applies_and_recovers_after_reopen() {
     use razinux_gui::ui::state::Route;
     use std::sync::{Arc, Mutex};
 
-    let snapshot = wheel_lighting_snapshot(WheelTrialEffect::Static);
+    let snapshot = wheel_lighting_snapshot(WheelTrialEffect::Static([0x24, 0x68, 0xac]));
     let baseline: NagaLightingObservation =
         serde_json::from_value(serde_json::to_value(&snapshot).unwrap()["brightness"].clone())
             .unwrap();

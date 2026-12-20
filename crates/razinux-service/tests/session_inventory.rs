@@ -799,7 +799,7 @@ fn check_naga_lighting_apply(pid: u16, model: razinux_core::ipc::BrightnessTarge
 #[test]
 fn wired_brightness_trial_dispatches_only_the_measured_edit_and_restore() {
     use razinux_core::{
-        inventory::HidAssociation,
+        inventory::{HidAssociation, UsbConnectionId},
         ipc::{
             BrightnessDraft, BrightnessSelection, BrightnessTarget, LightingApplyDraft,
             LightingApplyOutcome, NagaLightingObservation,
@@ -812,8 +812,18 @@ fn wired_brightness_trial_dispatches_only_the_measured_edit_and_restore() {
         unreachable!("fixture USB association");
     };
     parent.generation.sysfs_path = b"/sys/devices/pci0000:00/0000:00:14.0/usb6/6-2".to_vec();
-    let monitor =
-        Monitor::start(move |_| Ok(vec![device.clone()]), Duration::from_secs(60)).unwrap();
+    let mut simulated = device.clone();
+    simulated.path = b"/dev/hidraw11".to_vec();
+    let HidAssociation::Usb { handle, parent } = &mut simulated.association else {
+        unreachable!("fixture USB association");
+    };
+    *handle = UsbConnectionId::new_v4();
+    parent.generation.sysfs_path = b"/sys/devices/platform/dummy_hcd.0/usb1/1-1".to_vec();
+    let monitor = Monitor::start(
+        move |_| Ok(vec![device.clone(), simulated.clone()]),
+        Duration::from_secs(60),
+    )
+    .unwrap();
     let baseline: NagaLightingObservation = serde_json::from_value(serde_json::json!({
         "samples": [
           {"region":{"id":1,"update_rate":25,"data_type":3,"array_x":2,"array_y":2},"raw":191},
@@ -844,7 +854,28 @@ fn wired_brightness_trial_dispatches_only_the_measured_edit_and_restore() {
     });
     ready(&resident);
     let mut client = resident.client();
-    let handle = client.load_inventory().unwrap().usb_connections().unwrap()[0].handle;
+    let connections = client.load_inventory().unwrap().usb_connections().unwrap();
+    let handle = connections
+        .iter()
+        .find(|c| c.is_naga_wheel_lighting_trial_connection())
+        .unwrap()
+        .handle;
+    let simulated = connections
+        .iter()
+        .find(|c| c.handle != handle)
+        .unwrap()
+        .handle;
+    if !cfg!(feature = "naga-lighting-write-lab") {
+        assert!(!client.lighting_apply_enabled(simulated).unwrap());
+        assert_eq!(
+            client
+                .start_lighting_apply(simulated, &LightingApplyDraft::Set { edit: edit.clone() })
+                .unwrap_err()
+                .kind(),
+            ErrorKind::Unsupported
+        );
+        assert!(!client.lighting_preview_enabled(simulated).unwrap());
+    }
     assert!(client.lighting_apply_enabled(handle).unwrap());
     assert!(!client.lighting_preview_enabled(handle).unwrap());
     let mut spoofed = applied.clone();

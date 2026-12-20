@@ -4,7 +4,7 @@ use razinux_core::{
     inventory::{InventoryPhase, UsbConnection},
     ipc::{BrightnessSample, brightness_percent, naga_effect_label},
 };
-#[cfg(feature = "naga-lighting-write-lab")]
+#[cfg(feature = "naga-lighting-editor")]
 mod editor;
 
 pub(crate) fn show(
@@ -41,22 +41,23 @@ pub(crate) fn show(
                         LightingApplyDraft::wired_wheel_trial_restore(observation).is_some()
                             || (BrightnessDraft::wired_wheel_trial_edit(observation).is_some()
                                 && !read.wheel_trial.has_draft()
-                                && read.wheel_trial.selected() == Some(WheelTrialEffect::Static))
+                                && read.wheel_trial.selected()
+                                    == Some(WheelTrialEffect::Static([0x24, 0x68, 0xac])))
                     })
                 })
             });
     #[cfg(all(
-        feature = "naga-lighting-write-lab",
+        feature = "naga-lighting-editor",
         not(feature = "naga-wired-brightness-trial")
     ))]
     let editing = read.editing_enabled(connection.handle);
-    #[cfg(not(feature = "naga-lighting-write-lab"))]
+    #[cfg(not(feature = "naga-lighting-editor"))]
     let editing = false;
-    #[cfg(feature = "naga-lighting-write-lab")]
+    #[cfg(feature = "naga-lighting-editor")]
     let preview = can_read
         && connection.is_naga_lighting_lab_connection()
         && read.preview_enabled(connection.handle);
-    #[cfg(not(feature = "naga-lighting-write-lab"))]
+    #[cfg(not(feature = "naga-lighting-editor"))]
     let preview = false;
     header(
         ui,
@@ -106,7 +107,7 @@ pub(crate) fn show(
         inner.min + Vec2::new(s::ZERO, p::CONTROL_LABEL_GAP),
         Pos2::new(inner.right(), footer.y - m::CARD_GAP),
     );
-    #[cfg(feature = "naga-lighting-write-lab")]
+    #[cfg(feature = "naga-lighting-editor")]
     let list = if editing {
         editor::show(ui, id, card, inner, read, connection)
     } else {
@@ -199,7 +200,7 @@ pub(crate) fn show(
             })
             .inner
     });
-    #[cfg(feature = "naga-lighting-write-lab")]
+    #[cfg(feature = "naga-lighting-editor")]
     if preview {
         let selected = read.preview_colour();
         let enabled = !read.applying() && !read.effects_reading();
@@ -245,7 +246,7 @@ pub(crate) fn show(
     );
     w::stage_at(ui, stage, theme::RADIUS_STAGE, theme::BASE);
     let colour = theme::MUTED;
-    #[cfg(feature = "naga-lighting-write-lab")]
+    #[cfg(feature = "naga-lighting-editor")]
     let colour = read
         .preview_colour()
         .map_or(colour, |[r, g, b]| egui::Color32::from_rgb(r, g, b));
@@ -273,7 +274,7 @@ pub(crate) fn show(
             art::paint(ui, id.with("art"), art_bounds, DeviceKind::Mouse, colour);
         }
     });
-    #[cfg(feature = "naga-lighting-write-lab")]
+    #[cfg(feature = "naga-lighting-editor")]
     if preview {
         w::label_center(
             ui,

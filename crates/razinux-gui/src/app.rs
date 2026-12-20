@@ -882,7 +882,7 @@ impl DesktopApp {
         }));
         #[cfg(feature = "naga-power-write-lab")]
         self.poll_native_power_apply(power_connection);
-        #[cfg(feature = "naga-lighting-write-lab")]
+        #[cfg(feature = "naga-lighting-editor")]
         self.poll_native_lighting_apply(ui.ctx());
         if self.native_onboard.pending()
             || self.native_battery.pending()
@@ -1164,7 +1164,7 @@ impl DesktopApp {
                     content,
                     profile,
                     device,
-                    #[cfg(feature = "naga-lighting-write-lab")]
+                    #[cfg(feature = "naga-lighting-editor")]
                     None,
                 );
                 None
@@ -1228,7 +1228,7 @@ impl DesktopApp {
                         content,
                         profile,
                         device,
-                        #[cfg(feature = "naga-lighting-write-lab")]
+                        #[cfg(feature = "naga-lighting-editor")]
                         lighting_connection.filter(|_| {
                             native_connection.as_ref().is_some_and(
                             razinux_core::inventory::UsbConnection::is_naga_lighting_lab_connection,
@@ -1373,7 +1373,7 @@ impl DesktopApp {
                     ui,
                     content,
                     target,
-                    #[cfg(feature = "naga-lighting-write-lab")]
+                    #[cfg(feature = "naga-lighting-editor")]
                     native_connection.as_ref(),
                 );
             }
@@ -1410,7 +1410,7 @@ impl DesktopApp {
         {
             self.home_action(action);
         }
-        #[cfg(feature = "naga-lighting-write-lab")]
+        #[cfg(feature = "naga-lighting-editor")]
         self.poll_native_lighting_preview(
             lighting_connection.filter(|handle| self.route == Route::NativeLighting(*handle)),
         );
@@ -1472,7 +1472,7 @@ impl DesktopApp {
             #[cfg(feature = "viper-button-write-lab")]
             self.viper_button_dock(ui, bounds, handle);
         }
-        #[cfg(feature = "naga-lighting-write-lab")]
+        #[cfg(feature = "naga-lighting-editor")]
         if let Some(connection) = &native_connection
             && self.route == Route::NativeLighting(connection.handle)
             && !self.search_open
@@ -1799,7 +1799,7 @@ mod device_actions;
 mod native_dpi_actions;
 #[cfg(feature = "keyboard-onboard-key-write-lab")]
 mod native_keyboard_actions;
-#[cfg(feature = "naga-lighting-write-lab")]
+#[cfg(feature = "naga-lighting-editor")]
 mod native_lighting_actions;
 #[cfg(feature = "naga-onboard-profile-write-lab")]
 mod native_onboard_actions;

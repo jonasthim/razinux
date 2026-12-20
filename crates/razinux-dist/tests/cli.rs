@@ -158,7 +158,7 @@ fn production_assembly_uses_locked_cargo_outputs_instead_of_stale_same_version_b
         let features = if name == "razinux-setup" {
             ""
         } else {
-            "[features]\ndefault=['naga-side-button-wired-trial', 'naga-dpi-wired', 'naga-wired-wheel-lighting-trial']\nnaga-side-button-wired-trial=[]\nnaga-dpi-wired=[]\nnaga-wired-wheel-lighting-trial=[]\n"
+            "[features]\ndefault=['naga-side-button-wired-trial', 'naga-dpi-wired', 'naga-wired-wheel-lighting-trial', 'naga-wired-brightness-trial']\nnaga-side-button-wired-trial=[]\nnaga-dpi-wired=[]\nnaga-wired-wheel-lighting-trial=[]\nnaga-wired-brightness-trial=[]\n"
         };
         fs::write(
             dir.join("Cargo.toml"),
