@@ -128,7 +128,8 @@ impl SavedMouseModel {
                 Some(PairedLayerHoldLayout::StandardMouse)
             }
             Self::CobraPro => Some(PairedLayerHoldLayout::CobraPro),
-            Self::NagaV2Pro | Self::NagaTrinity => None,
+            Self::NagaV2Pro => None,
+            Self::NagaTrinity => Some(PairedLayerHoldLayout::NagaTrinity),
             Self::BasiliskV3XHyperSpeed => Some(PairedLayerHoldLayout::BasiliskV3XHyperSpeed),
             Self::BasiliskV3Pro => Some(PairedLayerHoldLayout::BasiliskV3Pro),
             Self::ViperUltimate => Some(PairedLayerHoldLayout::ViperUltimate),
@@ -561,9 +562,8 @@ impl SavedProfile {
             }
             SavedMouseModel::OrochiV2 => Some(StandardMouseMacroLayout::OrochiV2),
             SavedMouseModel::NagaV2HyperSpeed => Some(StandardMouseMacroLayout::NagaV2HyperSpeed),
-            SavedMouseModel::CobraPro
-            | SavedMouseModel::NagaV2Pro
-            | SavedMouseModel::NagaTrinity => None,
+            SavedMouseModel::CobraPro | SavedMouseModel::NagaV2Pro => None,
+            SavedMouseModel::NagaTrinity => Some(StandardMouseMacroLayout::NagaTrinity),
             SavedMouseModel::BasiliskV3XHyperSpeed => {
                 Some(StandardMouseMacroLayout::BasiliskV3XHyperSpeed)
             }

@@ -13,6 +13,7 @@ pub enum MouseButtonLayer {
 pub enum MouseSideplate {
     TwoButtons,
     SixButtons,
+    SevenButtons,
     TwelveButtons,
 }
 
@@ -21,6 +22,7 @@ impl MouseSideplate {
         match self {
             Self::TwoButtons => 2,
             Self::SixButtons => 6,
+            Self::SevenButtons => 7,
             Self::TwelveButtons => 12,
         }
     }
@@ -641,6 +643,102 @@ impl MouseBindingInput {
         },
     ];
 
+    pub(crate) const NAGA_TRINITY_PROFILE_INPUTS: [Self; 30] = [
+        Self::PrimaryClick,
+        Self::SecondaryClick,
+        Self::WheelClick,
+        Self::WheelUp,
+        Self::WheelDown,
+        Self::WheelLeft,
+        Self::WheelRight,
+        Self::SensitivityUp,
+        Self::SensitivityDown,
+        Self::Side {
+            plate: MouseSideplate::TwoButtons,
+            position: 1,
+        },
+        Self::Side {
+            plate: MouseSideplate::TwoButtons,
+            position: 2,
+        },
+        Self::Side {
+            plate: MouseSideplate::SevenButtons,
+            position: 1,
+        },
+        Self::Side {
+            plate: MouseSideplate::SevenButtons,
+            position: 2,
+        },
+        Self::Side {
+            plate: MouseSideplate::SevenButtons,
+            position: 3,
+        },
+        Self::Side {
+            plate: MouseSideplate::SevenButtons,
+            position: 4,
+        },
+        Self::Side {
+            plate: MouseSideplate::SevenButtons,
+            position: 5,
+        },
+        Self::Side {
+            plate: MouseSideplate::SevenButtons,
+            position: 6,
+        },
+        Self::Side {
+            plate: MouseSideplate::SevenButtons,
+            position: 7,
+        },
+        Self::Side {
+            plate: MouseSideplate::TwelveButtons,
+            position: 1,
+        },
+        Self::Side {
+            plate: MouseSideplate::TwelveButtons,
+            position: 2,
+        },
+        Self::Side {
+            plate: MouseSideplate::TwelveButtons,
+            position: 3,
+        },
+        Self::Side {
+            plate: MouseSideplate::TwelveButtons,
+            position: 4,
+        },
+        Self::Side {
+            plate: MouseSideplate::TwelveButtons,
+            position: 5,
+        },
+        Self::Side {
+            plate: MouseSideplate::TwelveButtons,
+            position: 6,
+        },
+        Self::Side {
+            plate: MouseSideplate::TwelveButtons,
+            position: 7,
+        },
+        Self::Side {
+            plate: MouseSideplate::TwelveButtons,
+            position: 8,
+        },
+        Self::Side {
+            plate: MouseSideplate::TwelveButtons,
+            position: 9,
+        },
+        Self::Side {
+            plate: MouseSideplate::TwelveButtons,
+            position: 10,
+        },
+        Self::Side {
+            plate: MouseSideplate::TwelveButtons,
+            position: 11,
+        },
+        Self::Side {
+            plate: MouseSideplate::TwelveButtons,
+            position: 12,
+        },
+    ];
+
     pub(crate) const BASILISK_V3_PROFILE_INPUTS: [Self; 13] = [
         Self::PrimaryClick,
         Self::SecondaryClick,
@@ -737,6 +835,7 @@ pub enum StandardMouseMacroLayout {
     DeathAdderV3HyperSpeed,
     OrochiV2,
     NagaV2HyperSpeed,
+    NagaTrinity,
     ViperUltimate,
     DeathAdderV2Pro,
     ViperV2Pro,
@@ -762,6 +861,7 @@ impl StandardMouseMacroLayout {
             Self::DeathAdderV3HyperSpeed => PairedLayerHoldLayout::DeathAdderV3HyperSpeed,
             Self::OrochiV2 => PairedLayerHoldLayout::OrochiV2,
             Self::NagaV2HyperSpeed => PairedLayerHoldLayout::NagaV2HyperSpeed,
+            Self::NagaTrinity => PairedLayerHoldLayout::NagaTrinity,
             Self::ViperUltimate => PairedLayerHoldLayout::ViperUltimate,
             Self::DeathAdderV2Pro => PairedLayerHoldLayout::DeathAdderV2Pro,
             Self::ViperV2Pro => PairedLayerHoldLayout::ViperV2Pro,
@@ -780,6 +880,7 @@ pub enum PairedLayerHoldLayout {
     DeathAdderV3HyperSpeed,
     OrochiV2,
     NagaV2HyperSpeed,
+    NagaTrinity,
     ViperUltimate,
     DeathAdderV2Pro,
     ViperV2Pro,
@@ -794,6 +895,7 @@ impl PairedLayerHoldLayout {
         if matches!(
             self,
             Self::NagaV2HyperSpeed
+                | Self::NagaTrinity
                 | Self::ViperUltimate
                 | Self::DeathAdderV2Pro
                 | Self::ViperV2Pro
@@ -824,7 +926,9 @@ impl PairedLayerHoldLayout {
     pub fn supports_mouse_turbo(self, input: MouseBindingInput) -> bool {
         use MouseBindingInput::*;
         match self {
-            Self::NagaV2HyperSpeed | Self::DeathAdderV2Pro => self.supports(input),
+            Self::NagaV2HyperSpeed | Self::DeathAdderV2Pro | Self::NagaTrinity => {
+                self.supports(input)
+            }
             Self::ViperUltimate | Self::ViperV2Pro | Self::BasiliskV3Pro => {
                 self.supports(input) && input != SensitivityCycle
             }
@@ -848,6 +952,7 @@ impl PairedLayerHoldLayout {
             Self::DeathAdderV3HyperSpeed
                 | Self::OrochiV2
                 | Self::NagaV2HyperSpeed
+                | Self::NagaTrinity
                 | Self::ViperUltimate
                 | Self::DeathAdderV2Pro
                 | Self::ViperV2Pro
@@ -864,6 +969,7 @@ impl PairedLayerHoldLayout {
             self,
             Self::OrochiV2
                 | Self::NagaV2HyperSpeed
+                | Self::NagaTrinity
                 | Self::ViperUltimate
                 | Self::DeathAdderV2Pro
                 | Self::ViperV2Pro
@@ -887,6 +993,7 @@ impl PairedLayerHoldLayout {
         let model = match self {
             Self::OrochiV2 => super::SavedMouseModel::OrochiV2,
             Self::NagaV2HyperSpeed => super::SavedMouseModel::NagaV2HyperSpeed,
+            Self::NagaTrinity => super::SavedMouseModel::NagaTrinity,
             Self::ViperUltimate => super::SavedMouseModel::ViperUltimate,
             Self::DeathAdderV2Pro => super::SavedMouseModel::DeathAdderV2Pro,
             Self::ViperV2Pro => super::SavedMouseModel::ViperV2Pro,
@@ -920,6 +1027,7 @@ impl PairedLayerHoldLayout {
                 | Self::ViperV2Pro
                 | Self::BasiliskV3Pro
                 | Self::BasiliskV3XHyperSpeed
+                | Self::NagaTrinity
         ) {
             match &binding.action {
                 MouseButtonAction::SwitchProfile(target) => {
@@ -961,7 +1069,8 @@ impl PairedLayerHoldLayout {
             | Self::DeathAdderV2Pro
             | Self::ViperV2Pro
             | Self::BasiliskV3Pro
-            | Self::BasiliskV3XHyperSpeed => &[Next, Previous, CycleUp, CycleDown],
+            | Self::BasiliskV3XHyperSpeed
+            | Self::NagaTrinity => &[Next, Previous, CycleUp, CycleDown],
             _ => &[],
         }
     }
@@ -975,6 +1084,7 @@ impl PairedLayerHoldLayout {
             Self::BasiliskV3XHyperSpeed => {
                 super::SavedMouseModel::BasiliskV3XHyperSpeed.dpi_range()
             }
+            Self::NagaTrinity => super::SavedMouseModel::NagaTrinity.dpi_range(),
             _ => MouseSensitivityBinding::NAGA_EDITOR_RANGE,
         }
     }
@@ -989,6 +1099,7 @@ impl PairedLayerHoldLayout {
             Self::CobraPro | Self::DeathAdderV2Pro => &MouseBindingInput::COBRA_PRO_PROFILE_INPUTS,
             Self::ViperUltimate => &MouseBindingInput::VIPER_ULTIMATE_PROFILE_INPUTS,
             Self::NagaV2HyperSpeed => &MouseBindingInput::NAGA_V2_HYPERSPEED_PROFILE_INPUTS,
+            Self::NagaTrinity => &MouseBindingInput::NAGA_TRINITY_PROFILE_INPUTS,
             Self::BasiliskV3Pro => &MouseBindingInput::BASILISK_V3_PROFILE_INPUTS,
             Self::BasiliskV3XHyperSpeed => &MouseBindingInput::BASILISK_V3_X_PROFILE_INPUTS,
         }
@@ -1001,6 +1112,23 @@ impl PairedLayerHoldLayout {
     ) -> Option<SavedMouseAssignment> {
         if !self.supports_stored_slot(input, layer) {
             return None;
+        }
+        if self == Self::NagaTrinity
+            && let MouseBindingInput::Side { plate, position } = input
+            && plate != MouseSideplate::TwoButtons
+        {
+            let hid_usage = match position {
+                1..=10 => position + 29,
+                11 => 45,
+                12 => 46,
+                _ => return None,
+            };
+            return Some(SavedMouseAssignment::Key(MouseKeyBinding {
+                input,
+                layer,
+                hid_usage,
+                modifiers: Vec::new(),
+            }));
         }
         if self == Self::NagaV2HyperSpeed && matches!(input, MouseBindingInput::Side { .. }) {
             return SavedMouseAssignment::naga_default(input, layer);
@@ -1043,6 +1171,26 @@ impl PairedLayerHoldLayout {
                 Action::DefaultLayerHold
             }
             (Self::BasiliskV3XHyperSpeed, MouseBindingInput::FunctionButton) => return None,
+            (
+                Self::NagaTrinity,
+                MouseBindingInput::Side {
+                    plate: MouseSideplate::TwoButtons,
+                    position: 1,
+                },
+            ) => Action::Forward,
+            (
+                Self::NagaTrinity,
+                MouseBindingInput::Side {
+                    plate: MouseSideplate::TwoButtons,
+                    position: 2,
+                },
+            ) => Action::Back,
+            (Self::NagaTrinity, MouseBindingInput::WheelLeft) => {
+                Action::RepeatScroll(MouseScrollDirection::Up)
+            }
+            (Self::NagaTrinity, MouseBindingInput::WheelRight) => {
+                Action::RepeatScroll(MouseScrollDirection::Down)
+            }
             (Self::NagaV2HyperSpeed, MouseBindingInput::WheelLeft) => {
                 Action::RepeatScroll(MouseScrollDirection::Left)
             }
@@ -1050,7 +1198,7 @@ impl PairedLayerHoldLayout {
                 Action::RepeatScroll(MouseScrollDirection::Right)
             }
             (
-                Self::CobraPro | Self::NagaV2HyperSpeed | Self::DeathAdderV2Pro,
+                Self::CobraPro | Self::NagaV2HyperSpeed | Self::DeathAdderV2Pro | Self::NagaTrinity,
                 SensitivityUp | SensitivityDown,
             ) => {
                 let action = if input == SensitivityUp {

@@ -349,7 +349,11 @@ impl Layout {
     }
 
     pub(super) fn has_side_panel_mappings(self) -> bool {
-        self == Self::Naga || self.paired_layout() == Some(PairedLayerHoldLayout::NagaV2HyperSpeed)
+        self == Self::Naga
+            || matches!(
+                self.paired_layout(),
+                Some(PairedLayerHoldLayout::NagaV2HyperSpeed | PairedLayerHoldLayout::NagaTrinity)
+            )
     }
 
     pub(super) fn allows_partial_macro_import(self) -> bool {
@@ -377,6 +381,43 @@ impl Layout {
             (Self::BasiliskV3, None, "RepeatScrollRight", "MouseInput") => Some(WheelRight),
             (Self::BasiliskV3, None, _, _) => decode_input(None, id, kind)
                 .filter(|input| MouseBindingInput::BASILISK_V3_PROFILE_INPUTS.contains(input)),
+            (Self::PairedMouse(PairedLayerHoldLayout::NagaTrinity), panel, id, kind) => {
+                use crate::workspace::MouseSideplate;
+                match (panel, id, kind) {
+                    (Some("2ButtonSide"), "Button5", "MouseInput") => Some(Side {
+                        plate: MouseSideplate::TwoButtons,
+                        position: 1,
+                    }),
+                    (Some("2ButtonSide"), "Button4", "MouseInput") => Some(Side {
+                        plate: MouseSideplate::TwoButtons,
+                        position: 2,
+                    }),
+                    (Some("7ButtonSide" | "12ButtonSide"), _, "KeyInput") => {
+                        let plate = if panel == Some("7ButtonSide") {
+                            MouseSideplate::SevenButtons
+                        } else {
+                            MouseSideplate::TwelveButtons
+                        };
+                        let position = match named_usage(id)? {
+                            usage @ 30..=39 => usage - 29,
+                            45 => 11,
+                            46 => 12,
+                            _ => return None,
+                        };
+                        (position <= plate.button_count()).then_some(Side { plate, position })
+                    }
+                    (None, "DKM_M_01", "DKMInput") => Some(SensitivityUp),
+                    (None, "DKM_M_02", "DKMInput") => Some(SensitivityDown),
+                    (None, "RepeatScrollLeft", "MouseInput") => Some(WheelLeft),
+                    (None, "RepeatScrollRight", "MouseInput") => Some(WheelRight),
+                    (
+                        None,
+                        "LeftClick" | "RightClick" | "ScrollButton" | "ScrollUp" | "ScrollDown",
+                        "MouseInput",
+                    ) => decode_input(None, id, kind),
+                    _ => None,
+                }
+            }
             (Self::PairedMouse(PairedLayerHoldLayout::NagaV2HyperSpeed), panel, id, kind) => {
                 match (panel, id, kind) {
                     (Some("12ButtonSide"), _, "KeyInput") => {
@@ -932,6 +973,7 @@ fn collect_rows(
                         | PairedLayerHoldLayout::ViperV2Pro
                         | PairedLayerHoldLayout::BasiliskV3Pro
                         | PairedLayerHoldLayout::BasiliskV3XHyperSpeed
+                        | PairedLayerHoldLayout::NagaTrinity
                 ) && row["outputType"] == "profileNavigationGroup")
                 && !matches!(
                     row["outputType"].as_str(),

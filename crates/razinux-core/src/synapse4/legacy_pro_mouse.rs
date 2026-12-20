@@ -43,6 +43,7 @@ impl Synapse4File {
         }
         let (mut bundle, entry) = dual_rate_profile(payload, name.clone(), model, brightness)?;
         let macro_layout = match model {
+            SavedMouseModel::NagaTrinity => Some(StandardMouseMacroLayout::NagaTrinity),
             SavedMouseModel::ViperUltimate => Some(StandardMouseMacroLayout::ViperUltimate),
             SavedMouseModel::DeathAdderV2Pro => Some(StandardMouseMacroLayout::DeathAdderV2Pro),
             SavedMouseModel::ViperV2Pro => Some(StandardMouseMacroLayout::ViperV2Pro),
