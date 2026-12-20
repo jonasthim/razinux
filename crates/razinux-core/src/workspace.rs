@@ -63,6 +63,15 @@ pub(crate) enum SavedMouseModel {
     DeathAdderV2,
     BasiliskV2,
     NagaX,
+    NagaHexV2,
+    NagaChroma,
+    LanceheadTe,
+    Jugan,
+    Basilisk,
+    BasiliskEssential,
+    DeathAdderV2Mini,
+    NagaLeftHanded,
+    NagaClassic,
 }
 
 impl SavedMouseModel {
@@ -104,8 +113,24 @@ impl SavedMouseModel {
             132 => Some(Self::DeathAdderV2),
             133 => Some(Self::BasiliskV2),
             150 => Some(Self::NagaX),
+            80 => Some(Self::NagaHexV2),
+            83 => Some(Self::NagaChroma),
+            96 => Some(Self::LanceheadTe),
+            99 => Some(Self::Jugan),
+            100 => Some(Self::Basilisk),
+            101 => Some(Self::BasiliskEssential),
+            140 => Some(Self::DeathAdderV2Mini),
+            141 => Some(Self::NagaLeftHanded),
+            147 => Some(Self::NagaClassic),
             _ => None,
         }
+    }
+
+    pub(crate) fn legacy_wired_controls_mapped(product: u32) -> bool {
+        matches!(
+            product,
+            70 | 92 | 108 | 110 | 113 | 120 | 132 | 133 | 150 | 152
+        )
     }
 
     pub(crate) fn from_profile(profile: &ImportedMouseProfile) -> Option<Self> {
@@ -147,6 +172,15 @@ impl SavedMouseModel {
             Self::DeathAdderV2 => "Razer DeathAdder V2",
             Self::BasiliskV2 => "Razer Basilisk V2",
             Self::NagaX => "Razer Naga X",
+            Self::NagaHexV2 => "Razer Naga Hex V2",
+            Self::NagaChroma => "Razer Naga Chroma",
+            Self::LanceheadTe => "Razer Lancehead TE",
+            Self::Jugan => "Razer Jugan",
+            Self::Basilisk => "Razer Basilisk",
+            Self::BasiliskEssential => "Razer Basilisk Essential",
+            Self::DeathAdderV2Mini => "Razer DeathAdder V2 Mini",
+            Self::NagaLeftHanded => "Razer Naga Left-Handed Edition",
+            Self::NagaClassic => "Razer Naga Classic Edition",
         }
     }
 
@@ -157,18 +191,22 @@ impl SavedMouseModel {
                 max: 26_000,
                 step: 50,
             },
-            Self::MambaElite70 => Range {
+            Self::MambaElite70 | Self::NagaHexV2 | Self::NagaChroma => Range {
                 min: 100,
                 max: 16_000,
                 step: 1,
             },
-            Self::NagaTrinity | Self::MambaElite108 | Self::DeathAdderElite | Self::Viper => {
-                Range {
-                    min: 100,
-                    max: 16_000,
-                    step: 50,
-                }
-            }
+            Self::NagaTrinity
+            | Self::MambaElite108
+            | Self::DeathAdderElite
+            | Self::Viper
+            | Self::LanceheadTe
+            | Self::Basilisk
+            | Self::NagaClassic => Range {
+                min: 100,
+                max: 16_000,
+                step: 50,
+            },
             Self::ViperUltimate
             | Self::DeathAdderV2Pro
             | Self::Viper8Khz
@@ -188,19 +226,31 @@ impl SavedMouseModel {
                 max: 35_000,
                 step: 1,
             },
-            Self::DeathAdderEssential | Self::DeathAdderEssential152 => Range {
-                min: 200,
-                max: 6_400,
-                step: 100,
-            },
+            Self::DeathAdderEssential | Self::DeathAdderEssential152 | Self::BasiliskEssential => {
+                Range {
+                    min: 200,
+                    max: 6_400,
+                    step: 100,
+                }
+            }
             Self::NagaX => Range {
                 min: 100,
                 max: 18_000,
                 step: 100,
             },
-            Self::Cobra => Range {
+            Self::Cobra | Self::DeathAdderV2Mini => Range {
                 min: 200,
                 max: 8_500,
+                step: 100,
+            },
+            Self::Jugan => Range {
+                min: 200,
+                max: 7200,
+                step: 100,
+            },
+            Self::NagaLeftHanded => Range {
+                min: 100,
+                max: 20000,
                 step: 100,
             },
             Self::DeathAdderV4Pro => Range {
@@ -232,7 +282,16 @@ impl SavedMouseModel {
             | Self::Viper
             | Self::DeathAdderV2
             | Self::BasiliskV2
-            | Self::NagaX => None,
+            | Self::NagaX
+            | Self::NagaHexV2
+            | Self::NagaChroma
+            | Self::LanceheadTe
+            | Self::Jugan
+            | Self::Basilisk
+            | Self::BasiliskEssential
+            | Self::DeathAdderV2Mini
+            | Self::NagaLeftHanded
+            | Self::NagaClassic => None,
             Self::Viper8Khz => Some(PairedLayerHoldLayout::Viper8Khz),
             Self::Cobra => Some(PairedLayerHoldLayout::Cobra),
             Self::DeathAdderV3 => Some(PairedLayerHoldLayout::DeathAdderV3),
@@ -275,7 +334,16 @@ impl SavedMouseModel {
             | Self::Viper
             | Self::DeathAdderV2
             | Self::BasiliskV2
-            | Self::NagaX => &[],
+            | Self::NagaX
+            | Self::NagaHexV2
+            | Self::NagaChroma
+            | Self::LanceheadTe
+            | Self::Jugan
+            | Self::Basilisk
+            | Self::BasiliskEssential
+            | Self::DeathAdderV2Mini
+            | Self::NagaLeftHanded
+            | Self::NagaClassic => &[],
             Self::DeathAdderV3Pro
             | Self::NagaV2Pro
             | Self::NagaV2HyperSpeed
@@ -310,6 +378,8 @@ impl SavedMouseModel {
                 | Self::DeathAdderEssential
                 | Self::DeathAdderEssential152
                 | Self::NagaX
+                | Self::Jugan
+                | Self::DeathAdderV2Mini
         )
     }
 
@@ -334,6 +404,13 @@ impl SavedMouseModel {
                 | Self::Viper
                 | Self::DeathAdderV2
                 | Self::BasiliskV2
+                | Self::NagaHexV2
+                | Self::NagaChroma
+                | Self::LanceheadTe
+                | Self::Basilisk
+                | Self::BasiliskEssential
+                | Self::NagaLeftHanded
+                | Self::NagaClassic
         ) || self.supports_saved_advanced_performance()
     }
 
@@ -671,7 +748,10 @@ impl ImportedMouseProfile {
         {
             SavedBrightnessSlider::KeepSwitch
         } else if !self.saved_effect_kinds().is_empty()
-            || self.source_product_id.is_some() && SavedMouseModel::from_profile(self).is_some()
+            || self
+                .source_product_id
+                .is_some_and(SavedMouseModel::legacy_wired_controls_mapped)
+                && SavedMouseModel::from_profile(self).is_some()
             || self.model.eq_ignore_ascii_case(VIPER_MINI_MODEL)
             || self.model.eq_ignore_ascii_case(BASILISK_V3_MODEL)
         {
@@ -757,7 +837,8 @@ impl SavedProfile {
         let mouse = self.imported_mice.get(&device)?;
         let model = SavedMouseModel::from_profile(mouse)?;
         if let Some(product) = mouse.source_product_id {
-            return Some(PairedLayerHoldLayout::LegacyWired(product));
+            return SavedMouseModel::legacy_wired_controls_mapped(product)
+                .then_some(PairedLayerHoldLayout::LegacyWired(product));
         }
         model.paired_layer_hold_layout()
     }
@@ -772,7 +853,8 @@ impl SavedProfile {
         let mouse = self.imported_mice.get(&device)?;
         let model = SavedMouseModel::from_profile(mouse)?;
         if let Some(product) = mouse.source_product_id {
-            return Some(StandardMouseMacroLayout::LegacyWired(product));
+            return SavedMouseModel::legacy_wired_controls_mapped(product)
+                .then_some(StandardMouseMacroLayout::LegacyWired(product));
         }
         match model {
             SavedMouseModel::DeathAdderV3Pro => Some(StandardMouseMacroLayout::DeathAdderV3Pro),
@@ -795,7 +877,16 @@ impl SavedProfile {
             | SavedMouseModel::Viper
             | SavedMouseModel::DeathAdderV2
             | SavedMouseModel::BasiliskV2
-            | SavedMouseModel::NagaX => None,
+            | SavedMouseModel::NagaX
+            | SavedMouseModel::NagaHexV2
+            | SavedMouseModel::NagaChroma
+            | SavedMouseModel::LanceheadTe
+            | SavedMouseModel::Jugan
+            | SavedMouseModel::Basilisk
+            | SavedMouseModel::BasiliskEssential
+            | SavedMouseModel::DeathAdderV2Mini
+            | SavedMouseModel::NagaLeftHanded
+            | SavedMouseModel::NagaClassic => None,
             SavedMouseModel::Viper8Khz => Some(StandardMouseMacroLayout::Viper8Khz),
             SavedMouseModel::Cobra => Some(StandardMouseMacroLayout::Cobra),
             SavedMouseModel::DeathAdderV3 => Some(StandardMouseMacroLayout::DeathAdderV3),

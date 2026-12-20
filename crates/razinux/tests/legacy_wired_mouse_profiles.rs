@@ -106,6 +106,87 @@ fn saved_wired_mouse_variants_keep_measured_renderer_limits_and_profile_edits() 
             false,
             standard.as_slice(),
         ),
+        (
+            80,
+            "Razer Naga Hex V2",
+            100,
+            16000,
+            1,
+            true,
+            standard.as_slice(),
+        ),
+        (
+            83,
+            "Razer Naga Chroma",
+            100,
+            16000,
+            1,
+            true,
+            standard.as_slice(),
+        ),
+        (
+            96,
+            "Razer Lancehead TE",
+            100,
+            16000,
+            50,
+            true,
+            standard.as_slice(),
+        ),
+        (
+            99,
+            "Razer Jugan",
+            200,
+            7200,
+            100,
+            false,
+            standard.as_slice(),
+        ),
+        (
+            100,
+            "Razer Basilisk",
+            100,
+            16000,
+            50,
+            true,
+            standard.as_slice(),
+        ),
+        (
+            101,
+            "Razer Basilisk Essential",
+            200,
+            6400,
+            100,
+            true,
+            standard.as_slice(),
+        ),
+        (
+            140,
+            "Razer DeathAdder V2 Mini",
+            200,
+            8500,
+            100,
+            false,
+            standard.as_slice(),
+        ),
+        (
+            141,
+            "Razer Naga Left-Handed Edition",
+            100,
+            20000,
+            100,
+            true,
+            standard.as_slice(),
+        ),
+        (
+            147,
+            "Razer Naga Classic Edition",
+            100,
+            16000,
+            50,
+            true,
+            standard.as_slice(),
+        ),
     ] {
         let stock_file = reference("stock", product);
         let editor_file = reference("editor", product);
@@ -129,8 +210,20 @@ fn saved_wired_mouse_variants_keep_measured_renderer_limits_and_profile_edits() 
         assert_eq!(after.source_product_id, Some(product));
         assert!(before.target.is_none() && after.target.is_none());
         assert!(original.bundle.profile.devices.is_empty());
-        assert_eq!(original.skipped_button_assignments, 0);
-        assert!(!original.bundle.profile.mouse_buttons.is_empty());
+        if [80, 83, 96, 99, 100, 101, 140, 141, 147].contains(&product) {
+            assert!(original.bundle.profile.mouse_buttons.is_empty());
+            assert!(before.editable_lighting().is_none());
+            assert!(
+                original
+                    .bundle
+                    .profile
+                    .standard_mouse_macro_layout(device)
+                    .is_none()
+            );
+        } else {
+            assert_eq!(original.skipped_button_assignments, 0);
+            assert!(!original.bundle.profile.mouse_buttons.is_empty());
+        }
         let (limits, baseline) = before.editable_performance().unwrap();
         assert_eq!(
             (limits.dpi.min, limits.dpi.max, limits.dpi.step),
@@ -220,7 +313,9 @@ fn saved_variant_metadata_cannot_silently_change_the_measured_limits() {
 
 #[test]
 fn measured_stage_visibility_keeps_values_and_wraps_active_selection() {
-    for product in [70, 92, 108, 110, 113, 120, 132, 133, 150, 152] {
+    for product in [
+        70, 80, 83, 92, 96, 99, 100, 101, 108, 110, 113, 120, 132, 133, 140, 141, 147, 150, 152,
+    ] {
         let stock = reference("stock", product)
             .draft_legacy_pro_mouse_profile(0)
             .unwrap();

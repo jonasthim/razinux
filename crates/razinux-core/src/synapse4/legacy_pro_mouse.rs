@@ -10,9 +10,9 @@ use super::{
 use crate::workspace::{ProfileBundle, SavedMouseModel};
 use std::io;
 
-pub const LEGACY_PRO_MOUSE_PROFILE_PRODUCTS: [u32; 22] = [
-    70, 92, 103, 108, 110, 113, 120, 122, 124, 132, 133, 145, 150, 152, 163, 165, 170, 178, 184,
-    185, 190, 229,
+pub const LEGACY_PRO_MOUSE_PROFILE_PRODUCTS: [u32; 31] = [
+    70, 80, 83, 92, 96, 99, 100, 101, 103, 108, 110, 113, 120, 122, 124, 132, 133, 140, 141, 145,
+    147, 150, 152, 163, 165, 170, 178, 184, 185, 190, 229,
 ];
 
 pub struct LegacyProMouseProfileImport {
@@ -49,7 +49,13 @@ impl Synapse4File {
         let Some(Record::Decoded { name, payload, .. }) = self.profiles.get(index) else {
             return Err(invalid("Choose an existing, decoded profile record"));
         };
-        let brightness = profile_brightness(payload, "brightness")?;
+        let brightness = if SavedMouseModel::legacy_wired_product(self.product_id).is_some()
+            && !SavedMouseModel::legacy_wired_controls_mapped(self.product_id)
+        {
+            None
+        } else {
+            profile_brightness(payload, "brightness")?
+        };
         if matches!(self.product_id, 165 | 178 | 184 | 190 | 229) && brightness.is_some() {
             return Err(invalid("This mouse has no supported profile brightness"));
         }

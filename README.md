@@ -48,6 +48,7 @@ The 0.1.33 release consolidates the individually tested development milestones 0
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.34](docs/releases/v0.1.34.md) | Saved performance for nine additional wired mouse families, including stage visibility and measured per-stage axes. | Physical device application remains pending. |
 | [0.1.33](docs/releases/v0.1.33.md) | Consolidated saved mouse, keyboard and headset controls, including lighting for seven additional legacy keyboards. | Physical device application, DSP equivalence, per-key effects and active-link receiver acceptance remain pending. |
 | [0.1.32](docs/releases/v0.1.32.md) | Saved key assignments, linked macros and Game mode for eight legacy BlackWidow, Huntsman, Ornata and Cynosa keyboards. | Physical device application remains pending. |
 | [0.1.31](docs/releases/v0.1.31.md) | Saved brightness and model-specific quick effects for six further keyboards. | Physical device application and per-key effects remain pending. |
