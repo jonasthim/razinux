@@ -57,6 +57,8 @@ covers product 192 DPI and the separate ordinary and in-game polling values.
 The [saved button replay](viper-v3-pro-performance.md#saved-button-assignments)
 covers eight inputs on both layers of the same product profile.
 
+The [HyperSpeed and Orochi configuration study](hyperspeed-mouse-configurations.md) checks Naga V2 HyperSpeed, DeathAdder V3 HyperSpeed and both Orochi V2 catalogue variants. It records the distinct product factories, renderer options and Windows driver bindings.
+
 ### BlackWidow V4 and Huntsman V3 Pro
 
 Both keyboard manifests declare `rz-middleware-kb-blade`, at different

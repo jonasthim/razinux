@@ -1,0 +1,57 @@
+# HyperSpeed and Orochi mouse configuration references
+
+Four pinned Synapse 4 product configurations were acquired on 20 December 2026. All four middleware manifests matched the retained catalogue. REA 6.7.0 analysed the exact projected factories in `ev_c01b7670254152e7a30175ad17c0d31ff777cee76e4de85840d946af9335f4bd`. Two isolated Chromium 159.0.8154.112 executions per factory returned identical configuration values with zero physical USB operations. The factories and startup dependencies were executed with an inert Electron bridge. Installed Synapse loading remains unmeasured.
+
+| Model · product | Middleware manifest SHA-256 | Factory entry SHA-256 · module · UTF-16 range |
+| --- | --- | --- |
+| Razer Naga V2 Hyperspeed · 180 | `c940ca2a46b939be4025ece622fc883e645550ac6338baa43abd48af9f93f642` | `7f81fe43911e558e725a4cb5c21bf5bcef8f7bf21ac521a3797d99e57f86bd54` · `20783` · `[156550,174605)` |
+| Razer DeathAdder V3 HyperSpeed · 196 | `9bb2d765ca01004f88b29882e367ee65e1585a14ca37f44f1e99bd0907b622ec` | `e422d8d926f54ca6b6f08da1f46396089442ba048e9308eb45eac77a316a36f8` · `4638` · `[146704,152469)` |
+| Razer Orochi V2 · 148 | `bd55065eff7725b5a7fe0d51a33f43a517dacd30a1ce8b63b18d4531d22c3a41` | `a2eba0fd030a05ab31f9306f2eb7214d63612189a195e61ab26f6db064b24caf` · `23842` · `[143437,152596)` |
+| Razer Orochi V2 · 224 | `63793ffc7420188193a8030327069eb7feb8670a654ee5dd132ac9bc79f8031b` | `2bddd465c7950ea8689f84678cb03a28009c958e6d4d35c4e0e73d35bb7b0011` · `23842` · `[143437,152660)` |
+
+## Replayed factory options
+
+| Product | Selected interface | Default DPI range and step | Separate axes | Onboard slots | Declared onboard brightness / DPI / polling |
+| --- | --- | --- | --- | --- | --- |
+| 180 | 00 | 100–30000, 50 | Yes | 1 | No / Yes / Yes |
+| 196 | 00 | 100–20000, 50 | Yes | 1 | No / Yes / Yes |
+| 148 | 00 | 100–18000, 50 | No | 1 | Yes / Yes / No |
+| 224 | 00 | 100–18000, 50 | No | 1 | Yes / Yes / No |
+
+All four factories declare base polling options 125, 500 and 1,000 Hz. The two Orochi factories declare the same DPI options but are separate Synapse product identities. Product 196 has a previously measured saved-profile renderer range of 100–26,000 DPI, despite the 20,000 middleware default. [DeathAdder V3 HyperSpeed saved performance](deathadder-v3-hyperspeed-performance.md). The factory brightness flag describes onboard support; it does not establish a physical Chroma zone.
+
+## Renderer declarations
+
+REA recorded the exact product-option objects in `ev_4bba9531d783ec43d4306a7076a565cd43ceda70d8932234b361f1232c0016f0`. The three UI entries declared the same DPI range, step and axis mode as their respective middleware factories. The saved-profile serialisation still needs a replay for these models.
+
+| Product | UI entry SHA-256 | UTF-16 range |
+| --- | --- | --- |
+| 180 | `79e43833a1522625997887f7c9f8492453af47c6fdd340432229831ee6c91b17` | `[4324134,4325199)` |
+| 148 | `0292bdf9b807d82750a84126d723e27593253948cc255fa4e44ce641bcc7e62c` | `[155938,156811)` |
+| 224 | `ec06f1d9cf4315b52f20524ce59a0c0c2ed851d63ba05a91f75f15c982225f9e` | `[234828,235703)` |
+
+## Windows device bindings
+
+The installer and extracted INF evidence identifies USB and Bluetooth role declarations. These are Windows bindings; Linux device descriptors and a runtime observation are required for admission.
+
+| Product | Windows USB HID IDs | Windows Bluetooth HID PID and vendor token |
+| --- | --- | --- |
+| 180 | `1532:00b4` MI00 and MI01 collection 02 | `00b5` · `02068e` |
+| 196 | `1532:00c4` MI00, `1532:00c5` MI00 and MI01 collection 02 | — |
+| 148 | `1532:0094` MI00 and MI01 collection 02 | `0095` · `021532` |
+| 224 | `1532:00e0` MI00 | `00e1` · `01068e` |
+
+REA with the pinned Ghidra 12.1.4 provider and JDK 27 decompiled the x64 driver entry procedures. The older `0094`, `0095`, `00b4` and `00b5` entries call `FxDriverEntryWorker`. The later entries call unresolved startup routines. Entry paths establish native artifact provenance. They do not establish device dispatch behaviour.
+
+| Driver | SHA-256 | PE entry · REA evidence |
+| --- | --- | --- |
+| `RzDev_0094.sys` | `6320c75b23b031245d19401871be610703690e5ad6085928806cf5e3fe0250e2` | `0x140001184` · `ev_c3eca97669ba204b39c8ff9b1986676523589f88a38bffbd6c37091a8e0d0fb0` |
+| `RzDev_0095.sys` | `2d081edefeff6ccdf0344a058a4bf8a771000c7828709c7bcaa6f0e7e32eedd4` | `0x140001184` · `ev_2212ee61ea9f61ae743dd690b8dc9d148ea03b057f98924bacb8764a0c3cb105` |
+| `RzDev_00b4.sys` | `8ba6d1a4d577e1187d9567586be2a015b17b6f936475f353b9b257c125980a22` | `0x140007ae0` · `ev_c061e7e80eca731f978d055eba7122d993c1a8af5f6634922ae9bd699a367f29` |
+| `RzDev_00b5.sys` | `742427a1d836824fc35c85346a0d766ea21f869b2d96ef81a572dd358b48f8a1` | `0x140008470` · `ev_536549a54cf17b5a8d8f662b8e0533f38df9c6434c5ec6ca8a6ab690e0c349e1` |
+| `RzDev_00c4.sys` | `3270ccf8d5b00fb5ae5fee355f9b40ba5561cba9bc890c85aff9e0135c05573e` | `0x140007de0` · `ev_9658c462cc8fd40c4aadf09d529ee455155b8776989e81a96e6fa94828363218` |
+| `RzDev_00c5.sys` | `19d5e71c663ae2e01511ec6c3a14a938bad331ec41638bdea9bcb2346d8ad50a` | `0x140007de0` · `ev_98ea3fcc1eaa4c3a24e618a1aa8a2a9f3299f282d6cf0becd03f7b0b4eb9d115` |
+| `RzDev_00e0.sys` | `c055626b7583c7c9a26a433e2c4efd6dd2c64b1dd2b3b85b2882970db957c77f` | `0x140007a40` · `ev_988d38a4dbc51534449a9c393728bba0ec6162da4521b53b6174886efcc3d818` |
+| `RzDev_00e1.sys` | `e4b7341bfea26682c9142338767b2cbdef8d8769bd98c76ff8c4a67ba1b50518` | `0x1400083d0` · `ev_cb1224978d37e15331ff5fb939dae1ae1fc83bb8898e0db8bfd7c336555fd3a0` |
+
+Private receipt manifest SHA-256 `2ce2e2cf8d5b50f15006677a568b02659ac4b200f50c18fda8559a7600987afc`. The next functional mapping requires exact profile writer and reader replay for Naga V2 HyperSpeed and both Orochi V2 products. Hardware operations remain pending Linux observations.
