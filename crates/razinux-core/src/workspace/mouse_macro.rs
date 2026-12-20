@@ -987,7 +987,8 @@ impl PairedLayerHoldLayout {
         use MouseBindingInput::*;
         match self {
             Self::LegacyWired(product) => {
-                self.supports(input) && !(matches!(product, 120 | 150) && input == SensitivityCycle)
+                self.supports(input)
+                    && !(matches!(product, 101 | 120 | 140 | 150) && input == SensitivityCycle)
             }
             Self::NagaV2HyperSpeed | Self::DeathAdderV2Pro | Self::NagaTrinity => {
                 self.supports(input)
@@ -1330,6 +1331,54 @@ impl PairedLayerHoldLayout {
 
 fn legacy_wired_inputs(product: u32) -> &'static [MouseBindingInput] {
     use MouseBindingInput::*;
+    const JUGAN: [MouseBindingInput; 5] =
+        [PrimaryClick, SecondaryClick, WheelClick, WheelUp, WheelDown];
+    const LANCEHEAD: [MouseBindingInput; 11] = [
+        PrimaryClick,
+        SecondaryClick,
+        WheelClick,
+        WheelUp,
+        WheelDown,
+        SideBack,
+        SideFront,
+        RightSideBack,
+        RightSideFront,
+        SensitivityUp,
+        SensitivityDown,
+    ];
+    const BASILISK_ORIGINAL: [MouseBindingInput; 10] = [
+        PrimaryClick,
+        SecondaryClick,
+        WheelClick,
+        WheelUp,
+        WheelDown,
+        SideBack,
+        SideFront,
+        SensitivityUp,
+        SensitivityDown,
+        SensitivityClutch,
+    ];
+    const BASILISK_ESSENTIAL: [MouseBindingInput; 9] = [
+        PrimaryClick,
+        SecondaryClick,
+        WheelClick,
+        WheelUp,
+        WheelDown,
+        SideBack,
+        SideFront,
+        SensitivityCycle,
+        SensitivityClutch,
+    ];
+    const DEATHADDER_MINI: [MouseBindingInput; 8] = [
+        PrimaryClick,
+        SecondaryClick,
+        WheelClick,
+        WheelUp,
+        WheelDown,
+        SideBack,
+        SideFront,
+        SensitivityCycle,
+    ];
     const BASIC: [MouseBindingInput; 7] = [
         PrimaryClick,
         SecondaryClick,
@@ -1451,6 +1500,11 @@ fn legacy_wired_inputs(product: u32) -> &'static [MouseBindingInput] {
     match product {
         70 => &MAMBA,
         92 => &DPI,
+        96 => &LANCEHEAD,
+        99 => &JUGAN,
+        100 => &BASILISK_ORIGINAL,
+        101 => &BASILISK_ESSENTIAL,
+        140 => &DEATHADDER_MINI,
         108 => &MAMBA_PROFILE,
         110 | 113 | 152 => &BASIC,
         120 => &MouseBindingInput::VIPER_ULTIMATE_PROFILE_INPUTS,

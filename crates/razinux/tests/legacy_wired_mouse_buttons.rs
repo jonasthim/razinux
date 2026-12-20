@@ -25,6 +25,10 @@ fn measured_legacy_assignments_keep_all_slots_and_restore_paired_holds() {
     for (product, inputs) in [
         (70, 11),
         (92, 9),
+        (96, 11),
+        (100, 10),
+        (101, 9),
+        (140, 8),
         (108, 12),
         (110, 7),
         (113, 7),
@@ -179,5 +183,68 @@ fn measured_legacy_assignments_keep_all_slots_and_restore_paired_holds() {
             .get(&stock_device)
             .map_or(0, Vec::len);
         assert_eq!(buttons + keys, inputs * 2, "stock {product}");
+    }
+}
+
+#[test]
+fn jugan_uses_only_its_five_measured_inputs_and_preserves_saved_assignments() {
+    let bundle = reference("buttons", 99)
+        .draft_legacy_pro_mouse_profile(0)
+        .unwrap();
+    assert_eq!(bundle.skipped_button_assignments, 0);
+    assert_eq!(bundle.skipped_macro_assignments, 0);
+    let bundle = bundle.bundle;
+    let (&device, mouse) = bundle.profile.imported_mice.first_key_value().unwrap();
+    assert!(mouse.editable_lighting().is_none());
+    let layout = bundle.profile.paired_layer_hold_layout(device).unwrap();
+    let macros = bundle.profile.standard_mouse_macro_layout(device).unwrap();
+    assert!(!layout.supports(SideBack));
+    assert!(!macros.supports(SideBack, MouseMacroPlayback::Once));
+    assert!(macros.supports(
+        WheelDown,
+        MouseMacroPlayback::Repeat(std::num::NonZeroU32::new(3).unwrap())
+    ));
+    let triggers = &bundle.profile.mouse_layer_triggers[&device];
+    assert_eq!(triggers, &[SecondaryClick]);
+    let buttons = &bundle.profile.mouse_buttons[&device];
+    let keys = &bundle.profile.mouse_keys[&device];
+    let bindings = &bundle.profile.mouse_macros[&device];
+    assert_eq!(
+        buttons.len() + keys.len() + bindings.len() + triggers.len() * 2,
+        10
+    );
+    assert_eq!(keys[0].input, WheelDown);
+    assert_eq!(keys[0].layer, Second);
+    assert_eq!(bindings[0].input, WheelDown);
+    assert_eq!(bindings[0].layer, Base);
+    let mut workspace = Workspace::default();
+    let profile = workspace
+        .import_profile(bundle, ImportConflict::Reject)
+        .unwrap();
+    workspace
+        .edit(WorkspaceEdit::EditMouseBindings {
+            profile,
+            device,
+            changes: vec![MouseBindingEdit::PairedLayerHold(
+                PairedLayerHoldEdit::Remove {
+                    input: SecondaryClick,
+                    base: None,
+                },
+            )],
+        })
+        .unwrap();
+    let reopened = decode_workspace(&encode_workspace(&workspace).unwrap())
+        .unwrap()
+        .export_profile(profile)
+        .unwrap();
+    assert!(!reopened.profile.mouse_layer_triggers.contains_key(&device));
+    for layer in [Base, Second] {
+        assert!(
+            reopened.profile.mouse_buttons[&device]
+                .iter()
+                .any(|binding| binding.input == SecondaryClick
+                    && binding.layer == layer
+                    && binding.action == Action::RightClick)
+        );
     }
 }

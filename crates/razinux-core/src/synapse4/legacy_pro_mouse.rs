@@ -50,7 +50,7 @@ impl Synapse4File {
             return Err(invalid("Choose an existing, decoded profile record"));
         };
         let brightness = if SavedMouseModel::legacy_wired_product(self.product_id).is_some()
-            && !SavedMouseModel::legacy_wired_controls_mapped(self.product_id)
+            && !SavedMouseModel::legacy_wired_lighting_mapped(self.product_id)
         {
             None
         } else {

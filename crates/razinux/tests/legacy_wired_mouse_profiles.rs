@@ -211,8 +211,10 @@ fn saved_wired_mouse_variants_keep_measured_renderer_limits_and_profile_edits() 
         assert!(before.target.is_none() && after.target.is_none());
         assert!(original.bundle.profile.devices.is_empty());
         if [80, 83, 96, 99, 100, 101, 140, 141, 147].contains(&product) {
-            assert!(original.bundle.profile.mouse_buttons.is_empty());
             assert!(before.editable_lighting().is_none());
+        }
+        if [80, 83, 141, 147].contains(&product) {
+            assert!(original.bundle.profile.mouse_buttons.is_empty());
             assert!(
                 original
                     .bundle

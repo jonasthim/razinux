@@ -443,8 +443,9 @@ impl Layout {
                     }
                     (70, None, "DKM_M_04", "DKMInput") => Some(WheelLeft),
                     (70, None, "DKM_M_03", "DKMInput") => Some(WheelRight),
-                    (120, None, "DKM_M_03", "DKMInput") => Some(RightSideBack),
-                    (120, None, "DKM_M_04", "DKMInput") => Some(RightSideFront),
+                    (96 | 120, None, "DKM_M_03", "DKMInput") => Some(RightSideBack),
+                    (96 | 120, None, "DKM_M_04", "DKMInput") => Some(RightSideFront),
+                    (101, None, "DKM_M_01", "DKMInput") => Some(SensitivityCycle),
                     (_, None, "DKM_M_01", "DKMInput") => Some(SensitivityUp),
                     (_, None, "DKM_M_02", "DKMInput") => Some(SensitivityDown),
                     (_, None, "DKM_SB_01", "DKMInput") => Some(ProfileCycle),

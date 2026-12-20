@@ -934,7 +934,7 @@ pub(crate) fn show(
         | PairedLayerHoldLayout::DeathAdderV4Pro
         | PairedLayerHoldLayout::ViperV4Pro
         | PairedLayerHoldLayout::LegacyWired(
-            70 | 92 | 108 | 110 | 113 | 120 | 132 | 133 | 152,
+            70 | 92 | 96 | 99 | 100 | 101 | 108 | 110 | 113 | 120 | 132 | 133 | 140 | 152,
         )),
     ) = draft.paired_layer_hold_layout
     {
@@ -1413,7 +1413,11 @@ fn show_standard_mouse_diagram(
     } else {
         SensitivityCycle
     };
-    let underside = if layout == PairedLayerHoldLayout::BasiliskV3XHyperSpeed {
+    let underside = if matches!(
+        layout,
+        PairedLayerHoldLayout::BasiliskV3XHyperSpeed
+            | PairedLayerHoldLayout::LegacyWired(101 | 140)
+    ) {
         None
     } else {
         rows.iter()
@@ -1428,13 +1432,13 @@ fn show_standard_mouse_diagram(
     let bounds = match layout {
         PairedLayerHoldLayout::ViperUltimate
         | PairedLayerHoldLayout::Viper8Khz
-        | PairedLayerHoldLayout::LegacyWired(120) => {
+        | PairedLayerHoldLayout::LegacyWired(96 | 120) => {
             art::paint_ambidextrous_mouse(ui, art_id, art_bounds, theme::MUTED)
         }
         PairedLayerHoldLayout::DeathAdderV2Pro
         | PairedLayerHoldLayout::BasiliskV3Pro
         | PairedLayerHoldLayout::BasiliskV3XHyperSpeed
-        | PairedLayerHoldLayout::LegacyWired(70 | 92 | 108 | 132 | 133) => {
+        | PairedLayerHoldLayout::LegacyWired(70 | 92 | 100 | 101 | 108 | 132 | 133 | 140) => {
             art::paint(ui, art_id, art_bounds, DeviceKind::Mouse, theme::MUTED)
         }
         _ => art::paint_mouse_without_top_button(ui, art_id, art_bounds, theme::MUTED),
@@ -1458,7 +1462,13 @@ fn show_standard_mouse_diagram(
                     p::TOP_BUTTON_CALLOUTS[4]
                 }
                 SensitivityClutch | FunctionButton => p::CLUTCH_CALLOUT,
-                SensitivityCycle if layout == PairedLayerHoldLayout::BasiliskV3XHyperSpeed => {
+                SensitivityCycle
+                    if matches!(
+                        layout,
+                        PairedLayerHoldLayout::BasiliskV3XHyperSpeed
+                            | PairedLayerHoldLayout::LegacyWired(101 | 140)
+                    ) =>
+                {
                     p::TOP_BUTTON_CALLOUTS[3]
                 }
                 SensitivityUp => p::TOP_BUTTON_CALLOUTS[3],
