@@ -3,7 +3,6 @@ use super::{
     mouse_performance::dual_rate_profile,
     naga::invalid,
     naga_bindings::{Layout, import_bindings},
-    naga_v2_pro::unmapped_assignment_count,
 };
 use crate::workspace::{ProfileBundle, SavedMouseModel, StandardMouseMacroLayout};
 use std::io;
@@ -39,19 +38,18 @@ impl Synapse4File {
             return Err(invalid("Choose an existing, decoded profile record"));
         };
         let (mut bundle, entry) = dual_rate_profile(payload, name.clone(), model, None)?;
-        let (skipped_button_assignments, skipped_macro_assignments) =
-            if matches!(model, SavedMouseModel::OrochiV2) {
-                let skipped = import_bindings(payload, entry, &mut bundle.profile)?;
-                let macros = self.import_mouse_macro_links(
-                    payload,
-                    entry,
-                    &mut bundle,
-                    Layout::StandardMacroMouse(StandardMouseMacroLayout::OrochiV2),
-                )?;
-                (skipped, macros)
-            } else {
-                (unmapped_assignment_count(payload), 0)
-            };
+        let macro_layout = match model {
+            SavedMouseModel::OrochiV2 => StandardMouseMacroLayout::OrochiV2,
+            SavedMouseModel::NagaV2HyperSpeed => StandardMouseMacroLayout::NagaV2HyperSpeed,
+            _ => unreachable!("product selected above"),
+        };
+        let skipped_button_assignments = import_bindings(payload, entry, &mut bundle.profile)?;
+        let skipped_macro_assignments = self.import_mouse_macro_links(
+            payload,
+            entry,
+            &mut bundle,
+            Layout::StandardMacroMouse(macro_layout),
+        )?;
         bundle.validate().map_err(invalid)?;
         Ok(HyperSpeedMouseProfileImport {
             bundle,
