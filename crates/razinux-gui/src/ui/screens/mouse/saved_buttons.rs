@@ -925,7 +925,9 @@ pub(crate) fn show(
     );
     let separate_sideplates = matches!(
         draft.paired_layer_hold_layout,
-        Some(PairedLayerHoldLayout::NagaTrinity | PairedLayerHoldLayout::LegacyWired(80 | 147))
+        Some(
+            PairedLayerHoldLayout::NagaTrinity | PairedLayerHoldLayout::LegacyWired(80 | 147 | 231)
+        )
     );
     rows.sort_by_key(|&(_, input, _)| match input {
         MouseBindingInput::Side { .. } => (
@@ -1339,6 +1341,10 @@ fn show_trinity_diagram(
                 WheelRight => p::WHEEL_CALLOUTS[1],
                 WheelUp => p::WHEEL_CALLOUTS[2],
                 WheelDown => p::WHEEL_CALLOUTS[3],
+                WheelModeToggle => p::NAGA_V3_WHEEL_MODE_CALLOUT,
+                AiPromptButton => p::AI_PROMPT_LEFT_CALLOUT,
+                ProfileCycle => p::NAGA_V3_EXTRA_RIGHT_CALLOUTS[1],
+                FunctionButton => p::NAGA_V3_EXTRA_RIGHT_CALLOUTS[0],
                 _ => continue,
             };
             w::diagram_callout(
@@ -1353,6 +1359,7 @@ fn show_trinity_diagram(
     }
     let columns: Vec<_> = [
         MouseSideplate::TwoButtons,
+        MouseSideplate::SixButtons,
         MouseSideplate::SevenButtons,
         MouseSideplate::TwelveButtons,
     ].into_iter().filter(|plate| rows.iter().any(|&(_, input, _)| matches!(input, Side { plate: input_plate, .. } if input_plate == *plate))).collect();
@@ -1392,7 +1399,14 @@ fn show_trinity_diagram(
                 MouseSideplate::TwelveButtons => {
                     Vec2::new(position as f32 % 3. - 1., (position / 3) as f32 + 1.)
                 }
-                MouseSideplate::SixButtons => continue,
+                MouseSideplate::SixButtons => {
+                    let (column, row) = if position < 3 {
+                        (0.5, position + 1)
+                    } else {
+                        (-0.5, 6 - position)
+                    };
+                    Vec2::new(column, row as f32)
+                }
             };
             w::diagram_marker(
                 ui,

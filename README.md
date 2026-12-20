@@ -48,6 +48,7 @@ The 0.1.41 release consolidates development milestones 0.1.38–0.1.40 with save
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.45](docs/releases/v0.1.45.md) | Saved Buttons for Naga V3 Pro with distinct 2-, 6- and 12-button plate mappings on both layers. | Physical device application, plate detection and advanced action types remain pending. |
 | [0.1.44](docs/releases/v0.1.44.md) | Saved Buttons for four further mouse products, with dedicated second-layer holds, fixed wheel-mode controls and stored AI prompt assignments. | Physical device application, AI launching and advanced assignment types remain pending. |
 | [0.1.43](docs/releases/v0.1.43.md) | Saved Buttons for nine modern mouse products, including editable wheel-mode actions on four Basilisk variants. | Physical device application and advanced assignment types remain pending. |
 | [0.1.42](docs/releases/v0.1.42.md) | Saved Buttons for sixteen additional older mouse products, with measured two-layer assignments, macro links and supported turbo. | Physical device application and advanced assignment types remain pending. |

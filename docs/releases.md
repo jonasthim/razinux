@@ -2309,3 +2309,22 @@ The product page was deployed from Pages commit `dcc1912ea9e5a4e61667d7bfaa41fe6
 [Nonpublishing preview](https://github.com/jonasthim/razinux/actions/runs/50681936325) ·
 [Publication](https://github.com/jonasthim/razinux/actions/runs/50682399152) ·
 [Product page](https://razinux.thim.dev/)
+
+## Verified 0.1.41 release
+
+The regular release consolidates development milestones 0.1.38–0.1.40 and 0.1.41 saved Performance across thirty additional mouse catalogue products. Sixty-eight isolated packaged desktop trials checked their saved Performance, stage visibility and model-specific polling controls. The exact PR and main packaged executables matched byte for byte. The AppImage upgrade retired an idle protocol 102 resident and reopened the workspace using protocol 106. The binary AUR recipe rebuilt against the accepted Arch package and matched its executable and device-access payload. All ten public downloads matched the accepted build of `04ee6beff5221cc8dda4f633dfac282e55ed8733` and its nonpublishing preview.
+
+- Accepted checksum manifest SHA-256 `b261b806d3d36f3651887b317cacb82898738eef9cefa764c4118b0c97167b9e`.
+- Exact packaged desktop acceptance SHA-256 `a48cd4d8d1af846178cc3fa8d445538f0d6c68a79ffda96303c27a0c2ff0c4e3`.
+- AppImage upgrade receipt SHA-256 `e4911ddcdecf3f834faf1c1d65af0c9298c7c18f8825d70a0d95b1aafd2ade85`.
+- AUR recipe receipt SHA-256 `7ec3fcf630f27ca451654f50abb94570592541d07f5842f174a3c05239bd93ec`.
+- Public download verification SHA-256 `ced7b35abbe36bfad6c8d78bf217734ffe487db28d7ae4341516a4e6fbbf396e`.
+
+The product page was deployed from Pages commit `0945877b7ff439c39bd5164e31d8b9996ba49599`. Live HTTPS HTML SHA-256 `a6cb4b7aedee2d924a4b9bd7f51aa85b0d3fd04268b730ded12de2ace4987f31` matched the source, which contains 91 device cards. Physical application, extra connection modes and the separate Pro Click V2 device-level settings remain pending.
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.41) ·
+[Release notes](releases/v0.1.41.md) ·
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/50688004637) ·
+[Nonpublishing preview](https://github.com/jonasthim/razinux/actions/runs/50689827061) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/50690106815) ·
+[Product page](https://razinux.thim.dev/)

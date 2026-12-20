@@ -966,7 +966,7 @@ impl PairedLayerHoldLayout {
     pub fn supports(self, input: MouseBindingInput) -> bool {
         use MouseBindingInput::*;
         if self.fixed_wheel_mode(input)
-            || (matches!(self, Self::LegacyWired(218 | 235)) && input == AiPromptButton)
+            || (matches!(self, Self::LegacyWired(218 | 231 | 235)) && input == AiPromptButton)
         {
             return false;
         }
@@ -1011,7 +1011,7 @@ impl PairedLayerHoldLayout {
     pub fn supports_mouse_turbo(self, input: MouseBindingInput) -> bool {
         use MouseBindingInput::*;
         match self {
-            Self::LegacyWired(211 | 218 | 226 | 235) => {
+            Self::LegacyWired(211 | 218 | 226 | 231 | 235) => {
                 self.inputs().contains(&input)
                     && !self.fixed_wheel_mode(input)
                     && !matches!(input, WheelUp | WheelDown)
@@ -1067,6 +1067,12 @@ impl PairedLayerHoldLayout {
             self,
             Self::BasiliskV3Pro | Self::LegacyWired(203 | 204 | 214 | 226 | 45066)
         ) && self.supports(input)
+            || self == Self::LegacyWired(231)
+                && self.inputs().contains(&input)
+                && !matches!(
+                    input,
+                    MouseBindingInput::WheelUp | MouseBindingInput::WheelDown
+                )
     }
 
     pub fn fixed_wheel_mode(self, input: MouseBindingInput) -> bool {
@@ -1076,12 +1082,12 @@ impl PairedLayerHoldLayout {
     pub fn supports_default_layer_hold(self, input: MouseBindingInput) -> bool {
         matches!(
             self,
-            Self::BasiliskV3XHyperSpeed | Self::LegacyWired(226 | 235)
+            Self::BasiliskV3XHyperSpeed | Self::LegacyWired(226 | 231 | 235)
         ) && input == MouseBindingInput::FunctionButton
     }
 
     pub fn supports_ai_prompt(self, input: MouseBindingInput) -> bool {
-        matches!(self, Self::LegacyWired(211 | 218 | 226 | 235))
+        matches!(self, Self::LegacyWired(211 | 218 | 226 | 231 | 235))
             && self.inputs().contains(&input)
             && !self.fixed_wheel_mode(input)
             && !(matches!(self, Self::LegacyWired(211 | 226))
@@ -1098,11 +1104,12 @@ impl PairedLayerHoldLayout {
                     input,
                     MouseBindingInput::AiPromptButton | MouseBindingInput::SensitivityCycle
                 ))
+            && !(self == Self::LegacyWired(231) && input == MouseBindingInput::AiPromptButton)
     }
 
     pub fn supports_sensitivity(self, input: MouseBindingInput) -> bool {
         if self.fixed_wheel_mode(input)
-            || (matches!(self, Self::LegacyWired(218 | 235))
+            || (matches!(self, Self::LegacyWired(218 | 231 | 235))
                 && input == MouseBindingInput::AiPromptButton)
         {
             return false;
@@ -1309,7 +1316,7 @@ impl PairedLayerHoldLayout {
         }
         if matches!(
             self,
-            Self::NagaTrinity | Self::LegacyWired(80 | 83 | 141 | 147 | 150)
+            Self::NagaTrinity | Self::LegacyWired(80 | 83 | 141 | 147 | 150 | 231)
         ) && let MouseBindingInput::Side { plate, position } = input
             && plate != MouseSideplate::TwoButtons
         {
@@ -1512,6 +1519,47 @@ fn legacy_wired_inputs(product: u32) -> &'static [MouseBindingInput] {
         FunctionButton,
         AiPromptButton,
     ];
+    const NAGA_V3_PRO: [MouseBindingInput; 33] = {
+        let top = [
+            PrimaryClick,
+            SecondaryClick,
+            WheelClick,
+            WheelUp,
+            WheelDown,
+            WheelLeft,
+            WheelRight,
+            SensitivityUp,
+            SensitivityDown,
+            ProfileCycle,
+            WheelModeToggle,
+            FunctionButton,
+            AiPromptButton,
+        ];
+        let plates = [
+            MouseSideplate::TwoButtons,
+            MouseSideplate::SixButtons,
+            MouseSideplate::TwelveButtons,
+        ];
+        let mut inputs = [PrimaryClick; 33];
+        let mut index = 0;
+        while index < top.len() {
+            inputs[index] = top[index];
+            index += 1;
+        }
+        let mut plate_index = 0;
+        while plate_index < plates.len() {
+            let plate = plates[plate_index];
+            let mut position = 1;
+            let count = [2, 6, 12][plate_index];
+            while position <= count {
+                inputs[index] = Side { plate, position };
+                index += 1;
+                position += 1;
+            }
+            plate_index += 1;
+        }
+        inputs
+    };
     const JUGAN: [MouseBindingInput; 5] =
         [PrimaryClick, SecondaryClick, WheelClick, WheelUp, WheelDown];
     const LANCEHEAD: [MouseBindingInput; 11] = [
@@ -1721,6 +1769,7 @@ fn legacy_wired_inputs(product: u32) -> &'static [MouseBindingInput] {
         211 => &BASILISK_MOBILE,
         218 => &COBRA_HYPERSPEED,
         226 => &BASILISK_V4_PRO,
+        231 => &NAGA_V3_PRO,
         235 => &BASILISK_V4_HYPERSPEED,
         128 => &TILT_CYCLE,
         154 => &TILT,
@@ -1750,12 +1799,12 @@ fn legacy_wired_default_button(
         return input.basilisk_v3_default_button(layer);
     }
     let action = match (product, input) {
-        (211 | 218 | 226 | 235, AiPromptButton) => Action::AiPromptComposer {
+        (211 | 218 | 226 | 231 | 235, AiPromptButton) => Action::AiPromptComposer {
             kind: MouseAiPromptKind::Text,
             use_voice_input: false,
         },
-        (226 | 235, FunctionButton) => Action::DefaultLayerHold,
-        (211 | 226 | 235, WheelModeToggle | WheelLeft | WheelRight) => {
+        (226 | 231 | 235, FunctionButton) => Action::DefaultLayerHold,
+        (211 | 226 | 231 | 235, WheelModeToggle | WheelLeft | WheelRight) => {
             return input.basilisk_v3_default_button(layer);
         }
         (70 | 80 | 83 | 128 | 133 | 134 | 141 | 147, WheelLeft) | (108, WheelRight) => {
@@ -1782,14 +1831,14 @@ fn legacy_wired_default_button(
         }
         (_, ProfileCycle) => Action::SwitchProfile(MouseProfileNavigation::CycleUp),
         (
-            147,
+            147 | 231,
             Side {
                 plate: MouseSideplate::TwoButtons,
                 position: 1,
             },
         ) => Action::Forward,
         (
-            147,
+            147 | 231,
             Side {
                 plate: MouseSideplate::TwoButtons,
                 position: 2,

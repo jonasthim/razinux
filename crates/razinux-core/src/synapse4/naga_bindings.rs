@@ -355,7 +355,7 @@ impl Layout {
                 Some(
                     PairedLayerHoldLayout::NagaV2HyperSpeed
                         | PairedLayerHoldLayout::NagaTrinity
-                        | PairedLayerHoldLayout::LegacyWired(80 | 83 | 141 | 147 | 150)
+                        | PairedLayerHoldLayout::LegacyWired(80 | 83 | 141 | 147 | 150 | 231)
                 )
             )
     }
@@ -448,11 +448,25 @@ impl Layout {
                         };
                         (position <= plate.button_count()).then_some(Side { plate, position })
                     }
-                    (147, Some("2ButtonSide"), "Button5", "MouseInput") => Some(Side {
+                    (231, Some("6ButtonSide" | "12ButtonSide"), _, "KeyInput") => {
+                        let plate = if panel == Some("6ButtonSide") {
+                            crate::workspace::MouseSideplate::SixButtons
+                        } else {
+                            crate::workspace::MouseSideplate::TwelveButtons
+                        };
+                        let position = match named_usage(id)? {
+                            usage @ 30..=39 => usage - 29,
+                            45 => 11,
+                            46 => 12,
+                            _ => return None,
+                        };
+                        (position <= plate.button_count()).then_some(Side { plate, position })
+                    }
+                    (147 | 231, Some("2ButtonSide"), "Button5", "MouseInput") => Some(Side {
                         plate: crate::workspace::MouseSideplate::TwoButtons,
                         position: 1,
                     }),
-                    (147, Some("2ButtonSide"), "Button4", "MouseInput") => Some(Side {
+                    (147 | 231, Some("2ButtonSide"), "Button4", "MouseInput") => Some(Side {
                         plate: crate::workspace::MouseSideplate::TwoButtons,
                         position: 2,
                     }),
@@ -471,9 +485,9 @@ impl Layout {
                     (_, None, "DKM_SB_02", "DKMInput") => Some(SensitivityClutch),
                     (_, None, "DKM_SB_03", "DKMInput") => Some(SensitivityCycle),
                     (_, None, "DKM_M_106", "DKMInput") => Some(WheelModeToggle),
-                    (211 | 218, None, "DKM_SB_210", "DKMInput")
+                    (211 | 218 | 231, None, "DKM_SB_210", "DKMInput")
                     | (226 | 235, None, "DKM_AI_PROMPT", "DKMInput") => Some(AiPromptButton),
-                    (226 | 235, None, "DKM_HYPERSHIFT", "DKMInput") => Some(FunctionButton),
+                    (226 | 231 | 235, None, "DKM_HYPERSHIFT", "DKMInput") => Some(FunctionButton),
                     (_, None, "RepeatScrollLeft", "MouseInput") => Some(WheelLeft),
                     (_, None, "RepeatScrollRight", "MouseInput") => Some(WheelRight),
                     (_, None, "Button5", "MouseInput") => Some(SideFront),
