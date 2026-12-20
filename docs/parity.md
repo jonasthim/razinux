@@ -551,3 +551,5 @@ The [Pro Click V2 application-profile investigation](research/pro-click-v2-appli
 The regular [0.1.43 release](releases.md#verified-0143-release) passed 29 packaged desktop trials for twenty-five additional saved Buttons editors and four wheel-mode choices, verified AppImage upgrade and AUR packaging, and published all ten byte-matched assets.
 
 The [additional older mouse Lighting investigation](research/remaining-older-mouse-lighting.md) adds saved brightness and model-specific quick effects for ten more mouse products. Physical application, receiver behavior and active Audio Meter processing remain pending.
+
+The [additional modern mouse Lighting investigation](research/remaining-modern-mouse-lighting.md) adds saved brightness and measured quick effects for seven more mouse products. Five include rotational Wave, Starlight and Tidal. Physical application, receiver behavior and active Audio Meter processing remain pending.

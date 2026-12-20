@@ -308,7 +308,22 @@ fn older_mouse_saved_performance_matches_the_original_renderer_and_writer() {
             mouse.editable_lighting().is_some(),
             matches!(
                 product,
-                89 | 106 | 107 | 112 | 115 | 116 | 117 | 134 | 161 | 2594
+                89 | 106
+                    | 107
+                    | 112
+                    | 115
+                    | 116
+                    | 117
+                    | 134
+                    | 161
+                    | 203
+                    | 204
+                    | 211
+                    | 214
+                    | 218
+                    | 231
+                    | 2594
+                    | 45066
             )
         );
         assert_eq!(

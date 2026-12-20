@@ -146,6 +146,17 @@ impl SavedLightingEffectKind {
         Self::Fire,
     ];
 
+    pub const COBRA_HYPERSPEED: [Self; 8] = [
+        Self::Static,
+        Self::Breathing,
+        Self::Spectrum,
+        Self::Wave,
+        Self::Reactive,
+        Self::Starlight,
+        Self::Audio,
+        Self::Tidal,
+    ];
+
     pub const LEGACY_WIRED_WAVE: [Self; 7] = [
         Self::Static,
         Self::Breathing,
@@ -161,6 +172,9 @@ impl SavedLightingEffectKind {
             70 | 89 | 96 | 108 | 112 | 134 => &Self::LEGACY_WIRED_WAVE,
             80 | 83 | 92 | 99 | 100 | 101 | 106 | 107 | 115 | 116 | 117 | 120 | 132 | 133 | 140
             | 141 | 147 | 150 | 161 | 2594 => &Self::NAGA_PRO,
+            203 | 204 | 214 | 45066 => &Self::BASILISK_V3_PRO,
+            211 | 231 => &Self::COBRA,
+            218 => &Self::COBRA_HYPERSPEED,
             _ => &[],
         }
     }
