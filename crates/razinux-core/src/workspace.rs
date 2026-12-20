@@ -210,7 +210,16 @@ impl SavedMouseModel {
                     | 156
                     | 158
                     | 161
+                    | 203
+                    | 204
+                    | 214
+                    | 221
+                    | 222
+                    | 239
                     | 2594
+                    | 45061
+                    | 45063
+                    | 45066
             )
             .then(|| Self::performance_only_product(product))
             .flatten()

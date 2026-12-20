@@ -280,8 +280,9 @@ impl Workspace {
                                 != Some(super::PairedLayerHoldLayout::BasiliskV3XHyperSpeed))
                         || (binding.action == super::MouseButtonAction::ToggleWheelMode
                             && !profile.is_saved_basilisk_v3(*device)
-                            && profile.paired_layer_hold_layout(*device)
-                                != Some(super::PairedLayerHoldLayout::BasiliskV3Pro))
+                            && !profile
+                                .paired_layer_hold_layout(*device)
+                                .is_some_and(|layout| layout.supports_wheel_mode(binding.input)))
                     {
                         return Err(bad("Invalid mouse button binding"));
                     }

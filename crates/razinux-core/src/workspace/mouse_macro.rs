@@ -867,7 +867,7 @@ impl StandardMouseMacroLayout {
                     | Self::ViperV3Pro
                     | Self::DeathAdderV4Pro
                     | Self::ViperV4Pro
-                    | Self::LegacyWired(158)
+                    | Self::LegacyWired(158 | 222 | 239)
             ) && input == MouseBindingInput::SensitivityCycle
                 && playback == MacroBindingPlayback::WhileHeld)
     }
@@ -966,7 +966,10 @@ impl PairedLayerHoldLayout {
         {
             return self.inputs().contains(&input)
                 && !matches!(input, WheelUp | WheelDown)
-                && !(self == Self::LegacyWired(158) && input == SensitivityCycle);
+                && !(matches!(
+                    self,
+                    Self::LegacyWired(158 | 221 | 222 | 239 | 45061 | 45063)
+                ) && input == SensitivityCycle);
         }
         if self == Self::BasiliskV3XHyperSpeed {
             return self.inputs().contains(&input)
@@ -993,8 +996,21 @@ impl PairedLayerHoldLayout {
         match self {
             Self::LegacyWired(product) => {
                 self.supports(input)
-                    && !(matches!(product, 98 | 101 | 120 | 128 | 131 | 140 | 150 | 158 | 161)
-                        && input == SensitivityCycle)
+                    && !(matches!(
+                        product,
+                        98 | 101
+                            | 120
+                            | 128
+                            | 131
+                            | 140
+                            | 150
+                            | 158
+                            | 161
+                            | 203
+                            | 204
+                            | 214
+                            | 45066
+                    ) && input == SensitivityCycle)
             }
             Self::NagaV2HyperSpeed | Self::DeathAdderV2Pro | Self::NagaTrinity => {
                 self.supports(input)
@@ -1021,6 +1037,13 @@ impl PairedLayerHoldLayout {
             }
             _ => true,
         }
+    }
+
+    pub fn supports_wheel_mode(self, input: MouseBindingInput) -> bool {
+        matches!(
+            self,
+            Self::BasiliskV3Pro | Self::LegacyWired(203 | 204 | 214 | 45066)
+        ) && self.supports(input)
     }
 
     pub fn supports_sensitivity(self, input: MouseBindingInput) -> bool {
@@ -1128,9 +1151,7 @@ impl PairedLayerHoldLayout {
                 MouseButtonAction::InterDevice(_)
                 | MouseButtonAction::WindowsShortcut(_)
                 | MouseButtonAction::Text(_) => return false,
-                MouseButtonAction::ToggleWheelMode
-                    if self != Self::BasiliskV3Pro || !self.supports(binding.input) =>
-                {
+                MouseButtonAction::ToggleWheelMode if !self.supports_wheel_mode(binding.input) => {
                     return false;
                 }
                 _ => {}
@@ -1145,7 +1166,10 @@ impl PairedLayerHoldLayout {
     ) -> &'static [MouseProfileNavigation] {
         use MouseProfileNavigation::*;
         if !(self.supports(input)
-            || (self == Self::LegacyWired(158) && input == MouseBindingInput::SensitivityCycle)
+            || (matches!(
+                self,
+                Self::LegacyWired(158 | 221 | 222 | 239 | 45061 | 45063)
+            ) && input == MouseBindingInput::SensitivityCycle)
             || (self == Self::BasiliskV3XHyperSpeed && input == MouseBindingInput::FunctionButton))
         {
             return &[];
@@ -1571,7 +1595,8 @@ fn legacy_wired_inputs(product: u32) -> &'static [MouseBindingInput] {
         99 | 106 | 107 | 116 => &JUGAN,
         100 => &BASILISK_ORIGINAL,
         101 => &BASILISK_ESSENTIAL,
-        98 | 131 | 140 | 158 | 161 => &DEATHADDER_MINI,
+        98 | 131 | 140 | 158 | 161 | 221 | 222 | 239 | 45061 | 45063 => &DEATHADDER_MINI,
+        203 | 204 | 214 | 45066 => &MouseBindingInput::BASILISK_V3_PROFILE_INPUTS,
         128 => &TILT_CYCLE,
         154 => &TILT,
         141 => &NAGA_LEFT_HANDED,
@@ -1595,6 +1620,9 @@ fn legacy_wired_default_button(
     use MouseButtonAction as Action;
     if !legacy_wired_inputs(product).contains(&input) {
         return None;
+    }
+    if matches!(product, 203 | 204 | 214 | 45066) {
+        return input.basilisk_v3_default_button(layer);
     }
     let action = match (product, input) {
         (70 | 80 | 83 | 128 | 133 | 134 | 141 | 147, WheelLeft) | (108, WheelRight) => {

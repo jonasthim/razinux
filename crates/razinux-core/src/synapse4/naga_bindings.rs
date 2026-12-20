@@ -470,6 +470,7 @@ impl Layout {
                     (_, None, "DKM_SB_01", "DKMInput") => Some(ProfileCycle),
                     (_, None, "DKM_SB_02", "DKMInput") => Some(SensitivityClutch),
                     (_, None, "DKM_SB_03", "DKMInput") => Some(SensitivityCycle),
+                    (_, None, "DKM_M_106", "DKMInput") => Some(WheelModeToggle),
                     (_, None, "RepeatScrollLeft", "MouseInput") => Some(WheelLeft),
                     (_, None, "RepeatScrollRight", "MouseInput") => Some(WheelRight),
                     (_, None, "Button5", "MouseInput") => Some(SideFront),
@@ -892,7 +893,9 @@ fn button_binding(
                 }
                 "ScrollModeSwitch"
                     if layout == Layout::BasiliskV3
-                        || layout.paired_layout() == Some(PairedLayerHoldLayout::BasiliskV3Pro) =>
+                        || layout
+                            .paired_layout()
+                            .is_some_and(|layout| layout.supports_wheel_mode(input)) =>
                 {
                     MouseButtonAction::ToggleWheelMode
                 }

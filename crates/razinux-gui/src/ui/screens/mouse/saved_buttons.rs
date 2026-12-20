@@ -1416,7 +1416,7 @@ fn show_standard_mouse_diagram(
         layout,
         PairedLayerHoldLayout::DeathAdderV2Pro
             | PairedLayerHoldLayout::BasiliskV3Pro
-            | PairedLayerHoldLayout::LegacyWired(108 | 132 | 133 | 134)
+            | PairedLayerHoldLayout::LegacyWired(108 | 132 | 133 | 134 | 203 | 204 | 214 | 45066)
     ) {
         ProfileCycle
     } else {
@@ -1449,7 +1449,7 @@ fn show_standard_mouse_diagram(
         | PairedLayerHoldLayout::BasiliskV3XHyperSpeed
         | PairedLayerHoldLayout::LegacyWired(
             70 | 92 | 98 | 100 | 101 | 108 | 115 | 117 | 128 | 131 | 132 | 133 | 134 | 140 | 156
-            | 161 | 2594,
+            | 161 | 203 | 204 | 214 | 2594 | 45066,
         ) => art::paint(ui, art_id, art_bounds, DeviceKind::Mouse, theme::MUTED),
         _ => art::paint_mouse_without_top_button(ui, art_id, art_bounds, theme::MUTED),
     };
@@ -1468,7 +1468,13 @@ fn show_standard_mouse_diagram(
                 WheelLeft => p::WHEEL_CALLOUTS[0],
                 WheelRight => p::WHEEL_CALLOUTS[1],
                 WheelModeToggle => p::TOP_BUTTON_CALLOUTS[3],
-                SensitivityCycle if layout == PairedLayerHoldLayout::BasiliskV3Pro => {
+                SensitivityCycle
+                    if matches!(
+                        layout,
+                        PairedLayerHoldLayout::BasiliskV3Pro
+                            | PairedLayerHoldLayout::LegacyWired(203 | 204 | 214 | 45066)
+                    ) =>
+                {
                     p::TOP_BUTTON_CALLOUTS[4]
                 }
                 SensitivityClutch | FunctionButton => p::CLUTCH_CALLOUT,
@@ -1761,10 +1767,9 @@ fn assignment_dropdown(
         }
     }
     if can_assign_button
-        && draft.paired_layer_hold_layout == Some(PairedLayerHoldLayout::BasiliskV3Pro)
         && draft
             .paired_layer_hold_layout
-            .is_some_and(|layout| layout.supports(input))
+            .is_some_and(|layout| layout.supports_wheel_mode(input))
     {
         choices.push((
             AssignmentChoice::Button(MouseButtonAction::ToggleWheelMode),

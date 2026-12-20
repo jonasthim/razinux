@@ -323,7 +323,16 @@ fn older_mouse_saved_performance_matches_the_original_renderer_and_writer() {
                     | 156
                     | 158
                     | 161
+                    | 203
+                    | 204
+                    | 214
+                    | 221
+                    | 222
+                    | 239
                     | 2594
+                    | 45061
+                    | 45063
+                    | 45066
             )
         );
         let (limits, baseline) = mouse.editable_performance().unwrap();
