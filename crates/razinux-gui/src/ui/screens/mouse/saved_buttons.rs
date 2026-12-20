@@ -941,10 +941,10 @@ pub(crate) fn show(
         | PairedLayerHoldLayout::ViperV3HyperSpeed
         | PairedLayerHoldLayout::DeathAdderV4Pro
         | PairedLayerHoldLayout::ViperV4Pro
-        | PairedLayerHoldLayout::LegacyWired(
-            70 | 92 | 96 | 99 | 100 | 101 | 108 | 110 | 113 | 120 | 132 | 133 | 140 | 152,
-        )),
+        | PairedLayerHoldLayout::LegacyWired(_)),
     ) = draft.paired_layer_hold_layout
+        && !fixed_sideplate
+        && !separate_sideplates
     {
         show_standard_mouse_diagram(ui, stage, id.with("diagram"), &rows, layout);
     } else if fixed_sideplate {
@@ -1416,7 +1416,7 @@ fn show_standard_mouse_diagram(
         layout,
         PairedLayerHoldLayout::DeathAdderV2Pro
             | PairedLayerHoldLayout::BasiliskV3Pro
-            | PairedLayerHoldLayout::LegacyWired(108 | 132 | 133)
+            | PairedLayerHoldLayout::LegacyWired(108 | 132 | 133 | 134)
     ) {
         ProfileCycle
     } else {
@@ -1425,7 +1425,7 @@ fn show_standard_mouse_diagram(
     let underside = if matches!(
         layout,
         PairedLayerHoldLayout::BasiliskV3XHyperSpeed
-            | PairedLayerHoldLayout::LegacyWired(101 | 140)
+            | PairedLayerHoldLayout::LegacyWired(98 | 101 | 128 | 131 | 140 | 161)
     ) {
         None
     } else {
@@ -1441,15 +1441,16 @@ fn show_standard_mouse_diagram(
     let bounds = match layout {
         PairedLayerHoldLayout::ViperUltimate
         | PairedLayerHoldLayout::Viper8Khz
-        | PairedLayerHoldLayout::LegacyWired(96 | 120) => {
+        | PairedLayerHoldLayout::LegacyWired(89 | 96 | 112 | 120) => {
             art::paint_ambidextrous_mouse(ui, art_id, art_bounds, theme::MUTED)
         }
         PairedLayerHoldLayout::DeathAdderV2Pro
         | PairedLayerHoldLayout::BasiliskV3Pro
         | PairedLayerHoldLayout::BasiliskV3XHyperSpeed
-        | PairedLayerHoldLayout::LegacyWired(70 | 92 | 100 | 101 | 108 | 132 | 133 | 140) => {
-            art::paint(ui, art_id, art_bounds, DeviceKind::Mouse, theme::MUTED)
-        }
+        | PairedLayerHoldLayout::LegacyWired(
+            70 | 92 | 98 | 100 | 101 | 108 | 115 | 117 | 128 | 131 | 132 | 133 | 134 | 140 | 156
+            | 161 | 2594,
+        ) => art::paint(ui, art_id, art_bounds, DeviceKind::Mouse, theme::MUTED),
         _ => art::paint_mouse_without_top_button(ui, art_id, art_bounds, theme::MUTED),
     };
     if let Some(bounds) = bounds {
@@ -1475,7 +1476,7 @@ fn show_standard_mouse_diagram(
                     if matches!(
                         layout,
                         PairedLayerHoldLayout::BasiliskV3XHyperSpeed
-                            | PairedLayerHoldLayout::LegacyWired(101 | 140)
+                            | PairedLayerHoldLayout::LegacyWired(98 | 101 | 128 | 131 | 140 | 161)
                     ) =>
                 {
                     p::TOP_BUTTON_CALLOUTS[3]

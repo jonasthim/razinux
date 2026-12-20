@@ -854,7 +854,7 @@ pub enum StandardMouseMacroLayout {
 impl StandardMouseMacroLayout {
     pub fn supports(self, input: MouseBindingInput, playback: MacroBindingPlayback) -> bool {
         self.paired_hold_layout().inputs().contains(&input)
-            && !(self == Self::LegacyWired(70)
+            && !(matches!(self, Self::LegacyWired(70 | 107))
                 && matches!(
                     input,
                     MouseBindingInput::WheelUp | MouseBindingInput::WheelDown
@@ -867,6 +867,7 @@ impl StandardMouseMacroLayout {
                     | Self::ViperV3Pro
                     | Self::DeathAdderV4Pro
                     | Self::ViperV4Pro
+                    | Self::LegacyWired(158)
             ) && input == MouseBindingInput::SensitivityCycle
                 && playback == MacroBindingPlayback::WhileHeld)
     }
@@ -929,7 +930,9 @@ impl PairedLayerHoldLayout {
             Self::ViperV3HyperSpeed => SavedMouseModel::ViperV3HyperSpeed,
             Self::DeathAdderV4Pro => SavedMouseModel::DeathAdderV4Pro,
             Self::ViperV4Pro => SavedMouseModel::ViperV4Pro,
-            Self::LegacyWired(product) => return SavedMouseModel::legacy_wired_product(product),
+            Self::LegacyWired(product) => {
+                return SavedMouseModel::catalogue_button_product(product);
+            }
             _ => return None,
         })
     }
@@ -961,7 +964,9 @@ impl PairedLayerHoldLayout {
                     | Self::BasiliskV3Pro
             )
         {
-            return self.inputs().contains(&input) && !matches!(input, WheelUp | WheelDown);
+            return self.inputs().contains(&input)
+                && !matches!(input, WheelUp | WheelDown)
+                && !(self == Self::LegacyWired(158) && input == SensitivityCycle);
         }
         if self == Self::BasiliskV3XHyperSpeed {
             return self.inputs().contains(&input)
@@ -988,7 +993,8 @@ impl PairedLayerHoldLayout {
         match self {
             Self::LegacyWired(product) => {
                 self.supports(input)
-                    && !(matches!(product, 101 | 120 | 140 | 150) && input == SensitivityCycle)
+                    && !(matches!(product, 98 | 101 | 120 | 128 | 131 | 140 | 150 | 158 | 161)
+                        && input == SensitivityCycle)
             }
             Self::NagaV2HyperSpeed | Self::DeathAdderV2Pro | Self::NagaTrinity => {
                 self.supports(input)
@@ -1139,6 +1145,7 @@ impl PairedLayerHoldLayout {
     ) -> &'static [MouseProfileNavigation] {
         use MouseProfileNavigation::*;
         if !(self.supports(input)
+            || (self == Self::LegacyWired(158) && input == MouseBindingInput::SensitivityCycle)
             || (self == Self::BasiliskV3XHyperSpeed && input == MouseBindingInput::FunctionButton))
         {
             return &[];
@@ -1470,6 +1477,29 @@ fn legacy_wired_inputs(product: u32) -> &'static [MouseBindingInput] {
         ProfileCycle,
         SensitivityClutch,
     ];
+    const TILT: [MouseBindingInput; 9] = [
+        PrimaryClick,
+        SecondaryClick,
+        WheelClick,
+        WheelUp,
+        WheelDown,
+        WheelLeft,
+        WheelRight,
+        SideBack,
+        SideFront,
+    ];
+    const TILT_CYCLE: [MouseBindingInput; 10] = [
+        PrimaryClick,
+        SecondaryClick,
+        WheelClick,
+        WheelUp,
+        WheelDown,
+        WheelLeft,
+        WheelRight,
+        SideBack,
+        SideFront,
+        SensitivityCycle,
+    ];
     const NAGA_HEX: [MouseBindingInput; 16] =
         naga_fixed_plate_inputs(MouseSideplate::SevenButtons, false);
     const NAGA_CHROMA: [MouseBindingInput; 21] =
@@ -1536,19 +1566,21 @@ fn legacy_wired_inputs(product: u32) -> &'static [MouseBindingInput] {
         70 => &MAMBA,
         80 => &NAGA_HEX,
         83 => &NAGA_CHROMA,
-        92 => &DPI,
-        96 => &LANCEHEAD,
-        99 => &JUGAN,
+        92 | 115 | 117 | 156 | 2594 => &DPI,
+        89 | 96 | 112 => &LANCEHEAD,
+        99 | 106 | 107 | 116 => &JUGAN,
         100 => &BASILISK_ORIGINAL,
         101 => &BASILISK_ESSENTIAL,
-        140 => &DEATHADDER_MINI,
+        98 | 131 | 140 | 158 | 161 => &DEATHADDER_MINI,
+        128 => &TILT_CYCLE,
+        154 => &TILT,
         141 => &NAGA_LEFT_HANDED,
         147 => &MouseBindingInput::NAGA_TRINITY_PROFILE_INPUTS,
         108 => &MAMBA_PROFILE,
         110 | 113 | 152 => &BASIC,
         120 => &MouseBindingInput::VIPER_ULTIMATE_PROFILE_INPUTS,
         132 => &MouseBindingInput::COBRA_PRO_PROFILE_INPUTS,
-        133 => &BASILISK,
+        133 | 134 => &BASILISK,
         150 => &NAGA,
         _ => &[],
     }
@@ -1565,12 +1597,14 @@ fn legacy_wired_default_button(
         return None;
     }
     let action = match (product, input) {
-        (70 | 80 | 83 | 133 | 141 | 147, WheelLeft) | (108, WheelRight) => {
+        (70 | 80 | 83 | 128 | 133 | 134 | 141 | 147, WheelLeft) | (108, WheelRight) => {
             Action::RepeatScroll(MouseScrollDirection::Up)
         }
-        (70 | 80 | 83 | 133 | 141 | 147, WheelRight) | (108, WheelLeft) => {
+        (70 | 80 | 83 | 128 | 133 | 134 | 141 | 147, WheelRight) | (108, WheelLeft) => {
             Action::RepeatScroll(MouseScrollDirection::Down)
         }
+        (154, WheelLeft) => Action::RepeatScroll(MouseScrollDirection::Left),
+        (154, WheelRight) => Action::RepeatScroll(MouseScrollDirection::Right),
         (_, SensitivityUp | SensitivityDown | SensitivityCycle | SensitivityClutch) => {
             let action = match input {
                 SensitivityUp => MouseSensitivityAction::StageUp,

@@ -305,7 +305,27 @@ fn older_mouse_saved_performance_matches_the_original_renderer_and_writer() {
         assert_eq!(mouse.source_product_id, Some(product));
         assert!(mouse.target.is_none() && source.profile.devices.is_empty());
         assert!(mouse.editable_lighting().is_none());
-        assert!(source.profile.paired_layer_hold_layout(device).is_none());
+        assert_eq!(
+            source.profile.paired_layer_hold_layout(device).is_some(),
+            matches!(
+                product,
+                89 | 98
+                    | 106
+                    | 107
+                    | 112
+                    | 115
+                    | 116
+                    | 117
+                    | 128
+                    | 131
+                    | 134
+                    | 154
+                    | 156
+                    | 158
+                    | 161
+                    | 2594
+            )
+        );
         let (limits, baseline) = mouse.editable_performance().unwrap();
         assert_eq!(
             (limits.dpi.min, limits.dpi.max, limits.dpi.step),

@@ -48,6 +48,7 @@ The 0.1.37 release consolidates development milestones 0.1.34–0.1.36 for nine 
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.42](docs/releases/v0.1.42.md) | Saved Buttons for sixteen additional older mouse products, with measured two-layer assignments, macro links and supported turbo. | Physical device application and advanced assignment types remain pending. |
 | [0.1.41](docs/releases/v0.1.41.md) | Saved Performance for seven further modern mice, with independent DPI stages, stage visibility and measured high polling choices. | Physical device application and Pro Click V2 device-level storage remain pending. |
 | [0.1.40](docs/releases/v0.1.40.md) | Saved Performance for seven additional newer mice, with model-specific DPI, stage visibility and separate polling preferences. | Physical device application and advanced controls remain pending. |
 | [0.1.39](docs/releases/v0.1.39.md) | Saved Performance for Lancehead and Turret Mouse Xbox One Edition, including distinct DPI slider and numeric increments and an initially unset receiver polling rate. | Physical device application remains pending. |
