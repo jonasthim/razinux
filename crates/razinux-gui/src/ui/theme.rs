@@ -709,6 +709,7 @@ pub mod headset {
     pub const ART_LIGHTING: [f32; 2] = [420., 357.];
     pub const ART_PROFILE_Y: f32 = 170.;
     pub const HELP_CARD_HEIGHT: f32 = 132.;
+    pub const EQ_CARD_HEIGHT: f32 = 360.;
     pub const HELP_BODY_Y: f32 = 38.;
 }
 

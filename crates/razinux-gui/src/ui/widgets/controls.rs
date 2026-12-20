@@ -119,6 +119,49 @@ pub fn slider(
     range: Range,
     width: f32,
 ) -> Response {
+    slider_with_offset(ui, id, label, value, range, width, 0)
+}
+
+/// Signed integer slider sharing the same rendering and input path as the ordinary slider.
+pub fn signed_slider(
+    ui: &mut Ui,
+    id: Id,
+    label: &str,
+    value: &mut i8,
+    range: std::ops::RangeInclusive<i8>,
+    width: f32,
+) -> Response {
+    let minimum = i16::from(*range.start());
+    let span = (i16::from(*range.end()) - minimum).max(0);
+    let mut encoded = (i16::from(*value) - minimum).clamp(0, span) as u16;
+    let response = slider_with_offset(
+        ui,
+        id,
+        label,
+        &mut encoded,
+        Range {
+            min: 0,
+            max: span as u16,
+            step: 1,
+        },
+        width,
+        i64::from(minimum),
+    );
+    if response.changed() {
+        *value = (minimum + encoded as i16) as i8;
+    }
+    response
+}
+
+fn slider_with_offset(
+    ui: &mut Ui,
+    id: Id,
+    label: &str,
+    value: &mut u16,
+    range: Range,
+    width: f32,
+    display_offset: i64,
+) -> Response {
     let (rect, _) = ui.allocate_exact_size(Vec2::new(width, theme::CONTROL_HEIGHT), Sense::hover());
     let valid = quantise(range, i64::from(*value)).is_some();
     let enabled = ui.is_enabled() && valid;
@@ -148,7 +191,7 @@ pub fn slider(
                 .accesskit_action_requests(id, Action::SetValue)
                 .filter_map(|request| match request.data {
                     Some(ActionData::NumericValue(value)) if value.is_finite() => {
-                        Some(value.round() as i64)
+                        Some((value.round() as i64).saturating_sub(display_offset))
                     }
                     _ => None,
                 })
@@ -224,10 +267,12 @@ pub fn slider(
             Stroke::new(m::FOCUS_WIDTH, theme::accent(ui)),
         );
     }
-    response.widget_info(|| WidgetInfo::slider(enabled, f64::from(*value), label));
+    response.widget_info(|| {
+        WidgetInfo::slider(enabled, f64::from(*value) + display_offset as f64, label)
+    });
     ui.ctx().accesskit_node_builder(id, |node| {
-        node.set_min_numeric_value(f64::from(range.min));
-        node.set_max_numeric_value(f64::from(max));
+        node.set_min_numeric_value(f64::from(range.min) + display_offset as f64);
+        node.set_max_numeric_value(f64::from(max) + display_offset as f64);
         node.set_numeric_value_step(f64::from(range.step));
         if enabled {
             node.add_action(egui::accesskit::Action::SetValue);

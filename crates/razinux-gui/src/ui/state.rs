@@ -65,6 +65,7 @@ pub enum Route {
     SavedMouseLighting(razinux_core::ProfileId, DeviceId),
     SavedKeyboardKeys(razinux_core::ProfileId, DeviceId),
     SavedKeyboardOverview(razinux_core::ProfileId, DeviceId),
+    SavedHeadsetAudio(razinux_core::ProfileId, DeviceId),
     NativePerformance(razinux_core::inventory::UsbConnectionId),
     NativeButtons(razinux_core::inventory::UsbConnectionId),
     NativeLighting(razinux_core::inventory::UsbConnectionId),

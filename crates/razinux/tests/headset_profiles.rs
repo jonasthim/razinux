@@ -161,3 +161,98 @@ fn malformed_or_unmapped_equaliser_data_is_refused() {
     file.category = "MOUSE".into();
     assert!(file.draft_headset_profile(0).is_err());
 }
+
+#[test]
+fn saved_eq_edits_match_original_renderer_and_middleware_sequence() {
+    for (model, stock, expected) in [
+        (
+            SavedHeadsetModel::BlackSharkV2HyperSpeed,
+            REFERENCE[0].1,
+            include_bytes!("fixtures/headset-editor-sequence-1390.synapse4").as_slice(),
+        ),
+        (
+            SavedHeadsetModel::KrakenV4,
+            REFERENCE[1].1,
+            include_bytes!("fixtures/headset-editor-sequence-1387.synapse4").as_slice(),
+        ),
+        (
+            SavedHeadsetModel::KrakenV3Pro,
+            REFERENCE[2].1,
+            include_bytes!("fixtures/headset-editor-sequence-1325.synapse4").as_slice(),
+        ),
+    ] {
+        let stock = Synapse4File::from_bytes(stock)
+            .unwrap()
+            .draft_headset_profile(0)
+            .unwrap();
+        let expected = Synapse4File::from_bytes(expected)
+            .unwrap()
+            .draft_headset_profile(0)
+            .unwrap();
+        let (&device, headset) = stock.profile.imported_headsets.first_key_value().unwrap();
+        let (_, expected) = expected
+            .profile
+            .imported_headsets
+            .first_key_value()
+            .unwrap();
+        let base = headset.playback_equalizer.clone();
+        let mut edited = base.clone();
+        assert!(edited.select_preset("movie"));
+        let original_movie = edited.selected_preset().unwrap().current_db;
+        let mut gains = original_movie;
+        gains[0] = 12;
+        gains[9] = -12;
+        assert!(edited.set_current_gains(gains));
+        assert_eq!(edited.current_frequency_data_db, Some(gains));
+        assert!(edited.restore_selected_defaults());
+        assert_eq!(edited.selected_preset().unwrap().current_db, original_movie);
+        assert!(edited.set_current_gains([0; 10]));
+        assert!(edited.select_preset("custom"));
+        assert!(edited.set_current_gains(CHANGED));
+        if model == SavedHeadsetModel::KrakenV4 {
+            let previous = edited.clone();
+            assert!(!edited.select_mode(SavedHeadsetEqMode::Esports));
+            assert_eq!(edited, previous);
+        } else {
+            assert!(edited.select_mode(SavedHeadsetEqMode::Esports));
+            assert_eq!(edited.selected_preset().unwrap().name, "apexLegends");
+            assert!(edited.select_preset("csgo"));
+            let mut gains = edited.selected_preset().unwrap().current_db;
+            gains[5] = 12;
+            assert!(edited.set_current_gains(gains));
+            assert!(edited.select_mode(SavedHeadsetEqMode::Standard));
+        }
+        assert_eq!(edited, expected.playback_equalizer);
+        let before_invalid = edited.clone();
+        assert!(!edited.select_preset("nonexistent"));
+        assert!(!edited.set_current_gains([13; 10]));
+        assert_eq!(edited, before_invalid);
+        let mut workspace = Workspace::default();
+        let profile = workspace
+            .import_profile(stock, ImportConflict::Reject)
+            .unwrap();
+        let edit = |expected, edited| WorkspaceEdit::EditSavedHeadsetEqualizer {
+            profile,
+            device,
+            expected,
+            edited,
+        };
+        let mut tampered = edited.clone();
+        tampered.standard.presets[0].default_db[0] = 0;
+        assert!(workspace.edit(edit(base.clone(), tampered)).is_err());
+        let mut tampered = edited.clone();
+        tampered.current_frequency_data_db = None;
+        assert!(workspace.edit(edit(base.clone(), tampered)).is_err());
+        workspace.edit(edit(base.clone(), edited.clone())).unwrap();
+        assert!(workspace.edit(edit(base, edited.clone())).is_err());
+        let reopened = decode_workspace(&encode_workspace(&workspace).unwrap())
+            .unwrap()
+            .export_profile(profile)
+            .unwrap();
+        assert_eq!(
+            reopened.profile.imported_headsets[&device].playback_equalizer,
+            edited
+        );
+        assert!(reopened.profile.devices.is_empty());
+    }
+}

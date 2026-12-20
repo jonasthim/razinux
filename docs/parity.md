@@ -468,3 +468,8 @@ frequency data. The [headset family investigation](research/headset-family-equal
 compares the pinned native playback paths separately. All five measured Windows
 packages matched the retained isolated Linux mixed-EQ samples, with physical
 routing and ten-band conversion still pending. The imported profile is unassigned.
+
+The [saved headset equaliser editor](research/headset-saved-eq-editor.md) adds
+preset selection, ten-band editing, restore defaults and flatten for BlackShark
+V2 HyperSpeed, Kraken V3 Pro and Kraken V4. The workspace retains the separate
+standard and available esports banks. Physical routing and application remain pending.

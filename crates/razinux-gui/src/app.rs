@@ -43,6 +43,8 @@ pub struct DesktopApp {
     native_keyboard: crate::native_keyboard::SlotPage,
     native_buttons: crate::native_buttons::ButtonRead,
     gear_saved_mouse: Option<(razinux_core::ProfileId, DeviceId)>,
+    saved_headset_audio:
+        BTreeMap<(razinux_core::ProfileId, DeviceId), saved_headset_actions::Draft>,
     saved_keyboard_keys:
         BTreeMap<(razinux_core::ProfileId, DeviceId), saved_keyboard_actions::Draft>,
     saved_mouse_performance:
@@ -134,6 +136,7 @@ impl DesktopApp {
             saved_mouse_lighting: BTreeMap::new(),
             saved_mouse_buttons: BTreeMap::new(),
             saved_mouse_performance: BTreeMap::new(),
+            saved_headset_audio: BTreeMap::new(),
             saved_keyboard_keys: BTreeMap::new(),
             #[cfg(feature = "naga-side-button-editor")]
             saved_side_button_commit: None,
@@ -956,7 +959,10 @@ impl DesktopApp {
                 self.navigate(route);
             }
             theme::SIDE_PANE
-        } else if self.saved_mouse_side(ui, window) || self.saved_keyboard_side(ui, window) {
+        } else if self.saved_mouse_side(ui, window)
+            || self.saved_keyboard_side(ui, window)
+            || self.saved_headset_side(ui, window)
+        {
             theme::SIDE_PANE
         } else if let (Some((_, active)), Some(device)) = (native_page, &native_mouse) {
             let mut available = vec![DeviceSection::Performance];
@@ -1015,6 +1021,7 @@ impl DesktopApp {
             Route::SavedMouseLighting(..) => "Lighting",
             Route::SavedKeyboardKeys(..) => "Keys",
             Route::SavedKeyboardOverview(..) => "Overview",
+            Route::SavedHeadsetAudio(..) => "Audio",
             Route::NativePerformance(_) => "Performance",
             Route::NativeButtons(_) => "Buttons",
             Route::NativeLighting(_) => "Lighting",
@@ -1172,6 +1179,10 @@ impl DesktopApp {
             Route::SavedKeyboardKeys(profile, device)
             | Route::SavedKeyboardOverview(profile, device) => {
                 self.show_saved_keyboard(ui, content, profile, device);
+                None
+            }
+            Route::SavedHeadsetAudio(profile, device) => {
+                self.show_saved_headset_audio(ui, content, profile, device);
                 None
             }
             Route::NativePerformance(handle) => {
@@ -1393,6 +1404,9 @@ impl DesktopApp {
                 Route::SavedKeyboardKeys(profile, device)
                 | Route::SavedKeyboardOverview(profile, device) => {
                     self.saved_keyboard_dock(ui, bounds, profile, device)
+                }
+                Route::SavedHeadsetAudio(profile, device) => {
+                    self.saved_headset_dock(ui, bounds, profile, device)
                 }
                 _ => {}
             }
@@ -1815,6 +1829,7 @@ mod native_side_button_actions;
 #[cfg(feature = "viper-button-write-lab")]
 mod viper_button_actions;
 
+mod saved_headset_actions;
 mod saved_keyboard_actions;
 mod saved_mouse_actions;
 mod workspace_actions;

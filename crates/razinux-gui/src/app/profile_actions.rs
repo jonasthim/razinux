@@ -576,6 +576,10 @@ impl DesktopApp {
                     self.navigate(Route::SavedKeyboardKeys(profile, device));
                     break;
                 }
+                Action::EditSavedHeadset(profile, device) => {
+                    self.navigate(Route::SavedHeadsetAudio(profile, device));
+                    break;
+                }
                 Action::AssignNaga(profile, entry, connection) => {
                     if let Err(error) = self.start_naga_assignment(profile, entry, connection) {
                         self.workspace_failure("Could not assign profile", error);

@@ -7,7 +7,7 @@ use std::collections::BTreeSet;
 
 pub const HEADSET_EQ_FREQUENCIES_HZ: [u16; 10] =
     [31, 63, 125, 250, 500, 1000, 2000, 4000, 8000, 16000];
-const HEADSET_EQ_GAIN_DB: std::ops::RangeInclusive<i8> = -12..=12;
+pub const HEADSET_EQ_GAIN_DB: std::ops::RangeInclusive<i8> = -12..=12;
 const STANDARD_PRESETS: [&str; 4] = ["game", "movie", "music", "custom"];
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -128,11 +128,103 @@ pub struct SavedHeadsetEqualizer {
 }
 
 impl SavedHeadsetEqualizer {
-    pub fn selected_preset(&self) -> Option<&SavedHeadsetEqPreset> {
+    pub fn selected_bank(&self) -> Option<&SavedHeadsetEqBank> {
         match self.selected_mode {
-            SavedHeadsetEqMode::Standard => self.standard.selected_preset(),
-            SavedHeadsetEqMode::Esports => self.esports.as_ref()?.selected_preset(),
+            SavedHeadsetEqMode::Standard => Some(&self.standard),
+            SavedHeadsetEqMode::Esports => self.esports.as_ref(),
         }
+    }
+
+    pub fn selected_preset(&self) -> Option<&SavedHeadsetEqPreset> {
+        self.selected_bank()?.selected_preset()
+    }
+
+    /// The reference selection author sends the selected preset's current curve.
+    pub fn select_mode(&mut self, mode: SavedHeadsetEqMode) -> bool {
+        let bank = match mode {
+            SavedHeadsetEqMode::Standard => &self.standard,
+            SavedHeadsetEqMode::Esports => match &self.esports {
+                Some(bank) => bank,
+                None => return false,
+            },
+        };
+        let Some(preset) = bank.selected_preset() else {
+            return false;
+        };
+        let gains = preset.current_db;
+        self.selected_mode = mode;
+        self.current_frequency_data_db = Some(gains);
+        true
+    }
+
+    pub fn select_preset(&mut self, name: &str) -> bool {
+        let Some(bank) = self.selected_bank_mut() else {
+            return false;
+        };
+        let Some(preset) = bank.presets.iter().find(|preset| preset.name == name) else {
+            return false;
+        };
+        let gains = preset.current_db;
+        bank.selected = name.to_owned();
+        self.current_frequency_data_db = Some(gains);
+        true
+    }
+
+    pub fn set_current_gains(&mut self, gains: [i8; 10]) -> bool {
+        if !valid_gains(&gains) {
+            return false;
+        }
+        let Some(bank) = self.selected_bank_mut() else {
+            return false;
+        };
+        let Some(preset) = bank
+            .presets
+            .iter_mut()
+            .find(|preset| preset.name == bank.selected)
+        else {
+            return false;
+        };
+        preset.current_db = gains;
+        self.current_frequency_data_db = Some(gains);
+        true
+    }
+
+    pub fn restore_selected_defaults(&mut self) -> bool {
+        let Some(preset) = self.selected_preset() else {
+            return false;
+        };
+        self.set_current_gains(preset.default_db)
+    }
+
+    fn selected_bank_mut(&mut self) -> Option<&mut SavedHeadsetEqBank> {
+        match self.selected_mode {
+            SavedHeadsetEqMode::Standard => Some(&mut self.standard),
+            SavedHeadsetEqMode::Esports => self.esports.as_mut(),
+        }
+    }
+
+    pub(super) fn permits_edit(&self, edited: &Self, model: SavedHeadsetModel) -> bool {
+        fn same_defaults(original: &SavedHeadsetEqBank, edited: &SavedHeadsetEqBank) -> bool {
+            original.presets.len() == edited.presets.len()
+                && original
+                    .presets
+                    .iter()
+                    .zip(&edited.presets)
+                    .all(|(original, edited)| {
+                        original.name == edited.name && original.default_db == edited.default_db
+                    })
+        }
+        edited.validate(model)
+            && same_defaults(&self.standard, &edited.standard)
+            && match (&self.esports, &edited.esports) {
+                (Some(original), Some(edited)) => same_defaults(original, edited),
+                (None, None) => true,
+                _ => false,
+            }
+            && (self == edited
+                || edited.selected_preset().is_some_and(|preset| {
+                    edited.current_frequency_data_db == Some(preset.current_db)
+                }))
     }
 
     fn validate(&self, model: SavedHeadsetModel) -> bool {

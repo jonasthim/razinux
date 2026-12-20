@@ -220,6 +220,9 @@ pub(super) fn show(
                         (keyboard.name().to_owned(), device, DeviceKind::Keyboard)
                     }),
             );
+            saved_devices.extend(profile.imported_headsets.iter().map(|(&device, headset)| {
+                (headset.model.name().to_owned(), device, DeviceKind::Headset)
+            }));
             let editable = !saved_devices.is_empty() && data.interactive && !data.busy;
             let keyboard_menu = (assignable || editable)
                 && response.has_focus()
@@ -237,7 +240,9 @@ pub(super) fn show(
             }
             menu.show(|ui| {
                 let action = if profile.devices.is_empty()
-                    && (!profile.imported_mice.is_empty() || !profile.imported_keyboards.is_empty())
+                    && (!profile.imported_mice.is_empty()
+                        || !profile.imported_keyboards.is_empty()
+                        || !profile.imported_headsets.is_empty())
                 {
                     "Activate"
                 } else {
@@ -254,10 +259,10 @@ pub(super) fn show(
                             choice.request_focus();
                         }
                         if choice.clicked() {
-                            actions.push(if kind == DeviceKind::Mouse {
-                                Action::EditSavedMouse(profile.id, device)
-                            } else {
-                                Action::EditSavedKeyboard(profile.id, device)
+                            actions.push(match kind {
+                                DeviceKind::Mouse => Action::EditSavedMouse(profile.id, device),
+                                DeviceKind::Headset => Action::EditSavedHeadset(profile.id, device),
+                                _ => Action::EditSavedKeyboard(profile.id, device),
                             });
                             ui.close();
                         }

@@ -63,6 +63,7 @@ pub(super) enum AfterCommit {
         settings_changed: bool,
     },
     SavedKeyboardSettings(razinux_core::ProfileId, DeviceId),
+    SavedHeadsetAudio(razinux_core::ProfileId, DeviceId),
     OpenPreset(Route),
     #[cfg(feature = "naga-side-button-editor")]
     SideButtonSave(super::native_side_button_actions::SavedKeyCommit),
@@ -631,6 +632,15 @@ impl DesktopApp {
                 if self.route == Route::Page(RailPage::Profiles) {
                     self.navigate(route);
                 }
+            }
+            AfterCommit::SavedHeadsetAudio(profile, device) => {
+                self.saved_headset_audio.remove(&(profile, device));
+                self.notices.push(
+                    NoticeKind::Success,
+                    "Equaliser saved to profile".into(),
+                    "The saved playback equaliser was updated.".into(),
+                    self.started.elapsed().as_millis() as u64,
+                );
             }
             AfterCommit::SavedKeyboardSettings(profile, device) => {
                 if let Some(draft) = self.saved_keyboard_keys.get_mut(&(profile, device)) {
