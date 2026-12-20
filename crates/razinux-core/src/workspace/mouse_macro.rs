@@ -48,6 +48,7 @@ pub enum MouseBindingInput {
     SensitivityClutch,
     WheelModeToggle,
     FunctionButton,
+    AiPromptButton,
     Side { plate: MouseSideplate, position: u8 },
 }
 
@@ -130,6 +131,12 @@ pub struct MouseKeyBinding {
     pub modifiers: Vec<MouseKeyModifier>,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum MouseAiPromptKind {
+    Text,
+    Image,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub enum MouseButtonAction {
     LeftClick,
@@ -143,6 +150,10 @@ pub enum MouseButtonAction {
     RepeatScroll(MouseScrollDirection),
     ToggleWheelMode,
     DefaultLayerHold,
+    AiPromptComposer {
+        kind: MouseAiPromptKind,
+        use_voice_input: bool,
+    },
     Media {
         key: MediaKey,
         #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -854,12 +865,19 @@ pub enum StandardMouseMacroLayout {
 impl StandardMouseMacroLayout {
     pub fn supports(self, input: MouseBindingInput, playback: MacroBindingPlayback) -> bool {
         self.paired_hold_layout().inputs().contains(&input)
+            && !self.paired_hold_layout().fixed_wheel_mode(input)
             && !(matches!(self, Self::LegacyWired(70 | 107))
                 && matches!(
                     input,
                     MouseBindingInput::WheelUp | MouseBindingInput::WheelDown
                 ))
             && input.supports_standard_macro_playback(playback)
+            && !(self == Self::LegacyWired(199)
+                && input == MouseBindingInput::SensitivityCycle
+                && matches!(
+                    playback,
+                    MacroBindingPlayback::WhileHeld | MacroBindingPlayback::Toggle
+                ))
             && !(matches!(
                 self,
                 Self::DeathAdderV3Pro
@@ -867,7 +885,7 @@ impl StandardMouseMacroLayout {
                     | Self::ViperV3Pro
                     | Self::DeathAdderV4Pro
                     | Self::ViperV4Pro
-                    | Self::LegacyWired(158 | 222 | 239)
+                    | Self::LegacyWired(158 | 218 | 222 | 239)
             ) && input == MouseBindingInput::SensitivityCycle
                 && playback == MacroBindingPlayback::WhileHeld)
     }
@@ -938,6 +956,9 @@ impl PairedLayerHoldLayout {
     }
 
     pub(crate) fn supports_relative_profile_navigation(self) -> bool {
+        if matches!(self, Self::LegacyWired(199 | 208)) {
+            return false;
+        }
         self.saved_button_model().is_some()
             || matches!(
                 self,
@@ -953,6 +974,15 @@ impl PairedLayerHoldLayout {
 
     pub fn supports(self, input: MouseBindingInput) -> bool {
         use MouseBindingInput::*;
+        if self.fixed_wheel_mode(input)
+            || (matches!(self, Self::LegacyWired(199 | 208 | 218 | 231 | 235))
+                && input == AiPromptButton)
+        {
+            return false;
+        }
+        if self == Self::LegacyWired(208) && input == WheelClick {
+            return false;
+        }
         if self.saved_button_model().is_some()
             || matches!(
                 self,
@@ -968,7 +998,7 @@ impl PairedLayerHoldLayout {
                 && !matches!(input, WheelUp | WheelDown)
                 && !(matches!(
                     self,
-                    Self::LegacyWired(158 | 221 | 222 | 239 | 45061 | 45063)
+                    Self::LegacyWired(158 | 199 | 218 | 221 | 222 | 239 | 45061 | 45063)
                 ) && input == SensitivityCycle);
         }
         if self == Self::BasiliskV3XHyperSpeed {
@@ -994,6 +1024,15 @@ impl PairedLayerHoldLayout {
     pub fn supports_mouse_turbo(self, input: MouseBindingInput) -> bool {
         use MouseBindingInput::*;
         match self {
+            Self::LegacyWired(199 | 208 | 211 | 218 | 226 | 231 | 235) => {
+                let excluded = match (self, input) {
+                    (_, WheelUp | WheelDown) => true,
+                    (Self::LegacyWired(199 | 218), SensitivityCycle) => true,
+                    (Self::LegacyWired(208), WheelClick) => true,
+                    _ => self.fixed_wheel_mode(input),
+                };
+                self.inputs().contains(&input) && !excluded
+            }
             Self::LegacyWired(product) => {
                 self.supports(input)
                     && !(matches!(
@@ -1042,11 +1081,52 @@ impl PairedLayerHoldLayout {
     pub fn supports_wheel_mode(self, input: MouseBindingInput) -> bool {
         matches!(
             self,
-            Self::BasiliskV3Pro | Self::LegacyWired(203 | 204 | 214 | 45066)
+            Self::BasiliskV3Pro | Self::LegacyWired(203 | 204 | 214 | 226 | 45066)
         ) && self.supports(input)
+            || self == Self::LegacyWired(231)
+                && self.inputs().contains(&input)
+                && !matches!(
+                    input,
+                    MouseBindingInput::WheelUp | MouseBindingInput::WheelDown
+                )
+    }
+
+    pub fn fixed_wheel_mode(self, input: MouseBindingInput) -> bool {
+        matches!(self, Self::LegacyWired(208 | 211 | 235))
+            && input == MouseBindingInput::WheelModeToggle
+    }
+
+    pub fn supports_default_layer_hold(self, input: MouseBindingInput) -> bool {
+        matches!(
+            self,
+            Self::BasiliskV3XHyperSpeed | Self::LegacyWired(226 | 231 | 235)
+        ) && input == MouseBindingInput::FunctionButton
+    }
+
+    pub fn supports_ai_prompt(self, input: MouseBindingInput) -> bool {
+        matches!(
+            self,
+            Self::LegacyWired(199 | 208 | 211 | 218 | 226 | 231 | 235)
+        ) && self.inputs().contains(&input)
+            && !self.fixed_wheel_mode(input)
+            && !(matches!(self, Self::LegacyWired(199 | 208 | 211 | 226))
+                && matches!(
+                    input,
+                    MouseBindingInput::WheelUp | MouseBindingInput::WheelDown
+                ))
+    }
+
+    pub fn supports_key_assignment(self, input: MouseBindingInput) -> bool {
+        !self.fixed_wheel_mode(input)
     }
 
     pub fn supports_sensitivity(self, input: MouseBindingInput) -> bool {
+        if self.fixed_wheel_mode(input)
+            || (matches!(self, Self::LegacyWired(199 | 208 | 218 | 231 | 235))
+                && input == MouseBindingInput::AiPromptButton)
+        {
+            return false;
+        }
         !(self.saved_button_model().is_some()
             || matches!(
                 self,
@@ -1111,6 +1191,12 @@ impl PairedLayerHoldLayout {
         if !self.supports_stored_slot(binding.input, binding.layer) {
             return false;
         }
+        if self.fixed_wheel_mode(binding.input) {
+            return binding.action == MouseButtonAction::ToggleWheelMode && binding.turbo.is_none();
+        }
+        if matches!(binding.action, MouseButtonAction::AiPromptComposer { .. }) {
+            return self.supports_ai_prompt(binding.input) && binding.turbo.is_none();
+        }
         if binding.turbo.is_some_and(|turbo| {
             turbo.enabled
                 && (!self.supports_mouse_turbo(binding.input)
@@ -1145,8 +1231,7 @@ impl PairedLayerHoldLayout {
                         .contains(target);
                 }
                 MouseButtonAction::DefaultLayerHold => {
-                    return self == Self::BasiliskV3XHyperSpeed
-                        && binding.input == MouseBindingInput::FunctionButton;
+                    return self.supports_default_layer_hold(binding.input);
                 }
                 MouseButtonAction::InterDevice(_)
                 | MouseButtonAction::WindowsShortcut(_)
@@ -1165,10 +1250,13 @@ impl PairedLayerHoldLayout {
         input: MouseBindingInput,
     ) -> &'static [MouseProfileNavigation] {
         use MouseProfileNavigation::*;
+        if matches!(self, Self::LegacyWired(199 | 208)) {
+            return &[];
+        }
         if !(self.supports(input)
             || (matches!(
                 self,
-                Self::LegacyWired(158 | 221 | 222 | 239 | 45061 | 45063)
+                Self::LegacyWired(158 | 218 | 221 | 222 | 239 | 45061 | 45063)
             ) && input == MouseBindingInput::SensitivityCycle)
             || (self == Self::BasiliskV3XHyperSpeed && input == MouseBindingInput::FunctionButton))
         {
@@ -1244,7 +1332,7 @@ impl PairedLayerHoldLayout {
         }
         if matches!(
             self,
-            Self::NagaTrinity | Self::LegacyWired(80 | 83 | 141 | 147 | 150)
+            Self::NagaTrinity | Self::LegacyWired(80 | 83 | 141 | 147 | 150 | 231)
         ) && let MouseBindingInput::Side { plate, position } = input
             && plate != MouseSideplate::TwoButtons
         {
@@ -1391,6 +1479,127 @@ const fn naga_fixed_plate_inputs<const N: usize>(
 
 fn legacy_wired_inputs(product: u32) -> &'static [MouseBindingInput] {
     use MouseBindingInput::*;
+    const PRO_CLICK_V2_VERTICAL: [MouseBindingInput; 9] = [
+        PrimaryClick,
+        SecondaryClick,
+        WheelClick,
+        WheelUp,
+        WheelDown,
+        SideFront,
+        SideBack,
+        SensitivityCycle,
+        AiPromptButton,
+    ];
+    const PRO_CLICK_V2: [MouseBindingInput; 11] = [
+        PrimaryClick,
+        SecondaryClick,
+        WheelClick,
+        WheelUp,
+        WheelDown,
+        WheelLeft,
+        WheelRight,
+        SideFront,
+        SideBack,
+        WheelModeToggle,
+        AiPromptButton,
+    ];
+    const BASILISK_MOBILE: [MouseBindingInput; 11] = [
+        PrimaryClick,
+        SecondaryClick,
+        WheelClick,
+        WheelUp,
+        WheelDown,
+        WheelLeft,
+        WheelRight,
+        SideBack,
+        SideFront,
+        WheelModeToggle,
+        AiPromptButton,
+    ];
+    const COBRA_HYPERSPEED: [MouseBindingInput; 10] = [
+        PrimaryClick,
+        SecondaryClick,
+        WheelClick,
+        WheelUp,
+        WheelDown,
+        SideBack,
+        SideFront,
+        ProfileCycle,
+        SensitivityCycle,
+        AiPromptButton,
+    ];
+    const BASILISK_V4_PRO: [MouseBindingInput; 14] = [
+        PrimaryClick,
+        SecondaryClick,
+        WheelClick,
+        WheelUp,
+        WheelDown,
+        WheelLeft,
+        WheelRight,
+        SideBack,
+        SideFront,
+        ProfileCycle,
+        SensitivityCycle,
+        WheelModeToggle,
+        FunctionButton,
+        AiPromptButton,
+    ];
+    const BASILISK_V4_HYPERSPEED: [MouseBindingInput; 13] = [
+        PrimaryClick,
+        SecondaryClick,
+        WheelClick,
+        WheelUp,
+        WheelDown,
+        WheelLeft,
+        WheelRight,
+        SideBack,
+        SideFront,
+        ProfileCycle,
+        WheelModeToggle,
+        FunctionButton,
+        AiPromptButton,
+    ];
+    const NAGA_V3_PRO: [MouseBindingInput; 33] = {
+        let top = [
+            PrimaryClick,
+            SecondaryClick,
+            WheelClick,
+            WheelUp,
+            WheelDown,
+            WheelLeft,
+            WheelRight,
+            SensitivityUp,
+            SensitivityDown,
+            ProfileCycle,
+            WheelModeToggle,
+            FunctionButton,
+            AiPromptButton,
+        ];
+        let plates = [
+            MouseSideplate::TwoButtons,
+            MouseSideplate::SixButtons,
+            MouseSideplate::TwelveButtons,
+        ];
+        let mut inputs = [PrimaryClick; 33];
+        let mut index = 0;
+        while index < top.len() {
+            inputs[index] = top[index];
+            index += 1;
+        }
+        let mut plate_index = 0;
+        while plate_index < plates.len() {
+            let plate = plates[plate_index];
+            let mut position = 1;
+            let count = [2, 6, 12][plate_index];
+            while position <= count {
+                inputs[index] = Side { plate, position };
+                index += 1;
+                position += 1;
+            }
+            plate_index += 1;
+        }
+        inputs
+    };
     const JUGAN: [MouseBindingInput; 5] =
         [PrimaryClick, SecondaryClick, WheelClick, WheelUp, WheelDown];
     const LANCEHEAD: [MouseBindingInput; 11] = [
@@ -1597,6 +1806,13 @@ fn legacy_wired_inputs(product: u32) -> &'static [MouseBindingInput] {
         101 => &BASILISK_ESSENTIAL,
         98 | 131 | 140 | 158 | 161 | 221 | 222 | 239 | 45061 | 45063 => &DEATHADDER_MINI,
         203 | 204 | 214 | 45066 => &MouseBindingInput::BASILISK_V3_PROFILE_INPUTS,
+        199 => &PRO_CLICK_V2_VERTICAL,
+        208 => &PRO_CLICK_V2,
+        211 => &BASILISK_MOBILE,
+        218 => &COBRA_HYPERSPEED,
+        226 => &BASILISK_V4_PRO,
+        231 => &NAGA_V3_PRO,
+        235 => &BASILISK_V4_HYPERSPEED,
         128 => &TILT_CYCLE,
         154 => &TILT,
         141 => &NAGA_LEFT_HANDED,
@@ -1625,6 +1841,14 @@ fn legacy_wired_default_button(
         return input.basilisk_v3_default_button(layer);
     }
     let action = match (product, input) {
+        (199 | 208 | 211 | 218 | 226 | 231 | 235, AiPromptButton) => Action::AiPromptComposer {
+            kind: MouseAiPromptKind::Text,
+            use_voice_input: false,
+        },
+        (226 | 231 | 235, FunctionButton) => Action::DefaultLayerHold,
+        (208 | 211 | 226 | 231 | 235, WheelModeToggle | WheelLeft | WheelRight) => {
+            return input.basilisk_v3_default_button(layer);
+        }
         (70 | 80 | 83 | 128 | 133 | 134 | 141 | 147, WheelLeft) | (108, WheelRight) => {
             Action::RepeatScroll(MouseScrollDirection::Up)
         }
@@ -1649,14 +1873,14 @@ fn legacy_wired_default_button(
         }
         (_, ProfileCycle) => Action::SwitchProfile(MouseProfileNavigation::CycleUp),
         (
-            147,
+            147 | 231,
             Side {
                 plate: MouseSideplate::TwoButtons,
                 position: 1,
             },
         ) => Action::Forward,
         (
-            147,
+            147 | 231,
             Side {
                 plate: MouseSideplate::TwoButtons,
                 position: 2,

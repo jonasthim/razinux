@@ -116,7 +116,12 @@ pub(super) fn show(
                                 device,
                                 mouse.model.as_str(),
                                 Some(status),
-                                mouse_summary(&mouse.sensitivity, mouse.polling_hz),
+                                match (&mouse.sensitivity, mouse.polling_hz) {
+                                    (Some(sensitivity), Some(rate)) => {
+                                        mouse_summary(sensitivity, rate)
+                                    }
+                                    _ => "Application button profile".into(),
+                                },
                             )
                         });
                         let keyboards =

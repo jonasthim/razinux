@@ -325,9 +325,14 @@ fn older_mouse_saved_performance_matches_the_original_renderer_and_writer() {
                     | 161
                     | 203
                     | 204
+                    | 211
                     | 214
+                    | 218
                     | 221
                     | 222
+                    | 226
+                    | 231
+                    | 235
                     | 239
                     | 2594
                     | 45061

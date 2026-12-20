@@ -7,11 +7,11 @@ use crate::{
     device::DeviceId,
     settings::MediaKey,
     workspace::{
-        MouseBindingInput, MouseButtonAction, MouseButtonBinding, MouseButtonLayer,
-        MouseButtonTurbo, MouseInterDeviceAction, MouseInterDeviceBinding, MouseKeyBinding,
-        MouseKeyModifier, MouseKeymapNavigation, MouseProfileNavigation, MouseScrollDirection,
-        MouseSensitivityAction, MouseSensitivityBinding, MouseWindowsShortcut,
-        PairedLayerHoldLayout, SavedProfile, StandardMouseMacroLayout,
+        MouseAiPromptKind, MouseBindingInput, MouseButtonAction, MouseButtonBinding,
+        MouseButtonLayer, MouseButtonTurbo, MouseInterDeviceAction, MouseInterDeviceBinding,
+        MouseKeyBinding, MouseKeyModifier, MouseKeymapNavigation, MouseProfileNavigation,
+        MouseScrollDirection, MouseSensitivityAction, MouseSensitivityBinding,
+        MouseWindowsShortcut, PairedLayerHoldLayout, SavedProfile, StandardMouseMacroLayout,
     },
 };
 use serde::{Deserialize, Deserializer, de::Error};
@@ -355,7 +355,7 @@ impl Layout {
                 Some(
                     PairedLayerHoldLayout::NagaV2HyperSpeed
                         | PairedLayerHoldLayout::NagaTrinity
-                        | PairedLayerHoldLayout::LegacyWired(80 | 83 | 141 | 147 | 150)
+                        | PairedLayerHoldLayout::LegacyWired(80 | 83 | 141 | 147 | 150 | 231)
                 )
             )
     }
@@ -448,11 +448,25 @@ impl Layout {
                         };
                         (position <= plate.button_count()).then_some(Side { plate, position })
                     }
-                    (147, Some("2ButtonSide"), "Button5", "MouseInput") => Some(Side {
+                    (231, Some("6ButtonSide" | "12ButtonSide"), _, "KeyInput") => {
+                        let plate = if panel == Some("6ButtonSide") {
+                            crate::workspace::MouseSideplate::SixButtons
+                        } else {
+                            crate::workspace::MouseSideplate::TwelveButtons
+                        };
+                        let position = match named_usage(id)? {
+                            usage @ 30..=39 => usage - 29,
+                            45 => 11,
+                            46 => 12,
+                            _ => return None,
+                        };
+                        (position <= plate.button_count()).then_some(Side { plate, position })
+                    }
+                    (147 | 231, Some("2ButtonSide"), "Button5", "MouseInput") => Some(Side {
                         plate: crate::workspace::MouseSideplate::TwoButtons,
                         position: 1,
                     }),
-                    (147, Some("2ButtonSide"), "Button4", "MouseInput") => Some(Side {
+                    (147 | 231, Some("2ButtonSide"), "Button4", "MouseInput") => Some(Side {
                         plate: crate::workspace::MouseSideplate::TwoButtons,
                         position: 2,
                     }),
@@ -471,6 +485,9 @@ impl Layout {
                     (_, None, "DKM_SB_02", "DKMInput") => Some(SensitivityClutch),
                     (_, None, "DKM_SB_03", "DKMInput") => Some(SensitivityCycle),
                     (_, None, "DKM_M_106", "DKMInput") => Some(WheelModeToggle),
+                    (199 | 208 | 211 | 218 | 231, None, "DKM_SB_210", "DKMInput")
+                    | (226 | 235, None, "DKM_AI_PROMPT", "DKMInput") => Some(AiPromptButton),
+                    (226 | 231 | 235, None, "DKM_HYPERSHIFT", "DKMInput") => Some(FunctionButton),
                     (_, None, "RepeatScrollLeft", "MouseInput") => Some(WheelLeft),
                     (_, None, "RepeatScrollRight", "MouseInput") => Some(WheelRight),
                     (_, None, "Button5", "MouseInput") => Some(SideFront),
@@ -893,9 +910,9 @@ fn button_binding(
                 }
                 "ScrollModeSwitch"
                     if layout == Layout::BasiliskV3
-                        || layout
-                            .paired_layout()
-                            .is_some_and(|layout| layout.supports_wheel_mode(input)) =>
+                        || layout.paired_layout().is_some_and(|layout| {
+                            layout.supports_wheel_mode(input) || layout.fixed_wheel_mode(input)
+                        }) =>
                 {
                     MouseButtonAction::ToggleWheelMode
                 }
@@ -967,6 +984,32 @@ fn button_binding(
         "interDeviceGroup" => {
             let group = InterDeviceGroup::deserialize(row.get("interDeviceGroup")?).ok()?;
             (MouseButtonAction::InterDevice(group.binding()?), None)
+        }
+        "aiLauncherGroup"
+            if layout
+                .paired_layout()
+                .is_some_and(|layout| layout.supports_ai_prompt(input)) =>
+        {
+            let group = row.get("aiLauncherGroup")?;
+            if group.get("assignment")?.as_str()? != "OPEN_PROMPT_COMPOSER" {
+                return None;
+            }
+            let kind = match group.get("param")?.as_str()? {
+                "chat" => MouseAiPromptKind::Text,
+                "image" => MouseAiPromptKind::Image,
+                _ => return None,
+            };
+            let use_voice_input = match group.get("isUseVoiceInput") {
+                Some(value) => value.as_bool()?,
+                None => false,
+            };
+            (
+                MouseButtonAction::AiPromptComposer {
+                    kind,
+                    use_voice_input,
+                },
+                None,
+            )
         }
         "textBlockGroup" => {
             let text = row.get("textBlockGroup")?.get("text")?.as_str()?;
@@ -1043,7 +1086,13 @@ fn collect_rows(
                     && row["outputType"] == "profileNavigationGroup")
                 && !matches!(
                     row["outputType"].as_str(),
-                    Some("mouseGroup" | "disableGroup" | "sensitivityGroup" | "multimediaGroup")
+                    Some(
+                        "mouseGroup"
+                            | "disableGroup"
+                            | "sensitivityGroup"
+                            | "multimediaGroup"
+                            | "aiLauncherGroup"
+                    )
                 )
             {
                 continue;
@@ -1074,10 +1123,9 @@ fn collect_rows(
         } else {
             MouseButtonLayer::Base
         };
-        if layout
-            .paired_layout()
-            .is_some_and(|layout| !layout.supports_stored_slot(input, layer))
-        {
+        if layout.paired_layout().is_some_and(|layout| {
+            !layout.supports_stored_slot(input, layer) || !layout.supports_key_assignment(input)
+        }) {
             continue;
         }
         let Some(binding) = mapping.keyboard_group.binding(input, layer) else {

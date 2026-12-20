@@ -251,8 +251,9 @@ impl ImportedMouseProfile {
                 .is_some_and(SavedMouseModel::supports_saved_advanced_performance);
         if stage_dpi {
             self.sensitivity
+                .as_ref()?
                 .stages
-                .get(self.sensitivity.active)
+                .get(self.sensitivity.as_ref()?.active)
                 .copied()
         } else {
             Some(performance.dpi)
@@ -291,8 +292,8 @@ impl ImportedMouseProfile {
             return None;
         };
         let saved = SavedMousePerformanceSettings {
-            sensitivity: self.sensitivity.clone(),
-            polling_hz: self.polling_hz,
+            sensitivity: self.sensitivity.clone()?,
+            polling_hz: self.polling_hz?,
             dual_rate: self.performance.clone(),
             scroll_wheel: self.scroll_wheel,
             naga_v2_wheel: self.naga_v2_wheel.clone().map(Box::new),

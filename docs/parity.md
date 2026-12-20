@@ -539,3 +539,11 @@ The [remaining modern mouse performance investigation](research/remaining-modern
 The [remaining older mouse Buttons investigation](research/remaining-older-mouse-buttons.md) adds saved Buttons and macro editing for sixteen exact catalogue products with model-specific editable inputs and restrictions. Physical application and other assignment types remain pending.
 
 The [remaining standard modern mouse Buttons investigation](research/remaining-standard-modern-mouse-buttons.md) adds saved Buttons and macro editing for nine further catalogue products, including measured wheel-mode editing on four Basilisk variants. Physical application and firmware defaults remain pending.
+
+The [additional modern mouse Buttons investigation](research/remaining-complex-modern-mouse-buttons.md) adds saved Buttons and macro editing for four exact catalogue products, including stored AI prompt settings and dedicated second-layer defaults. Fixed wheel-mode controls are represented as read-only. Physical application, AI launching and additional assignment types remain pending.
+
+The [Naga V3 Pro Buttons investigation](research/naga-v3-saved-buttons.md) preserves the separate two-, six- and twelve-button software mappings and the exact top controls. Live plate detection, device application and other assignment types remain pending.
+
+The regular [0.1.41 release](releases.md#verified-0141-release) passed 68 isolated packaged desktop trials, verified the AppImage upgrade and binary AUR payload, and published all ten byte-matched assets. The product page lists 91 device cards. These software and packaging checks leave the physical application scope unchanged.
+
+The [Pro Click V2 application-profile investigation](research/pro-click-v2-application-profiles.md) adds saved Buttons and macro editing for both models, preserves optional application polling fields, and retains the absence of device-level settings. Device-level Performance, physical application and advanced assignment types remain pending.

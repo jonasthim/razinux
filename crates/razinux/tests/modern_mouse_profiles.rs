@@ -103,7 +103,7 @@ fn original_mouse_profiles_keep_measured_performance_and_limits() {
                 [true, kind == "stock", true, true, true]
             );
             assert_eq!(
-                mouse.sensitivity.active,
+                mouse.sensitivity.as_ref().unwrap().active,
                 if kind == "stock" { 2 } else { 4 }
             );
             if kind != "stock" {
@@ -119,10 +119,10 @@ fn original_mouse_profiles_keep_measured_performance_and_limits() {
                 } else {
                     x - 50
                 };
-                assert_eq!(mouse.sensitivity.stages[4], [x, y]);
+                assert_eq!(mouse.sensitivity.as_ref().unwrap().stages[4], [x, y]);
             }
             assert_eq!(
-                mouse.polling_hz,
+                mouse.polling_hz.unwrap(),
                 match kind {
                     "stock" if product == 145 => 8000,
                     "changed" => 500,

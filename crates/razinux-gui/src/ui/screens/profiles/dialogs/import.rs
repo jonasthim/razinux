@@ -156,7 +156,22 @@ pub(super) fn show(
     if bundle.profile.imported_mice.len() == 1
         && let Some(mouse) = bundle.profile.imported_mice.values().next()
     {
-        if let Some(performance) = &mouse.performance {
+        if let Some(application) = &mouse.application_profile {
+            w::key_value(ui, "Application profile", &application.short_name);
+            if let Some(rate) = mouse.polling_hz {
+                w::key_value(ui, "Application wired polling rate", &format!("{rate} Hz"));
+            }
+            if let Some(rate) = application.wireless_polling_hz {
+                w::key_value(
+                    ui,
+                    "Application wireless polling rate",
+                    &format!("{rate} Hz"),
+                );
+            }
+        }
+        if let Some(performance) = &mouse.performance
+            && let Some(polling_hz) = mouse.polling_hz
+        {
             if let Some(sensitivity) = mouse.displayed_dpi() {
                 let dpi = match sensitivity {
                     [x, y] if x == y => format!("{x} DPI"),
@@ -165,14 +180,10 @@ pub(super) fn show(
                 w::key_value(ui, "Sensitivity", &dpi);
             }
             if let Some(rate) = performance.wireless_polling_hz {
-                w::key_value(
-                    ui,
-                    "Wired polling rate",
-                    &format!("{} Hz", mouse.polling_hz),
-                );
+                w::key_value(ui, "Wired polling rate", &format!("{polling_hz} Hz"));
                 w::key_value(ui, "Wireless polling rate", &format!("{rate} Hz"));
             } else {
-                w::key_value(ui, "Polling rate", &format!("{} Hz", mouse.polling_hz));
+                w::key_value(ui, "Polling rate", &format!("{polling_hz} Hz"));
             }
             if let Some(game) = performance.in_game_polling {
                 let state = if game.enabled { "On" } else { "Off" };

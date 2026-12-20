@@ -82,6 +82,8 @@ pub(crate) enum SavedMouseModel {
     BasiliskXHyperSpeed,
     BasiliskUltimate,
     ProClickMini,
+    ProClickV2Vertical,
+    ProClickV2,
     DeathAdderV2XHyperSpeed,
     ViperMiniSignatureEdition,
     DeathAdderV2Lite,
@@ -192,44 +194,60 @@ impl SavedMouseModel {
         }
     }
 
+    pub(crate) fn application_profile_product(product: u32) -> Option<Self> {
+        match product {
+            199 => Some(Self::ProClickV2Vertical),
+            208 => Some(Self::ProClickV2),
+            _ => None,
+        }
+    }
+
     pub(crate) fn catalogue_button_product(product: u32) -> Option<Self> {
-        Self::legacy_wired_product(product).or_else(|| {
-            matches!(
-                product,
-                89 | 98
-                    | 106
-                    | 107
-                    | 112
-                    | 115
-                    | 116
-                    | 117
-                    | 128
-                    | 131
-                    | 134
-                    | 154
-                    | 156
-                    | 158
-                    | 161
-                    | 203
-                    | 204
-                    | 214
-                    | 221
-                    | 222
-                    | 239
-                    | 2594
-                    | 45061
-                    | 45063
-                    | 45066
-            )
-            .then(|| Self::performance_only_product(product))
-            .flatten()
-        })
+        Self::legacy_wired_product(product)
+            .or_else(|| {
+                matches!(
+                    product,
+                    89 | 98
+                        | 106
+                        | 107
+                        | 112
+                        | 115
+                        | 116
+                        | 117
+                        | 128
+                        | 131
+                        | 134
+                        | 154
+                        | 156
+                        | 158
+                        | 161
+                        | 203
+                        | 204
+                        | 211
+                        | 214
+                        | 218
+                        | 221
+                        | 222
+                        | 226
+                        | 231
+                        | 235
+                        | 239
+                        | 2594
+                        | 45061
+                        | 45063
+                        | 45066
+                )
+                .then(|| Self::performance_only_product(product))
+                .flatten()
+            })
+            .or_else(|| Self::application_profile_product(product))
     }
 
     pub(crate) fn from_profile(profile: &ImportedMouseProfile) -> Option<Self> {
         if let Some(product) = profile.source_product_id {
             return Self::legacy_wired_product(product)
                 .or_else(|| Self::performance_only_product(product))
+                .or_else(|| Self::application_profile_product(product))
                 .filter(|model| profile.model.eq_ignore_ascii_case(model.name()));
         }
         Self::from_name(&profile.model)
@@ -285,6 +303,8 @@ impl SavedMouseModel {
             Self::BasiliskXHyperSpeed => "Razer Basilisk X HyperSpeed",
             Self::BasiliskUltimate => "Razer Basilisk Ultimate",
             Self::ProClickMini => "Razer Pro Click Mini",
+            Self::ProClickV2Vertical => "Razer Pro Click V2 Vertical Edition",
+            Self::ProClickV2 => "Razer Pro Click V2",
             Self::DeathAdderV2XHyperSpeed => "Razer DeathAdder V2 X HyperSpeed",
             Self::ViperMiniSignatureEdition => "Razer Viper Mini Signature Edition",
             Self::DeathAdderV2Lite => "Razer DeathAdder V2 Lite",
@@ -310,6 +330,11 @@ impl SavedMouseModel {
 
     pub(crate) fn dpi_range(self) -> Range {
         match self {
+            Self::ProClickV2Vertical | Self::ProClickV2 => Range {
+                min: 100,
+                max: 30_000,
+                step: 50,
+            },
             Self::DeathAdderV3HyperSpeed | Self::CobraHyperSpeed => Range {
                 min: 100,
                 max: 26_000,
@@ -464,6 +489,8 @@ impl SavedMouseModel {
             | Self::BasiliskXHyperSpeed
             | Self::BasiliskUltimate
             | Self::ProClickMini
+            | Self::ProClickV2Vertical
+            | Self::ProClickV2
             | Self::DeathAdderV2XHyperSpeed
             | Self::ViperMiniSignatureEdition
             | Self::DeathAdderV2Lite
@@ -566,6 +593,8 @@ impl SavedMouseModel {
             | Self::BasiliskXHyperSpeed
             | Self::BasiliskUltimate
             | Self::ProClickMini
+            | Self::ProClickV2Vertical
+            | Self::ProClickV2
             | Self::DeathAdderV2XHyperSpeed
             | Self::TurretMouseGearsOfWar5
             | Self::Lancehead
@@ -624,6 +653,8 @@ impl SavedMouseModel {
                 | Self::ProClick
                 | Self::BasiliskXHyperSpeed
                 | Self::ProClickMini
+                | Self::ProClickV2Vertical
+                | Self::ProClickV2
                 | Self::DeathAdderV2XHyperSpeed
                 | Self::DeathAdderV2Lite
                 | Self::BasiliskMobile
@@ -760,8 +791,12 @@ pub struct ImportedMouseProfile {
     /// Original application catalogue product, for saved profiles whose variants have different limits.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub source_product_id: Option<u32>,
-    pub sensitivity: Sensitivity,
-    pub polling_hz: u16,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sensitivity: Option<Sensitivity>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub polling_hz: Option<u16>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub application_profile: Option<SavedMouseApplicationProfile>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub brightness: Option<SavedBrightness>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -778,6 +813,15 @@ pub struct ImportedMouseProfile {
     pub sensor: Option<Sensor>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub target: Option<NagaIdentityKey>,
+}
+
+/// Identity and optional wireless polling preference stored inside an application profile.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SavedMouseApplicationProfile {
+    pub short_name: String,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wireless_polling_hz: Option<u16>,
 }
 
 /// Performance fields stored alongside the selected DPI stage and wired polling rate.
@@ -1165,6 +1209,8 @@ impl SavedProfile {
             | SavedMouseModel::BasiliskXHyperSpeed
             | SavedMouseModel::BasiliskUltimate
             | SavedMouseModel::ProClickMini
+            | SavedMouseModel::ProClickV2Vertical
+            | SavedMouseModel::ProClickV2
             | SavedMouseModel::DeathAdderV2XHyperSpeed
             | SavedMouseModel::ViperMiniSignatureEdition
             | SavedMouseModel::DeathAdderV2Lite
@@ -1248,12 +1294,13 @@ impl SavedProfile {
 
 mod mouse_macro;
 pub use mouse_macro::{
-    MacroBindingPlayback, MouseBindingEdit, MouseBindingInput, MouseButtonAction,
-    MouseButtonBinding, MouseButtonLayer, MouseButtonTurbo, MouseInterDeviceAction,
-    MouseInterDeviceBinding, MouseKeyBinding, MouseKeyModifier, MouseKeymapNavigation,
-    MouseMacroBinding, MouseMacroPlayback, MouseProfileNavigation, MouseScrollDirection,
-    MouseSensitivityAction, MouseSensitivityBinding, MouseSideplate, MouseWindowsShortcut,
-    PairedLayerHoldEdit, PairedLayerHoldLayout, SavedMouseAssignment, StandardMouseMacroLayout,
+    MacroBindingPlayback, MouseAiPromptKind, MouseBindingEdit, MouseBindingInput,
+    MouseButtonAction, MouseButtonBinding, MouseButtonLayer, MouseButtonTurbo,
+    MouseInterDeviceAction, MouseInterDeviceBinding, MouseKeyBinding, MouseKeyModifier,
+    MouseKeymapNavigation, MouseMacroBinding, MouseMacroPlayback, MouseProfileNavigation,
+    MouseScrollDirection, MouseSensitivityAction, MouseSensitivityBinding, MouseSideplate,
+    MouseWindowsShortcut, PairedLayerHoldEdit, PairedLayerHoldLayout, SavedMouseAssignment,
+    StandardMouseMacroLayout,
 };
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -1525,9 +1572,40 @@ impl ProfileBundle {
             ImportedMouseProfile {
                 model: model.into(),
                 source_product_id: None,
-                sensitivity,
-                polling_hz,
+                sensitivity: Some(sensitivity),
+                polling_hz: Some(polling_hz),
+                application_profile: None,
                 brightness,
+                smart_dimming: None,
+                quick_effect: None,
+                performance: None,
+                scroll_wheel: None,
+                naga_v2_wheel: None,
+                sensor: None,
+                target: None,
+            },
+        );
+        (bundle, entry)
+    }
+
+    pub(crate) fn unbound_application_mouse(
+        model: SavedMouseModel,
+        product: u32,
+        name: String,
+        application_profile: SavedMouseApplicationProfile,
+        polling_hz: Option<u16>,
+    ) -> (Self, DeviceId) {
+        let entry = DeviceId::new_v4();
+        let mut bundle = Self::empty(name);
+        bundle.profile.imported_mice.insert(
+            entry,
+            ImportedMouseProfile {
+                model: model.name().into(),
+                source_product_id: Some(product),
+                sensitivity: None,
+                polling_hz,
+                application_profile: Some(application_profile),
+                brightness: None,
                 smart_dimming: None,
                 quick_effect: None,
                 performance: None,

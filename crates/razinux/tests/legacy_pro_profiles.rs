@@ -80,7 +80,7 @@ fn original_mouse_exports_preserve_saved_performance_unassigned() {
             assert_eq!(limits.wireless_polling_hz.is_empty(), product == 103);
             assert_eq!(performance.dpi, [direct, direct]);
             assert_eq!(
-                mouse.sensitivity.active,
+                mouse.sensitivity.as_ref().unwrap().active,
                 if changed { 4 } else { stock_active }
             );
             assert_eq!(
@@ -97,9 +97,9 @@ fn original_mouse_exports_preserve_saved_performance_unassigned() {
                 } else {
                     maximum - 50
                 };
-                assert_eq!(mouse.sensitivity.stages[4], [maximum, y]);
+                assert_eq!(mouse.sensitivity.as_ref().unwrap().stages[4], [maximum, y]);
             }
-            assert_eq!(mouse.polling_hz, if changed { 500 } else { 1000 });
+            assert_eq!(mouse.polling_hz.unwrap(), if changed { 500 } else { 1000 });
             assert_eq!(
                 performance.wireless_polling_hz,
                 (product != 103).then_some(if changed { 125 } else { 1000 })
@@ -171,5 +171,8 @@ fn wired_profile_cli_prepares_without_a_wireless_rate() {
         mouse.performance.as_ref().unwrap().wireless_polling_hz,
         None
     );
-    assert_eq!(mouse.sensitivity.stages[4], [16000, 15950]);
+    assert_eq!(
+        mouse.sensitivity.as_ref().unwrap().stages[4],
+        [16000, 15950]
+    );
 }

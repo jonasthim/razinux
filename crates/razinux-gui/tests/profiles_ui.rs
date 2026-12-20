@@ -359,9 +359,9 @@ fn mouse_presets_open_saved_buttons_and_keep_existing_profile_active() {
         let saved = app.workspace.profiles.last().unwrap();
         let (&entry, mouse) = saved.imported_mice.first_key_value().unwrap();
         assert_eq!(mouse.model, model);
-        assert_eq!(mouse.polling_hz, 1000);
+        assert_eq!(mouse.polling_hz, Some(1000));
         assert_eq!(
-            mouse.sensitivity.stages[mouse.sensitivity.active],
+            mouse.sensitivity.as_ref().unwrap().stages[mouse.sensitivity.as_ref().unwrap().active],
             [1600; 2]
         );
         assert!(mouse.target.is_none());
@@ -434,7 +434,7 @@ fn saved_mouse_performance_draft_stays_with_its_profile_across_mouse_pages() {
         .imported_mice
         .get_mut(&device)
         .unwrap()
-        .polling_hz = 500;
+        .polling_hz = Some(500);
     assert_eq!(app.workspace, wanted);
     assert!(app.profile_application.is_none());
 }
@@ -479,7 +479,7 @@ fn saved_dual_rate_profile_edits_wireless_and_wired_choices_independently() {
         .imported_mice
         .get_mut(&device)
         .unwrap();
-    mouse.polling_hz = 500;
+    mouse.polling_hz = Some(500);
     mouse.performance.as_mut().unwrap().wireless_polling_hz = Some(4000);
     assert_eq!(app.workspace, wanted);
 }
@@ -888,9 +888,9 @@ fn synapse_import_keeps_viper_mini_performance_in_an_unassigned_profile() {
     assert!(profile.devices.is_empty());
     assert!(profile.sole_imported_naga().is_none());
     let mouse = profile.imported_mice.values().next().unwrap();
-    assert_eq!(mouse.polling_hz, 125);
+    assert_eq!(mouse.polling_hz, Some(125));
     assert_eq!(
-        mouse.sensitivity.stages[mouse.sensitivity.active],
+        mouse.sensitivity.as_ref().unwrap().stages[mouse.sensitivity.as_ref().unwrap().active],
         [1700; 2]
     );
     assert_eq!(mouse.target, None);
@@ -923,10 +923,10 @@ fn the_first_synapse_profile_saves_supported_fields_without_a_physical_device_as
         .unwrap();
     assert_eq!(mouse.model, "Razer Naga Pro");
     assert_eq!(
-        mouse.sensitivity.stages[mouse.sensitivity.active],
+        mouse.sensitivity.as_ref().unwrap().stages[mouse.sensitivity.as_ref().unwrap().active],
         [1600, 1650]
     );
-    assert_eq!(mouse.polling_hz, 500);
+    assert_eq!(mouse.polling_hz, Some(500));
     app.activate_profile(profile.id).unwrap();
     let notice = app.notices.items.last().unwrap();
     assert_eq!(notice.title, "Profile activated");

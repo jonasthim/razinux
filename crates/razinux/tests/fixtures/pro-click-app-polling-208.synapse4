@@ -1,0 +1,13 @@
+{
+  "productId": 208,
+  "deviceName": "evelynRefresh",
+  "category": "MOUSE",
+  "profiles": [
+    {
+      "name": "Default App Profile",
+      "payload": "eyJndWlkIjoiZml4dHVyZS0yMDgtMCIsIm5hbWUiOiJEZWZhdWx0IEFwcCBQcm9maWxlIiwic2hvcnROYW1lIjoiRGVmYXVsdCIsIm1hcHBpbmdzIjpbXSwicG9sbGluZ1JhdGUiOjEwMDAsInBvbGxpbmdSYXRlV2lyZWxlc3MiOjEyNX0=",
+      "hash": "4d62eaa9da07f084bbe4af98d2c90b7d"
+    }
+  ],
+  "macros": []
+}

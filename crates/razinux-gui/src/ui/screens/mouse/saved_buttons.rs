@@ -7,10 +7,10 @@ use super::{
 use razinux_core::{
     ProfileId,
     workspace::{
-        Macro, MacroBindingPlayback, MouseBindingEdit, MouseBindingInput, MouseButtonAction,
-        MouseButtonBinding, MouseButtonLayer, MouseButtonTurbo, MouseInterDeviceAction,
-        MouseInterDeviceBinding, MouseKeyBinding, MouseKeyModifier, MouseMacroBinding,
-        MouseProfileNavigation, MouseScrollDirection, MouseSensitivityAction,
+        Macro, MacroBindingPlayback, MouseAiPromptKind, MouseBindingEdit, MouseBindingInput,
+        MouseButtonAction, MouseButtonBinding, MouseButtonLayer, MouseButtonTurbo,
+        MouseInterDeviceAction, MouseInterDeviceBinding, MouseKeyBinding, MouseKeyModifier,
+        MouseMacroBinding, MouseProfileNavigation, MouseScrollDirection, MouseSensitivityAction,
         MouseSensitivityBinding, MouseSideplate, MouseWindowsShortcut, PairedLayerHoldEdit,
         PairedLayerHoldLayout, SavedMouseAssignment, StandardMouseMacroLayout,
     },
@@ -761,6 +761,12 @@ impl Draft {
     }
 
     fn can_edit_button(&self, row: Row, button: &MouseButtonBinding) -> bool {
+        if self
+            .paired_layer_hold_layout
+            .is_some_and(|layout| layout.fixed_wheel_mode(button.input))
+        {
+            return false;
+        }
         let interchangeable_sideplates = !matches!(
             self.paired_layer_hold_layout,
             Some(
@@ -919,7 +925,9 @@ pub(crate) fn show(
     );
     let separate_sideplates = matches!(
         draft.paired_layer_hold_layout,
-        Some(PairedLayerHoldLayout::NagaTrinity | PairedLayerHoldLayout::LegacyWired(80 | 147))
+        Some(
+            PairedLayerHoldLayout::NagaTrinity | PairedLayerHoldLayout::LegacyWired(80 | 147 | 231)
+        )
     );
     rows.sort_by_key(|&(_, input, _)| match input {
         MouseBindingInput::Side { .. } => (
@@ -1333,6 +1341,10 @@ fn show_trinity_diagram(
                 WheelRight => p::WHEEL_CALLOUTS[1],
                 WheelUp => p::WHEEL_CALLOUTS[2],
                 WheelDown => p::WHEEL_CALLOUTS[3],
+                WheelModeToggle => p::NAGA_V3_WHEEL_MODE_CALLOUT,
+                AiPromptButton => p::AI_PROMPT_LEFT_CALLOUT,
+                ProfileCycle => p::NAGA_V3_EXTRA_RIGHT_CALLOUTS[1],
+                FunctionButton => p::NAGA_V3_EXTRA_RIGHT_CALLOUTS[0],
                 _ => continue,
             };
             w::diagram_callout(
@@ -1347,6 +1359,7 @@ fn show_trinity_diagram(
     }
     let columns: Vec<_> = [
         MouseSideplate::TwoButtons,
+        MouseSideplate::SixButtons,
         MouseSideplate::SevenButtons,
         MouseSideplate::TwelveButtons,
     ].into_iter().filter(|plate| rows.iter().any(|&(_, input, _)| matches!(input, Side { plate: input_plate, .. } if input_plate == *plate))).collect();
@@ -1386,7 +1399,14 @@ fn show_trinity_diagram(
                 MouseSideplate::TwelveButtons => {
                     Vec2::new(position as f32 % 3. - 1., (position / 3) as f32 + 1.)
                 }
-                MouseSideplate::SixButtons => continue,
+                MouseSideplate::SixButtons => {
+                    let (column, row) = if position < 3 {
+                        (0.5, position + 1)
+                    } else {
+                        (-0.5, 6 - position)
+                    };
+                    Vec2::new(column, row as f32)
+                }
             };
             w::diagram_marker(
                 ui,
@@ -1407,16 +1427,19 @@ fn show_standard_mouse_diagram(
     layout: PairedLayerHoldLayout,
 ) {
     use MouseBindingInput::{
-        FunctionButton, PrimaryClick, ProfileCycle, RightSideBack, RightSideFront, SecondaryClick,
-        SensitivityClutch, SensitivityCycle, SensitivityDown, SensitivityUp, SideBack, SideFront,
-        WheelClick, WheelDown, WheelLeft, WheelModeToggle, WheelRight, WheelUp,
+        AiPromptButton, FunctionButton, PrimaryClick, ProfileCycle, RightSideBack, RightSideFront,
+        SecondaryClick, SensitivityClutch, SensitivityCycle, SensitivityDown, SensitivityUp,
+        SideBack, SideFront, WheelClick, WheelDown, WheelLeft, WheelModeToggle, WheelRight,
+        WheelUp,
     };
 
     let underside_input = if matches!(
         layout,
         PairedLayerHoldLayout::DeathAdderV2Pro
             | PairedLayerHoldLayout::BasiliskV3Pro
-            | PairedLayerHoldLayout::LegacyWired(108 | 132 | 133 | 134 | 203 | 204 | 214 | 45066)
+            | PairedLayerHoldLayout::LegacyWired(
+                108 | 132 | 133 | 134 | 203 | 204 | 214 | 218 | 226 | 235 | 45066
+            )
     ) {
         ProfileCycle
     } else {
@@ -1425,7 +1448,7 @@ fn show_standard_mouse_diagram(
     let underside = if matches!(
         layout,
         PairedLayerHoldLayout::BasiliskV3XHyperSpeed
-            | PairedLayerHoldLayout::LegacyWired(98 | 101 | 128 | 131 | 140 | 161)
+            | PairedLayerHoldLayout::LegacyWired(98 | 101 | 128 | 131 | 140 | 161 | 199)
     ) {
         None
     } else {
@@ -1449,7 +1472,7 @@ fn show_standard_mouse_diagram(
         | PairedLayerHoldLayout::BasiliskV3XHyperSpeed
         | PairedLayerHoldLayout::LegacyWired(
             70 | 92 | 98 | 100 | 101 | 108 | 115 | 117 | 128 | 131 | 132 | 133 | 134 | 140 | 156
-            | 161 | 203 | 204 | 214 | 2594 | 45066,
+            | 161 | 199 | 203 | 204 | 208 | 211 | 214 | 226 | 235 | 2594 | 45066,
         ) => art::paint(ui, art_id, art_bounds, DeviceKind::Mouse, theme::MUTED),
         _ => art::paint_mouse_without_top_button(ui, art_id, art_bounds, theme::MUTED),
     };
@@ -1472,17 +1495,25 @@ fn show_standard_mouse_diagram(
                     if matches!(
                         layout,
                         PairedLayerHoldLayout::BasiliskV3Pro
-                            | PairedLayerHoldLayout::LegacyWired(203 | 204 | 214 | 45066)
+                            | PairedLayerHoldLayout::LegacyWired(
+                                203 | 204 | 214 | 218 | 226 | 45066
+                            )
                     ) =>
                 {
                     p::TOP_BUTTON_CALLOUTS[4]
                 }
                 SensitivityClutch | FunctionButton => p::CLUTCH_CALLOUT,
+                AiPromptButton if layout == PairedLayerHoldLayout::LegacyWired(218) => {
+                    p::AI_PROMPT_RIGHT_CALLOUT
+                }
+                AiPromptButton => p::AI_PROMPT_LEFT_CALLOUT,
                 SensitivityCycle
                     if matches!(
                         layout,
                         PairedLayerHoldLayout::BasiliskV3XHyperSpeed
-                            | PairedLayerHoldLayout::LegacyWired(98 | 101 | 128 | 131 | 140 | 161)
+                            | PairedLayerHoldLayout::LegacyWired(
+                                98 | 101 | 128 | 131 | 140 | 161 | 199
+                            )
                     ) =>
                 {
                     p::TOP_BUTTON_CALLOUTS[3]
@@ -1587,6 +1618,9 @@ fn assignment_dropdown(
     let button_row = matches!(row, Row::Button(_));
     let supported_mouse = draft.is_saved_naga || draft.paired_layer_hold_layout.is_some();
     let supports_key_conversion = supported_mouse || draft.is_saved_basilisk_v3;
+    let supports_keyboard_assignment = draft
+        .paired_layer_hold_layout
+        .is_none_or(|layout| layout.supports_key_assignment(input));
     let macro_row = matches!(row, Row::Macro(_));
     let replaceable_macro = macro_row && draft.supports_macro_replacement();
     let can_assign_button = button_row
@@ -1652,8 +1686,8 @@ fn assignment_dropdown(
                 .map(|(action, label)| (AssignmentChoice::Button(action), label.into())),
         );
     }
-    if (button_row && supports_key_conversion)
-        || ((paired_hold || replaceable_macro) && binding.is_none())
+    if (button_row && supports_key_conversion && supports_keyboard_assignment)
+        || ((paired_hold || replaceable_macro) && supports_keyboard_assignment && binding.is_none())
     {
         choices.push((AssignmentChoice::EditChord, "Keyboard key…".into()));
     }
@@ -1715,12 +1749,18 @@ fn assignment_dropdown(
         choices.extend(macro_choices());
     }
     if can_assign_button
-        && input == MouseBindingInput::FunctionButton
-        && draft.paired_layer_hold_layout == Some(PairedLayerHoldLayout::BasiliskV3XHyperSpeed)
+        && draft
+            .paired_layer_hold_layout
+            .is_some_and(|layout| layout.supports_default_layer_hold(input))
     {
         choices.push((
             AssignmentChoice::Button(MouseButtonAction::DefaultLayerHold),
-            HOLD_SECOND_LAYER.into(),
+            if draft.paired_layer_hold_layout == Some(PairedLayerHoldLayout::BasiliskV3XHyperSpeed)
+            {
+                HOLD_SECOND_LAYER.into()
+            } else {
+                "Default second layer hold".into()
+            },
         ));
     }
     if can_assign_button && let Some(layout) = draft.paired_layer_hold_layout {
@@ -1767,14 +1807,45 @@ fn assignment_dropdown(
         }
     }
     if can_assign_button
-        && draft
-            .paired_layer_hold_layout
-            .is_some_and(|layout| layout.supports_wheel_mode(input))
+        && draft.paired_layer_hold_layout.is_some_and(|layout| {
+            layout.supports_wheel_mode(input) || layout.fixed_wheel_mode(input)
+        })
     {
         choices.push((
             AssignmentChoice::Button(MouseButtonAction::ToggleWheelMode),
             "Toggle wheel mode".into(),
         ));
+    }
+    if can_assign_button
+        && draft
+            .paired_layer_hold_layout
+            .is_some_and(|layout| layout.supports_ai_prompt(input))
+    {
+        let use_voice_input = matches!(
+            button_action,
+            Some(MouseButtonAction::AiPromptComposer {
+                use_voice_input: true,
+                ..
+            })
+        );
+        let voice = if use_voice_input {
+            " · Voice input"
+        } else {
+            ""
+        };
+        for (kind, kind_label) in [
+            (MouseAiPromptKind::Text, "Text"),
+            (MouseAiPromptKind::Image, "Image"),
+        ] {
+            let action = MouseButtonAction::AiPromptComposer {
+                kind,
+                use_voice_input,
+            };
+            choices.push((
+                AssignmentChoice::Button(action),
+                format!("AI prompt · {kind_label}{voice}").into(),
+            ));
+        }
     }
     if (draft.is_saved_basilisk_v3
         || draft.paired_layer_hold_layout == Some(PairedLayerHoldLayout::BasiliskV3Pro))
@@ -1838,7 +1909,7 @@ fn assignment_dropdown(
                 assignment_name(key, name).into(),
             ));
         }
-    } else if !main_key && (!macro_row || replaceable_macro) {
+    } else if !main_key && (!macro_row || replaceable_macro) && supports_keyboard_assignment {
         choices.extend(key_choices());
     }
     let locked_hold = (paired_hold || staged_hold) && draft.layer == MouseButtonLayer::Second
@@ -1867,7 +1938,12 @@ fn assignment_dropdown(
         .collect();
     ui.add_enabled_ui(can_change_action || can_edit_turbo, |ui| {
         let response = w::dropdown(ui, id, label, &mut value, &choices, width);
-        let response = if !can_change_action && !locked_hold {
+        let response = if draft
+            .paired_layer_hold_layout
+            .is_some_and(|layout| layout.fixed_wheel_mode(input))
+        {
+            response.on_hover_text("Fixed wheel-mode control")
+        } else if !can_change_action && !locked_hold {
             response.on_hover_text(KEEP_LEFT_CLICK)
         } else {
             response
@@ -2251,6 +2327,7 @@ fn input_name(input: MouseBindingInput) -> String {
         MouseBindingInput::SensitivityClutch => "Sensitivity clutch",
         MouseBindingInput::WheelModeToggle => "Wheel mode button",
         MouseBindingInput::FunctionButton => "Second layer button",
+        MouseBindingInput::AiPromptButton => "AI prompt button",
         MouseBindingInput::Side { plate, position } => {
             let plate = match plate {
                 MouseSideplate::TwoButtons => "2-button plate",
