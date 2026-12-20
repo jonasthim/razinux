@@ -546,6 +546,29 @@ remain unverified.
 | Native Rust getter capture | `cb9e7053312aede3823d160b323ac4026cb4ac8b7c1c62151df9aa7b2f847dab` |
 | Independent verification receipt | `9acc7ff5100fe4a8fbe7aeea1c007741390022828deb3bf28107f7113f19c754` |
 
+### Native host lighting override diagnostic
+
+The product 143 Synapse middleware build 2611161215 describes
+`0f:90` as Get Force Chroma Ctrl in the previously pinned chunk
+`7846.f61ac09d901526264e32.js`, UTF-16 range `[1888718,1888788)`.
+The getter wrapper and first-byte decoder are at `[1162230,1162436)`.
+The archived wired `v2.03.02_r1` dispatcher at `0x466cc` returned the
+first render-state byte. The physical firmware `2.1.0.0` capture returned
+raw 1 on both sides of the lighting query batch. The full physical
+report pairs are replayed in the protocol test.
+
+`razinux naga-host-lighting-status` reports that flag on the measured
+wired six-button configuration. It checks the firmware, profile and
+sideplate before and after the getter and requires two equal samples.
+It issues no setting command. The displayed On/Off state describes the
+host lighting override flag. The brightness diagnostic continues to
+report both numeric brightness selectors. Actual LED output depends on
+the operating mode and renderer, and requires a separate observation.
+
+| Private evidence | SHA-256 |
+| --- | --- |
+| Wired Force Chroma Control getter capture | `3e62ce589a0f3b9857c6d60d1bd50e097735d462f2d68b1fe0bb054862ea8fa7` |
+
 ### Check both banks during wired lab Apply and restoration
 
 The lab writer at `7f23f323efed3cb9b6158c34441a458bdaf00ed4` checks selector 0 and slot 1 for every

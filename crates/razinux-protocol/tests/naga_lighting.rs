@@ -133,6 +133,33 @@ fn brightness_selectors_match_the_wired_physical_reports() {
 }
 
 #[test]
+fn host_lighting_override_matches_the_wired_physical_getters() {
+    let captures: Vec<Capture> =
+        serde_json::from_str(include_str!("fixtures/naga-wired-host-lighting.json")).unwrap();
+    let query = Query::ForceChromaControl {};
+    assert!(query.supports_usb_product(WIRED_PRODUCT_ID));
+    assert!(!query.supports_usb_product(RECEIVER_PRODUCT_ID));
+    assert!(!query.supports_usb_product(0x008a));
+    assert_eq!(captures.len(), 2);
+    for capture in captures {
+        let request = bytes(&capture.request);
+        let mut encoder = Protocol25Encoder::default();
+        for _ in 0..request[1] {
+            Command::FirmwareVersion.encode(&mut encoder).unwrap();
+        }
+        let command = Command::from(query);
+        let sent = command.encode(&mut encoder).unwrap();
+        assert_eq!(sent.as_slice(), request);
+        let answer = bytes(&capture.reply);
+        let decoded = command
+            .decode(decode_reply(&answer, &sent).unwrap())
+            .unwrap();
+        assert_eq!(decoded, Response::ForceChromaControl { raw: 1 });
+        assert!(query.matches_response(&decoded));
+    }
+}
+
+#[test]
 fn invalid_region_rows_and_mismatched_selectors_are_rejected() {
     for payload in [
         &[1, 25, 3, 2][..],

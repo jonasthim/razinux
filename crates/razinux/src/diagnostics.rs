@@ -150,6 +150,7 @@ pub(crate) enum DeviceReadout {
     ButtonBanks,
     Lighting,
     BrightnessSelectors,
+    HostLighting,
     Effects,
     Onboard,
     OnboardWatch(std::time::Duration),
@@ -262,6 +263,7 @@ pub fn status(path: Option<&OsStr>, readout: DeviceReadout) -> ExitCode {
             report_lighting(&mut output, candidate.product_id(), query)
         }
         DeviceReadout::BrightnessSelectors => report_brightness_selectors(&mut output, query),
+        DeviceReadout::HostLighting => report_host_lighting(&mut output, query),
         DeviceReadout::Effects => report_effects(&mut output, candidate.product_id(), query),
         DeviceReadout::Onboard => report_onboard(&mut output, candidate.product_id(), query),
         DeviceReadout::OnboardWatch(duration) => onboard_watch::observe(
@@ -486,7 +488,7 @@ fn report_brightness_selectors(
     let print = (|| {
         writeln!(
             writer,
-            "Lighting brightness · live output and slot 1 · firmware 2.1.0.0"
+            "Lighting brightness · live selector and slot 1 · firmware 2.1.0.0"
         )?;
         if samples.is_empty() {
             writeln!(writer, "No lighting regions returned.")?;
@@ -506,6 +508,39 @@ fn report_brightness_selectors(
         Ok::<(), io::Error>(())
     })();
     print.map_err(|error| error.to_string())
+}
+
+fn report_host_lighting(
+    writer: &mut impl Write,
+    query_device: impl FnMut(Query) -> Result<Response, String>,
+) -> Result<(), String> {
+    let raw = razinux_platform::naga_slot_one::observe("Host lighting", query_device, |device| {
+        let firmware = Response::ExtendedFirmware {
+            major: 2,
+            minor: 1,
+            internal: 0,
+            reserved: 0,
+        };
+        if device(Query::ExtendedFirmwareVersion {})? != firmware {
+            return Err("Host lighting reads require measured firmware 2.1.0.0".into());
+        }
+        let Response::ForceChromaControl { raw } = device(Query::ForceChromaControl {})? else {
+            return Err("Unexpected host lighting response".into());
+        };
+        if device(Query::ForceChromaControl {})? != (Response::ForceChromaControl { raw }) {
+            return Err("Host lighting override changed during observation".into());
+        }
+        if device(Query::ExtendedFirmwareVersion {})? != firmware {
+            return Err("Firmware observation changed during host lighting readback".into());
+        }
+        Ok(raw)
+    })?;
+    let text = match raw {
+        0 => "Off".to_owned(),
+        1 => "On".to_owned(),
+        raw => format!("Unrecognised value {raw}"),
+    };
+    writeln!(writer, "Host lighting override · {text}").map_err(|error| error.to_string())
 }
 
 fn report_effects(
@@ -1599,6 +1634,62 @@ mod tests {
                 );
             } else {
                 assert!(result.unwrap_err().contains("scope changed"));
+                assert!(output.is_empty());
+            }
+        }
+    }
+
+    #[test]
+    fn wired_host_lighting_reports_only_a_stable_context_and_flag() {
+        use razinux_protocol::naga_pro::lighting::WIRED_SLOT_ONE_CONTEXT;
+        let firmware = Response::ExtendedFirmware {
+            major: 2,
+            minor: 1,
+            internal: 0,
+            reserved: 0,
+        };
+        for (first, last, expected) in [
+            (1, 1, Some("On")),
+            (0, 0, Some("Off")),
+            (7, 7, Some("Unrecognised value 7")),
+            (1, 0, None),
+        ] {
+            let mut replies = vec![(
+                Query::FirmwareVersion {},
+                Response::Firmware { major: 2, minor: 1 },
+            )];
+            replies.extend(WIRED_SLOT_ONE_CONTEXT);
+            replies.extend([
+                (Query::ExtendedFirmwareVersion {}, firmware.clone()),
+                (
+                    Query::ForceChromaControl {},
+                    Response::ForceChromaControl { raw: first },
+                ),
+                (
+                    Query::ForceChromaControl {},
+                    Response::ForceChromaControl { raw: last },
+                ),
+            ]);
+            if expected.is_some() {
+                replies.push((Query::ExtendedFirmwareVersion {}, firmware.clone()));
+                replies.extend(WIRED_SLOT_ONE_CONTEXT);
+            }
+            let mut replies = replies.into_iter();
+            let mut output = Vec::new();
+            let result = super::report_host_lighting(&mut output, |query| {
+                let (expected, answer) = replies.next().unwrap();
+                assert_eq!(query, expected);
+                Ok(answer)
+            });
+            assert!(replies.next().is_none());
+            if let Some(expected) = expected {
+                result.unwrap();
+                assert_eq!(
+                    String::from_utf8(output).unwrap(),
+                    format!("Host lighting override · {expected}\n")
+                );
+            } else {
+                assert!(result.unwrap_err().contains("changed during observation"));
                 assert!(output.is_empty());
             }
         }
