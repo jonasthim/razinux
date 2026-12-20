@@ -285,6 +285,7 @@ pub enum Query {
         region: NonZeroU8,
         profile: effects::ProfileSelector,
     },
+    ForceChromaControl {},
     SlotOneBrightness {
         region: NonZeroU8,
     },
@@ -333,6 +334,7 @@ impl Query {
             | Self::LightingEffectList { .. }
             | Self::LightingEffect { .. }
             | Self::LiveBrightness { .. }
+            | Self::ForceChromaControl {}
             | Self::ProfileCapacity {}
             | Self::ProximitySensorList {}
             | Self::ProximitySensorState {}
@@ -352,6 +354,7 @@ impl Query {
             )
             | (Self::DeviceMode {}, Response::DeviceMode { .. })
             | (Self::ReceiverLink {}, Response::ReceiverLink { .. })
+            | (Self::ForceChromaControl {}, Response::ForceChromaControl { .. })
             | (Self::Polling {}, Response::Polling { .. }) => true,
             (Self::Serial {}, Response::Serial { .. })
             | (Self::Edition {}, Response::Edition { .. })
@@ -466,6 +469,7 @@ impl From<Query> for Command {
             Query::ProximitySensorState {} => Self::ProximitySensorState,
             Query::ProximitySensorConfiguration {} => Self::ProximitySensorConfiguration,
             Query::LightingRegions {} => Self::LightingRegions,
+            Query::ForceChromaControl {} => Self::ForceChromaControl,
             Query::LightingEffectList { region } => Self::LightingEffectList { region },
             Query::LightingEffect { region, profile } => Self::LightingEffect { region, profile },
             Query::SlotOneBrightness { region } => Self::SlotOneBrightness { region },
@@ -527,6 +531,7 @@ pub enum Command {
         region: NonZeroU8,
         profile: effects::ProfileSelector,
     },
+    ForceChromaControl,
     SlotOneBrightness {
         region: NonZeroU8,
     },
@@ -608,6 +613,9 @@ pub enum Response {
         region: NonZeroU8,
         requested_profile: effects::ProfileSelector,
         report: effects::EffectReport,
+    },
+    ForceChromaControl {
+        raw: u8,
     },
     SlotOneBrightness {
         region: NonZeroU8,
@@ -754,6 +762,7 @@ impl Command {
                 (header, payload)
             }
             Self::LightingRegions => ([80, 0x0f, 0x80], [0; 7]),
+            Self::ForceChromaControl => ([1, 0x0f, 0x90], [0; 7]),
             Self::LightingEffectList { region } => {
                 ([80, 0x0f, 0x81], [region.get(), 0, 0, 0, 0, 0, 0])
             }
@@ -863,6 +872,7 @@ impl Command {
             Self::Polling
             | Self::Sideplate
             | Self::ReceiverLink
+            | Self::ForceChromaControl
             | Self::ActiveProfile
             | Self::ProfileCount
             | Self::ProfileCapacity
@@ -894,6 +904,7 @@ impl Command {
             }),
             Self::Sideplate => Ok(Response::Sideplate { status: data[0] }),
             Self::ReceiverLink => Ok(Response::ReceiverLink { raw: data[0] }),
+            Self::ForceChromaControl => Ok(Response::ForceChromaControl { raw: data[0] }),
             Self::ActiveProfile => Ok(Response::ActiveProfile {
                 profile_id: data[0],
             }),
