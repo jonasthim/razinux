@@ -24,6 +24,40 @@ new attempt number. Tagged releases reuse artifacts from a
 successful main CI run for the exact commit.
 [GitHub job reruns](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs)
 
+## Verified 0.1.7 release
+
+The packaged desktop imported Orochi V2 assignments, edited a Secondary click
+action on the second layer, restored a paired Side front hold to its original
+Forward action on both layers, and reopened the saved workspace after restarting.
+The macro link, keyboard chord and other mapped rows were preserved. All desktop
+profile editing checks used a private workspace with hardware disabled.
+
+An isolated AppImage upgrade replaced the idle 0.1.6 resident with the new
+protocol 72 resident. The newly supported profile imported successfully afterwards.
+The binary AUR recipe rebuilt against the accepted Arch package and matched its
+executables and device-access policy payload.
+
+A separate ordinary-user hardware diagnostic on the wired Naga Pro
+`1532:008f`, firmware 2.1, read Host lighting override On. Independent wheel
+and brightness readbacks before and after the diagnostic matched exactly.
+The diagnostic made no setting writes.
+
+All ten public downloads matched the accepted build of
+`cdba14bcfde44ba1595dc5f89343b7a28997e3a2` and its nonpublishing preview.
+
+- Accepted checksum manifest SHA-256 `8037e83f2b91ff1b9c7f91bce6efdc2e93166667a9736a7ad42f6833ac172e12`
+- AppImage upgrade receipt manifest SHA-256 `9702079ab8ec7af38073a8ca86bb918d29b3d538373ba3382fdf4161de15b759`
+- Orochi saved desktop receipt SHA-256 `0ce0c45d9ba59fb373d44f47f52bb2e7aa88ca2ca84266c0e995f09424297fdb`
+- Wired Naga readback receipt manifest SHA-256 `aed0981dcd649c5a1c7be3f3aa61325573f9510a5948767638e9d1a02f6a5efd`
+- Binary AUR rebuild receipt manifest SHA-256 `51f5bf54fe4323dde096ec3782ba437e4a34f72ea0018a510c1af379d3d8baab`
+- Public download verification receipt SHA-256 `e9603c4ffb0b6d3702c487cea39f3de0b191f4a6e1803d440798be36fb17f961`
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.7) ·
+[Release notes](releases/v0.1.7.md) ·
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/50626772005) ·
+[Nonpublishing preview](https://github.com/jonasthim/razinux/actions/runs/50628102637) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/50628405982)
+
 ## Verified 0.1.6 release
 
 The regular release enables the measured wired Naga Pro wheel colour
