@@ -882,7 +882,7 @@ impl DesktopApp {
         }));
         #[cfg(feature = "naga-power-write-lab")]
         self.poll_native_power_apply(power_connection);
-        #[cfg(feature = "naga-lighting-write-lab")]
+        #[cfg(feature = "naga-lighting-editor")]
         self.poll_native_lighting_apply(ui.ctx());
         if self.native_onboard.pending()
             || self.native_battery.pending()
@@ -897,13 +897,17 @@ impl DesktopApp {
                 .then(|| self.native_dpi.result())
                 .flatten()
                 .and_then(Result::ok);
+            let has_lighting_readback = matches!(self.native_lighting.result(handle), Some(Ok(_)))
+                || matches!(self.native_lighting.effect_result(handle), Some(Ok(_)));
+            #[cfg(feature = "naga-wired-wheel-lighting-trial")]
+            let has_lighting_readback =
+                has_lighting_readback || self.native_lighting.wheel_trial.has_readback(handle);
             let mut device = native_performance::sidebar_device(
                 handle,
                 native_connection.as_ref(),
                 dpi.is_some(),
                 self.native_buttons.has_readback(handle),
-                matches!(self.native_lighting.result(handle), Some(Ok(_)))
-                    || matches!(self.native_lighting.effect_result(handle), Some(Ok(_))),
+                has_lighting_readback,
                 matches!(self.native_onboard.result(handle), Some(Ok(_))),
             );
             let onboard = self.native_onboard.result(handle).and_then(Result::ok);
@@ -1160,7 +1164,7 @@ impl DesktopApp {
                     content,
                     profile,
                     device,
-                    #[cfg(feature = "naga-lighting-write-lab")]
+                    #[cfg(feature = "naga-lighting-editor")]
                     None,
                 );
                 None
@@ -1224,7 +1228,7 @@ impl DesktopApp {
                         content,
                         profile,
                         device,
-                        #[cfg(feature = "naga-lighting-write-lab")]
+                        #[cfg(feature = "naga-lighting-editor")]
                         lighting_connection.filter(|_| {
                             native_connection.as_ref().is_some_and(
                             razinux_core::inventory::UsbConnection::is_naga_lighting_lab_connection,
@@ -1369,7 +1373,7 @@ impl DesktopApp {
                     ui,
                     content,
                     target,
-                    #[cfg(feature = "naga-lighting-write-lab")]
+                    #[cfg(feature = "naga-lighting-editor")]
                     native_connection.as_ref(),
                 );
             }
@@ -1406,7 +1410,7 @@ impl DesktopApp {
         {
             self.home_action(action);
         }
-        #[cfg(feature = "naga-lighting-write-lab")]
+        #[cfg(feature = "naga-lighting-editor")]
         self.poll_native_lighting_preview(
             lighting_connection.filter(|handle| self.route == Route::NativeLighting(*handle)),
         );
@@ -1468,7 +1472,7 @@ impl DesktopApp {
             #[cfg(feature = "viper-button-write-lab")]
             self.viper_button_dock(ui, bounds, handle);
         }
-        #[cfg(feature = "naga-lighting-write-lab")]
+        #[cfg(feature = "naga-lighting-editor")]
         if let Some(connection) = &native_connection
             && self.route == Route::NativeLighting(connection.handle)
             && !self.search_open
@@ -1491,14 +1495,31 @@ impl DesktopApp {
             && self.gear_saved_mouse.is_none()
         {
             let applying = self.native_lighting.wheel_trial.applying();
-            if applying
-                || (self.native_lighting.wheel_trial.has_draft() && !self.native_lighting.pending())
+            #[cfg(feature = "naga-wired-brightness-trial")]
+            let brightness_dock = self
+                .native_lighting
+                .dock(
+                    connection.handle,
+                    razinux_core::ipc::BrightnessTarget::NagaProWheelTrial,
+                )
+                .is_some();
+            #[cfg(not(feature = "naga-wired-brightness-trial"))]
+            let brightness_dock = false;
+            if !brightness_dock
+                && (applying
+                    || (self.native_lighting.wheel_trial.has_draft()
+                        && !self.native_lighting.pending()))
             {
                 let bounds = Rect::from_min_max(
                     Pos2::new(window.left() + theme::RAIL, content.top()),
                     window.max,
                 );
-                match crate::ui::overlays::device_apply_dock(ui, bounds, applying) {
+                match crate::ui::overlays::device_apply_dock_with_validation(
+                    ui,
+                    bounds,
+                    applying,
+                    self.native_lighting.wheel_trial.can_apply(),
+                ) {
                     Some(crate::ui::overlays::DockAction::Discard) => {
                         self.native_lighting.wheel_trial.discard()
                     }
@@ -1778,7 +1799,7 @@ mod device_actions;
 mod native_dpi_actions;
 #[cfg(feature = "keyboard-onboard-key-write-lab")]
 mod native_keyboard_actions;
-#[cfg(feature = "naga-lighting-write-lab")]
+#[cfg(feature = "naga-lighting-editor")]
 mod native_lighting_actions;
 #[cfg(feature = "naga-onboard-profile-write-lab")]
 mod native_onboard_actions;

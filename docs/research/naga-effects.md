@@ -364,3 +364,55 @@ this effect pair and configuration, including visible restoration.
 | Independent Static read | `e1e4d8851548706cfb7cfcdf72423f860435c306901a1f210b37c77c8b5139d9` |
 | Complete traced Apply and Off cycle | `67af851972ec03182598bdce4f741d4d78f7ea11f8f181dfe2fc9469d12c0d40` |
 | Independent restored baseline | `b09c5016bd073823cea53bc525ab147a9d6b305538482365199f08e73bd94d1d` |
+
+## Variable Static colour trial
+
+The pinned product 143 middleware task, colour converter, wrapper and
+encoder identified in the [wired USB lab](#firmware-effect-edit-and-restoration-in-the-wired-usb-lab)
+were replayed twice in isolated Chromium 159.0.8154.58. The eleven inputs
+covered every swatch in the Mouse Lighting handoff, the previously
+verified blue, black, white and an asymmetric RGB value. Each SET used
+profile 1 and region 1 with one colour. Its RGB bytes matched the input
+in the same order. Synthetic replies verified the unchanged getter shape
+and restoration to Off. No physical USB traffic was sent by Chromium.
+
+The same inputs ran twice through the original 2.03.02 updater firmware
+handler in emulated RAM. Both wheel selectors and the synthetic render
+pixel matched each requested value. A separate case started from Static
+blue, applied pink, and restored the original blue in both selectors.
+The emulated updater and the physical 2.1.0.0 device remain separate
+evidence. The physical Apply and restore check is recorded below.
+
+The desktop draft uses the existing Colour swatches and Hex field.
+It sends no command while choosing a colour, typing in the field or
+discarding the draft. Invalid or incomplete hex disables Apply. The
+worker requires the same device, original settings, and both matching
+effect replies after a write. Version 0.1.6 enables the RGB editor
+on that measured configuration.
+
+| Private evidence | SHA-256 |
+| --- | --- |
+| Pinned Synapse function ranges | `be533c43c6a5bd629360ccb5b3c16c99d9b101b63151dc2313729049b5d5ada4` |
+| Synapse multi-colour replay | `5f4f3d634103923104666ddf49bfd5c46aaeef7e71ce44af556e5762f6c9fec5` |
+| Repeated ARM replay output | `3feb3969d85ec50ce472b1891f8b27a9cd6233282c1d4a0bb91228e2ffa46976` |
+
+### Physical custom-colour Apply and Off on firmware 2.1.0.0
+
+On 20 December 2026 the operator exercised the RGB draft in an isolated
+build from `d67989a9e0b09f2c56ae12bb305001714adc37ee`. The captured four
+explicit wheel SETs were Static blue `2468ac`, pink `d24c9a`, cyan
+`5ce1e6` and Off. All received success acknowledgements. Independent
+reads returned the pink and cyan RGB bytes in both wheel selectors.
+The final same-generation observation matched the Off baseline, the
+logo and sideplate effects and their stored brightness values. The
+operator confirmed the wheel went dark. The response about the exact
+cyan appearance was ambiguous. These observations establish the
+requested RGB values in the device and restoration of Off. Colour
+accuracy and reconnect persistence remain unmeasured.
+
+| Private evidence | SHA-256 |
+| --- | --- |
+| Physical colour acceptance receipt | `6a8d9aa17ab5e33138318d7f50c4f98ce656a8174f191a583ea92b379ded2c8b` |
+| Four-setting-write feature trace | `787bc8ea4b91282a5b4fa792dcddab4e3b28c1a03311117c7a883eda970bcfa0` |
+| Same-generation cyan observation | `7d240c10c427d123a64d5545199b9ef806561194cd6db16b393839dc86e7580b` |
+| Restored baseline | `b8a66b6ec10d1cb6af3d9abb5a688bc5f1d31d683b51e92591dbd6291fb3721b` |

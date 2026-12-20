@@ -13,7 +13,7 @@ pub(super) use client::Session;
     feature = "naga-dpi-wired"
 ))]
 pub(crate) use dpi::apply_mouse_dpi;
-#[cfg(feature = "naga-lighting-write-lab")]
+#[cfg(feature = "naga-lighting-editor")]
 pub(crate) use dpi::apply_mouse_lighting;
 #[cfg(any(
     feature = "naga-polling-write-lab",
@@ -31,7 +31,7 @@ pub(crate) use dpi::apply_naga_power;
 pub(crate) use dpi::apply_naga_side_button;
 #[cfg(feature = "viper-button-write-lab")]
 pub(crate) use dpi::apply_viper_button;
-#[cfg(feature = "naga-lighting-write-lab")]
+#[cfg(feature = "naga-lighting-editor")]
 pub(crate) use dpi::preview_naga_lighting;
 #[cfg(feature = "viper-button-read-lab")]
 pub(crate) use dpi::read_viper_buttons;

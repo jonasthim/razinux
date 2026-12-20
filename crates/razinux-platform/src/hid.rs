@@ -75,7 +75,7 @@ mod viper_polling;
 mod viper_stages;
 #[cfg(any(feature = "naga-dpi-write-lab", feature = "naga-dpi-wired"))]
 mod wired_dpi;
-#[cfg(feature = "naga-lighting-write-lab")]
+#[cfg(feature = "naga-lighting-editor")]
 mod wired_lighting;
 #[cfg(feature = "naga-onboard-profile-write-lab")]
 mod wired_onboard_profile;
@@ -123,7 +123,7 @@ fn is_naga_control(identity: Identity) -> bool {
 // See docs/research/viper-mini-assignment-capture.md and docs/research/naga-lighting.md.
 // SHA-256 7617239978ffd0d1a82b5d22ee7038ccc51881e019af72cb4d78185db54ad9b4.
 #[cfg(any(
-    feature = "naga-lighting-write-lab",
+    feature = "naga-lighting-editor",
     feature = "naga-side-button-wired-trial",
     feature = "naga-dpi-wired",
     feature = "naga-wired-wheel-lighting-trial",
@@ -371,7 +371,7 @@ impl DiagnosticSession {
 
     #[cfg(any(
         feature = "keyboard-onboard-key-write-lab",
-        feature = "naga-lighting-write-lab",
+        feature = "naga-lighting-editor",
         feature = "naga-dpi-write-lab",
         feature = "naga-onboard-profile-write-lab",
         feature = "naga-polling-write-lab",
@@ -449,7 +449,7 @@ impl DiagnosticSession {
 
 #[cfg(any(
     feature = "keyboard-onboard-key-write-lab",
-    feature = "naga-lighting-write-lab",
+    feature = "naga-lighting-editor",
     feature = "naga-dpi-write-lab",
     feature = "naga-onboard-profile-write-lab",
     feature = "naga-polling-write-lab",
@@ -490,7 +490,7 @@ fn pinned_exchange(
 #[cfg(any(
     feature = "keyboard-onboard-key-write-lab",
     feature = "naga-dpi-write-lab",
-    feature = "naga-lighting-write-lab",
+    feature = "naga-lighting-editor",
     feature = "naga-onboard-profile-write-lab",
     feature = "naga-polling-write-lab",
     feature = "naga-power-write-lab",

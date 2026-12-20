@@ -1,6 +1,6 @@
 //! OS-reported Razer HID interfaces. These are not verified physical-device,
 //! receiver-child, capability or settings identities.
-#[cfg(feature = "naga-lighting-write-lab")]
+#[cfg(feature = "naga-lighting-editor")]
 use crate::ipc::BrightnessTarget;
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
@@ -184,15 +184,28 @@ impl UsbConnection {
         self.supports_viper_mini_read() && self.has_dummy_usb_parent()
     }
 
-    #[cfg(feature = "naga-lighting-write-lab")]
+    #[cfg(feature = "naga-lighting-editor")]
     pub fn is_naga_lighting_lab_connection(&self) -> bool {
-        self.parent.product_id == NAGA_PRO_WIRED_PID
+        cfg!(feature = "naga-lighting-write-lab")
+            && self.parent.product_id == NAGA_PRO_WIRED_PID
             && self.supports_naga_lighting_read()
             && self.has_dummy_usb_parent()
     }
 
-    #[cfg(feature = "naga-lighting-write-lab")]
+    #[cfg(feature = "naga-lighting-editor")]
+    pub fn lighting_apply_target(&self) -> Option<BrightnessTarget> {
+        #[cfg(feature = "naga-wired-brightness-trial")]
+        if self.is_naga_wheel_lighting_trial_connection() {
+            return Some(BrightnessTarget::NagaProWheelTrial);
+        }
+        self.lighting_apply_lab_target()
+    }
+
+    #[cfg(feature = "naga-lighting-editor")]
     pub fn lighting_apply_lab_target(&self) -> Option<BrightnessTarget> {
+        if !cfg!(feature = "naga-lighting-write-lab") {
+            return None;
+        }
         if self.is_naga_lighting_lab_connection() {
             return Some(BrightnessTarget::NagaPro);
         }
@@ -265,7 +278,7 @@ impl UsbConnection {
         feature = "keyboard-onboard-key-write-lab",
         feature = "naga-dpi-write-lab",
         feature = "viper-dpi-write-lab",
-        feature = "naga-lighting-write-lab",
+        feature = "naga-lighting-editor",
         feature = "naga-onboard-profile-write-lab",
         feature = "naga-polling-write-lab",
         feature = "viper-polling-write-lab",

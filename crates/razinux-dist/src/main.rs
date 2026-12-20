@@ -83,6 +83,7 @@ fn compile(source: &Path, target: &str, metadata: &serde_json::Value) -> io::Res
                 if !has("naga-side-button-wired-trial")
                     || !has("naga-dpi-wired")
                     || !has("naga-wired-wheel-lighting-trial")
+                    || !has("naga-wired-brightness-trial")
                     || has("naga-side-button-write-lab")
                     || has("naga-dpi-write-lab")
                     || has("naga-lighting-write-lab")

@@ -10,7 +10,7 @@ pub use razinux_protocol::naga_pro::stages::{
     Observation as DpiStageBank, StageRecord as DpiStage,
 };
 use serde::{Deserialize, Serialize};
-pub const VERSION: u16 = 70;
+pub const VERSION: u16 = 71;
 
 mod equalizer;
 pub use equalizer::{
@@ -236,16 +236,16 @@ mod onboard_apply;
 #[cfg(feature = "naga-onboard-profile-write-lab")]
 pub use onboard_apply::{OnboardApplyDraft, OnboardApplyOutcome};
 
-#[cfg(feature = "naga-lighting-write-lab")]
+#[cfg(feature = "naga-lighting-editor")]
 mod lighting_apply;
-#[cfg(feature = "naga-lighting-write-lab")]
+#[cfg(feature = "naga-lighting-editor")]
 pub use lighting_apply::{
     BrightnessDraft, BrightnessSelection, BrightnessTarget, LightingApplyDraft,
     LightingApplyOutcome,
 };
-#[cfg(feature = "naga-lighting-write-lab")]
+#[cfg(feature = "naga-lighting-editor")]
 mod lighting_preview;
-#[cfg(feature = "naga-lighting-write-lab")]
+#[cfg(feature = "naga-lighting-editor")]
 pub use lighting_preview::{
     LightingPreviewBreathing, LightingPreviewEffect, LightingPreviewOutcome, LightingPreviewTidal,
     PreviewStep,
@@ -470,35 +470,35 @@ pub enum RequestBody {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
     },
-    #[cfg(feature = "naga-lighting-write-lab")]
+    #[cfg(feature = "naga-lighting-editor")]
     LightingApplyCapability {
         connection: crate::inventory::UsbConnectionId,
     },
-    #[cfg(feature = "naga-lighting-write-lab")]
+    #[cfg(feature = "naga-lighting-editor")]
     LightingApplyStart {
         connection: crate::inventory::UsbConnectionId,
         draft: LightingApplyDraft,
     },
-    #[cfg(feature = "naga-lighting-write-lab")]
+    #[cfg(feature = "naga-lighting-editor")]
     LightingApplyPoll {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
     },
-    #[cfg(feature = "naga-lighting-write-lab")]
+    #[cfg(feature = "naga-lighting-editor")]
     LightingPreviewCapability {
         connection: crate::inventory::UsbConnectionId,
     },
-    #[cfg(feature = "naga-lighting-write-lab")]
+    #[cfg(feature = "naga-lighting-editor")]
     LightingPreviewStart {
         connection: crate::inventory::UsbConnectionId,
         effect: LightingPreviewEffect,
     },
-    #[cfg(feature = "naga-lighting-write-lab")]
+    #[cfg(feature = "naga-lighting-editor")]
     LightingPreviewPoll {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
     },
-    #[cfg(feature = "naga-lighting-write-lab")]
+    #[cfg(feature = "naga-lighting-editor")]
     LightingPreviewStop {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
@@ -925,33 +925,33 @@ pub enum ResponseBody {
         job: ProfileId,
         observation: Option<NagaOnboardObservation>,
     },
-    #[cfg(feature = "naga-lighting-write-lab")]
+    #[cfg(feature = "naga-lighting-editor")]
     LightingApplyCapability {
         connection: crate::inventory::UsbConnectionId,
         enabled: bool,
     },
-    #[cfg(feature = "naga-lighting-write-lab")]
+    #[cfg(feature = "naga-lighting-editor")]
     LightingApplyStarted {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
     },
-    #[cfg(feature = "naga-lighting-write-lab")]
+    #[cfg(feature = "naga-lighting-editor")]
     LightingApplyStatus {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
         outcome: Option<LightingApplyOutcome>,
     },
-    #[cfg(feature = "naga-lighting-write-lab")]
+    #[cfg(feature = "naga-lighting-editor")]
     LightingPreviewCapability {
         connection: crate::inventory::UsbConnectionId,
         enabled: bool,
     },
-    #[cfg(feature = "naga-lighting-write-lab")]
+    #[cfg(feature = "naga-lighting-editor")]
     LightingPreviewStarted {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,
     },
-    #[cfg(feature = "naga-lighting-write-lab")]
+    #[cfg(feature = "naga-lighting-editor")]
     LightingPreviewStatus {
         connection: crate::inventory::UsbConnectionId,
         job: ProfileId,

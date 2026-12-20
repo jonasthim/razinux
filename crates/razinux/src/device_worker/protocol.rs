@@ -131,13 +131,13 @@ pub(super) enum Operation {
         runtime: PathBuf,
         draft: razinux_core::ipc::PowerApplyDraft,
     },
-    #[cfg(feature = "naga-lighting-write-lab")]
+    #[cfg(feature = "naga-lighting-editor")]
     ApplyLighting {
         target: super::dpi::Target,
         runtime: PathBuf,
         draft: razinux_core::ipc::LightingApplyDraft,
     },
-    #[cfg(feature = "naga-lighting-write-lab")]
+    #[cfg(feature = "naga-lighting-editor")]
     PreviewWiredLighting {
         target: super::dpi::Target,
         runtime: PathBuf,
@@ -246,11 +246,11 @@ pub(super) enum Reply {
     PowerApplied {
         outcome: razinux_core::ipc::PowerApplyOutcome,
     },
-    #[cfg(feature = "naga-lighting-write-lab")]
+    #[cfg(feature = "naga-lighting-editor")]
     LightingApplied {
         outcome: razinux_core::ipc::LightingApplyOutcome,
     },
-    #[cfg(feature = "naga-lighting-write-lab")]
+    #[cfg(feature = "naga-lighting-editor")]
     LightingPreviewed {
         outcome: razinux_core::ipc::LightingPreviewOutcome,
     },

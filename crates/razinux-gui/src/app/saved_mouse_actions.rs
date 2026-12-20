@@ -10,7 +10,7 @@ use crate::ui::{
     state::{DeviceSection, DockState, Route},
 };
 use eframe::egui::{Id, Pos2, Rect, Ui, Vec2};
-#[cfg(feature = "naga-lighting-write-lab")]
+#[cfg(feature = "naga-lighting-editor")]
 use razinux_core::inventory::UsbConnectionId;
 use razinux_core::{
     ProfileId,
@@ -255,7 +255,7 @@ impl DesktopApp {
     }
 
     pub(super) fn close_gear_saved_mouse(&mut self) {
-        #[cfg(feature = "naga-lighting-write-lab")]
+        #[cfg(feature = "naga-lighting-editor")]
         if self.gear_saved_mouse.is_some() && matches!(self.route, Route::NativeLighting(_)) {
             self.native_lighting.stop_preview();
         }
@@ -271,7 +271,7 @@ impl DesktopApp {
         ui: &Ui,
         content: Rect,
         target: (ProfileId, DeviceId),
-        #[cfg(feature = "naga-lighting-write-lab")] connection: Option<&UsbConnection>,
+        #[cfg(feature = "naga-lighting-editor")] connection: Option<&UsbConnection>,
     ) {
         use crate::ui::{theme, widgets as w};
         let editing = self.gear_saved_mouse.is_some();
@@ -319,7 +319,7 @@ impl DesktopApp {
                 self.close_gear_saved_mouse();
             } else {
                 self.gear_saved_mouse = Some(target);
-                #[cfg(feature = "naga-lighting-write-lab")]
+                #[cfg(feature = "naga-lighting-editor")]
                 if self.route == Route::NativeLighting(handle)
                     && connection.is_some_and(UsbConnection::is_naga_lighting_lab_connection)
                     && self.native_lighting.result(handle).is_none()
@@ -507,7 +507,7 @@ impl DesktopApp {
         content: Rect,
         profile: ProfileId,
         device: DeviceId,
-        #[cfg(feature = "naga-lighting-write-lab")] preview: Option<UsbConnectionId>,
+        #[cfg(feature = "naga-lighting-editor")] preview: Option<UsbConnectionId>,
     ) {
         let id = Id::unique(("saved-mouse-lighting", profile, device));
         let Some((slider, saved)) = saved_mouse_lighting(&self.workspace, profile, device) else {
@@ -530,7 +530,7 @@ impl DesktopApp {
         let previous = draft.edited;
         let mut edited = previous;
         let caption = "SAVED SETTINGS · PREVIEW UNAVAILABLE";
-        #[cfg(feature = "naga-lighting-write-lab")]
+        #[cfg(feature = "naga-lighting-editor")]
         let caption = preview.map_or(caption, |handle| {
             self.native_lighting.saved_preview_caption(handle, previous)
         });
@@ -547,7 +547,7 @@ impl DesktopApp {
         });
         if interactive && draft.baseline.permits_edit(edited) {
             draft.edited = edited;
-            #[cfg(feature = "naga-lighting-write-lab")]
+            #[cfg(feature = "naga-lighting-editor")]
             if let Some(handle) = preview {
                 self.native_lighting
                     .queue_saved_preview(handle, previous, edited);
@@ -589,7 +589,7 @@ impl DesktopApp {
             },
             "",
         );
-        #[cfg(feature = "naga-lighting-write-lab")]
+        #[cfg(feature = "naga-lighting-editor")]
         if matches!(action, Some(DockAction::Discard | DockAction::Save))
             && self.gear_saved_mouse == Some(key)
             && matches!(self.route, Route::NativeLighting(_))

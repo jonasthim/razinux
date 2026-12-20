@@ -232,11 +232,12 @@ fn wired_wheel_trial_replays_only_the_pinned_static_and_off_reports() {
         WiredWheelEffectTrial::current(&baseline),
         Ok(WheelTrialEffect::Off)
     );
-    let edit = WiredWheelEffectTrial::new(&baseline, WheelTrialEffect::Static).unwrap();
+    let edit = WiredWheelEffectTrial::new(&baseline, WheelTrialEffect::Static([0x24, 0x68, 0xac]))
+        .unwrap();
     let applied = edit.apply_with_transport(&mut encoder, &mut send).unwrap();
     assert_eq!(
         WiredWheelEffectTrial::current(&applied),
-        Ok(WheelTrialEffect::Static)
+        Ok(WheelTrialEffect::Static([0x24, 0x68, 0xac]))
     );
     let restore = WiredWheelEffectTrial::new(&applied, WheelTrialEffect::Off).unwrap();
     assert_eq!(
@@ -260,6 +261,45 @@ fn wired_wheel_trial_replays_only_the_pinned_static_and_off_reports() {
 
 #[cfg(feature = "naga-wired-wheel-lighting-trial")]
 #[test]
+fn wired_wheel_colours_match_synapse_and_restore_off() {
+    use razinux_protocol::naga_pro::wired_effect_edit::{WheelTrialEffect, WiredWheelEffectTrial};
+
+    #[derive(Deserialize)]
+    struct ColourTrace {
+        colour: [u8; 3],
+        request: String,
+    }
+
+    let traces: Vec<ColourTrace> =
+        serde_json::from_str(include_str!("fixtures/naga-wired-wheel-colours.json")).unwrap();
+    let mut lab = LightingLab::new(Fault::None);
+    let mut encoder = Protocol25Encoder::default();
+    let mut send = |request: &[u8; 90]| lab.exchange(request);
+    let baseline = WiredWheelEffectTrial::read(&mut encoder, &mut send).unwrap();
+    let mut snapshot = baseline.clone();
+    for trace in &traces {
+        let selected = WheelTrialEffect::Static(trace.colour);
+        let change = WiredWheelEffectTrial::new(&snapshot, selected).unwrap();
+        snapshot = change
+            .apply_with_transport(&mut encoder, &mut send)
+            .unwrap();
+        assert_eq!(WiredWheelEffectTrial::current(&snapshot), Ok(selected));
+    }
+    let off = WiredWheelEffectTrial::new(&snapshot, WheelTrialEffect::Off).unwrap();
+    assert_eq!(
+        off.apply_with_transport(&mut encoder, send).unwrap(),
+        baseline
+    );
+    assert_eq!(lab.writes.len(), traces.len() + 1);
+    for (request, trace) in lab.writes.iter().zip(traces) {
+        let mut reference = decode(&trace.request);
+        reference[1] = request[1];
+        assert_eq!(request, &reference);
+    }
+}
+
+#[cfg(feature = "naga-wired-wheel-lighting-trial")]
+#[test]
 fn wired_wheel_trial_checks_firmware_and_the_same_light_state_at_apply() {
     use razinux_protocol::naga_pro::wired_effect_edit::{WheelTrialEffect, WiredWheelEffectTrial};
 
@@ -267,12 +307,13 @@ fn wired_wheel_trial_checks_firmware_and_the_same_light_state_at_apply() {
     let mut encoder = Protocol25Encoder::default();
     let baseline =
         WiredWheelEffectTrial::read(&mut encoder, |request| lab.exchange(request)).unwrap();
-    let edit = WiredWheelEffectTrial::new(&baseline, WheelTrialEffect::Static).unwrap();
+    let edit = WiredWheelEffectTrial::new(&baseline, WheelTrialEffect::Static([0x24, 0x68, 0xac]))
+        .unwrap();
     lab.brightness[2] = 50;
     let changed =
         WiredWheelEffectTrial::read(&mut encoder, |request| lab.exchange(request)).unwrap();
     assert_eq!(
-        WiredWheelEffectTrial::new(&changed, WheelTrialEffect::Static),
+        WiredWheelEffectTrial::new(&changed, WheelTrialEffect::Static([0x24, 0x68, 0xac])),
         Err(PlanError::UnsupportedBaseline)
     );
     assert_eq!(

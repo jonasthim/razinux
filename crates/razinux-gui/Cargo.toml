@@ -10,6 +10,7 @@ default = [
     "naga-side-button-wired-trial",
     "naga-dpi-wired",
     "naga-wired-wheel-lighting-trial",
+    "naga-wired-brightness-trial",
 ]
 keyboard-onboard-key-write-lab = ["dep:serde", "dep:serde_json", "razinux-service/keyboard-onboard-key-write-lab"]
 naga-onboard-profile-write-lab = ["razinux-service/naga-onboard-profile-write-lab"]
@@ -20,8 +21,10 @@ naga-dpi-editor = ["razinux-service/naga-dpi-editor"]
 naga-dpi-write-lab = ["naga-dpi-editor", "razinux-service/naga-dpi-write-lab"]
 naga-dpi-wired = ["naga-dpi-editor", "razinux-service/naga-dpi-wired"]
 viper-dpi-write-lab = ["razinux-service/viper-dpi-write-lab"]
-naga-lighting-write-lab = ["razinux-service/naga-lighting-write-lab"]
+naga-lighting-editor = ["razinux-service/naga-lighting-editor"]
+naga-lighting-write-lab = ["naga-lighting-editor", "razinux-service/naga-lighting-write-lab"]
 naga-wired-wheel-lighting-trial = ["razinux-service/naga-wired-wheel-lighting-trial"]
+naga-wired-brightness-trial = ["naga-lighting-editor", "naga-wired-wheel-lighting-trial", "razinux-service/naga-wired-brightness-trial"]
 naga-polling-write-lab = ["razinux-service/naga-polling-write-lab"]
 viper-polling-write-lab = ["razinux-service/viper-polling-write-lab"]
 naga-power-write-lab = ["razinux-service/naga-power-write-lab"]
