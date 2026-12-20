@@ -44,7 +44,7 @@ wired plates and the twelve-button plate through the linked receiver.
 
 ## What you can use today
 
-The 0.1.37 release consolidates development milestones 0.1.34–0.1.36 for nine older wired mouse variants. The preceding 0.1.33 release consolidated milestones 0.1.19–0.1.32. The linked notes retain each milestone’s validation scope.
+The 0.1.41 release consolidates development milestones 0.1.38–0.1.40 with saved Performance for thirty additional mouse products. The 0.1.37 release consolidates development milestones 0.1.34–0.1.36 for nine older wired mouse variants. The preceding 0.1.33 release consolidated milestones 0.1.19–0.1.32. The linked notes retain each milestone’s validation scope.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
