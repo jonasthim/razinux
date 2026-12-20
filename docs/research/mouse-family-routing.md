@@ -171,3 +171,5 @@ Cobra Pro interfaces, on-device setting readback and Bluetooth routing
 remain open. The first physical USB check should record the complete
 device parent, interface and report descriptors before issuing a
 read-only request on the observed control endpoint.
+
+[HyperSpeed and Orochi receiver performance routes](hyperspeed-receiver-routes.md) records the distinct product 180, 148 and 224 constructor and polling routes with isolated reference fixtures.
