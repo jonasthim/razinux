@@ -1998,3 +1998,47 @@ Both reopened the saved workspace and preserved the database after removal.
 [Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49742938237) ·
 [Nonpublishing preview](https://github.com/jonasthim/razinux/actions/runs/49747164312) ·
 [Publication](https://github.com/jonasthim/razinux/actions/runs/49747544764)
+
+## Verified 0.1.9 release
+
+The accepted package imported edited Synapse 4 keyboard profiles for the six new models. The packaged desktop exercised the 66-key BlackWidow V3 Mini HyperSpeed and 79-key BlackWidow V4 75% layouts, saved Game mode and restored one Base key assignment. The other keys, linked macro and saved workspace survived restarting the desktop and service. All checks used private, hardware-disabled sessions.
+
+An isolated AppImage upgrade replaced the idle 0.1.8 protocol 73 resident with protocol 74. The binary AUR recipe rebuilt against the accepted Arch package and matched its payload.
+
+All ten public downloads matched the accepted build of `d11a5409e6e7e052c949a572e165b0b21d8f0f66` and its nonpublishing preview. Main CI 50635065605, preview 50636909834 and publication 50637402438 completed successfully.
+
+- Accepted checksum manifest SHA-256 `aaf6e5edad23df1b782091e25ea4f2ac26745ea4a329ff37591a25cd9a74ef2a`
+- BlackWidow V3 Mini HyperSpeed desktop receipt SHA-256 `0c491a52d2ba3dc9555d7b5dedf5c9c1fcba5c584783a05800a81e144994105a`
+- BlackWidow V4 75% desktop receipt SHA-256 `c2d6d3b56ab2e7f23c20807e27f2247dc391974b8eb3568730c4cdbc7fa92324`
+- AppImage upgrade receipt manifest SHA-256 `253be84bebd85fc21bb4790ba8ea369874efa2357cd9d44f2486dc9e6bb1da98`
+- Binary AUR rebuild receipt manifest SHA-256 `920a1929af8f3c272ff59610107c6b3018ba763d3585e1e31be468a4c52e9a89`
+- Public download verification receipt SHA-256 `5b4d0346c2a4ed72ae2db919b367e8508f79568aa7e9803b3a9836ba3a4355cc`
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.9) · [Release notes](releases/v0.1.9.md)
+
+## Verified 0.1.10 release
+
+The packaged desktop imported original Viper Ultimate, DeathAdder V2 Pro and Viper V2 Pro assignments. In the isolated workspace it rebound Secondary click on the second layer from Forward to Back while retaining repeat, restored a paired Side front hold to Forward on both layers, and preserved the remaining assignments and macros after a resident restart.
+
+The packaged desktop also imported the original edited BlackShark V2 HyperSpeed, Kraken V3 Pro and Kraken V4 equaliser profiles. All saved banks and the current preset survived restart. The five pinned Windows APO packages returned bit-exact reference outputs on the measured virtual route; the independent retained Linux mixed-EQ graph also matched. Physical endpoint application remains pending.
+
+An AppImage upgrade replaced an idle protocol 74 resident with protocol 75. The binary AUR recipe rebuilt against the exact Arch package. All six main CI checks passed, and the ten public downloads matched the accepted build and nonpublishing preview.
+
+| Evidence | SHA-256 |
+| --- | --- |
+| Accepted checksum manifest | `94c13d4c2d05ff0a581c9e82ec2a26b7bb0d11aff686b8057804d5977992e17a` |
+| Public download verification receipt | `5263223f46169f31bc518f61d2defac8e03725350f06b3e26b5ff93d2331e1a6` |
+| AppImage upgrade receipt | `f21fbc446fa201f495754be4ab8f04bb0bdc5967578dbfb2fbc6c16acd8b05e6` |
+| AUR rebuild receipt | `7ebf53d0d1648ad82d46178dcf6c4d211da2edf710d65af7276f5ae48ee6c558` |
+| Viper Ultimate desktop | `51dc33cda5927b06535f4e8ad3b400dfefe23e5e6e3909927c830b4569655b1e` |
+| DeathAdder V2 Pro desktop | `23125485c86986fb96671dec5186efd1f8f14337130bbba2d584a6543f604883` |
+| Viper V2 Pro desktop | `74a048a2d4a200b331f78c22104ab984312f4be19259f612a01ab493b961cd4a` |
+| Kraken V4 desktop | `a2b5a905c2427fe93c05b5f9c6b31bdb0b0720c834ea63b564fe587c4e11c9e3` |
+| BlackShark V2 HyperSpeed desktop | `c15366ad1f33ab6488c9dfa6405c9cb0557fa74fdc30d06d417f036aed926e5a` |
+| Kraken V3 Pro desktop | `707042f42cef3096e52dd25a33257f39a3646de4f8c9dc95fdf7d1203961eaf9` |
+
+The [product page](https://razinux.thim.dev/) matches GitHub Pages commit `6bfaa1ab08cbfec07abdffb542bcd7344cc33711` with live HTML SHA-256 `cbaa1b8df585c185ae3705fd44590f6d8ddc0e3a79a9ca2216c22c90519dc295`.
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.10) · [Release notes](releases/v0.1.10.md) · [Exact main CI](https://github.com/jonasthim/razinux/actions/runs/50642027285) · [Nonpublishing preview](https://github.com/jonasthim/razinux/actions/runs/50643754593) · [Publication](https://github.com/jonasthim/razinux/actions/runs/50644182209)
+
+Source commit `7f725f8031be4809bcfef5a655b7be12e535fc85`.
