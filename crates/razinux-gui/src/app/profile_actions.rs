@@ -267,6 +267,19 @@ impl DesktopApp {
             }
             SynapseRecord::Profile(index) => index,
         };
+        if razinux_core::workspace::DigitalKeyboardModel::from_product(source.file.product_id)
+            .is_some()
+        {
+            match source.file.draft_digital_keyboard_family_profile(index) {
+                Ok(import) => {
+                    *bundle = Some(import.bundle);
+                    source.skipped_key_assignments = import.skipped_assignments;
+                    self.profile_pages.error = None;
+                }
+                Err(error) => self.profile_pages.error = Some(error.to_string()),
+            }
+            return;
+        }
         if source.file.product_id == razinux_core::synapse4::BLACKWIDOW_V4_PROFILE_PRODUCT {
             match source.file.draft_blackwidow_v4_profile(index) {
                 Ok(import) => {

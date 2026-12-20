@@ -905,7 +905,7 @@ pub use saved_mouse_effect::{
 
 mod keyboard_profiles;
 pub use keyboard_profiles::{
-    ActuationPair, ImportedKeyboardProfile, MAX_KEYBOARD_REPEAT_RATE,
+    ActuationPair, DigitalKeyboardModel, ImportedKeyboardProfile, MAX_KEYBOARD_REPEAT_RATE,
     SavedContinuousRapidTriggerEdit, SavedGameMode, SavedGameModeEdit, SavedGameModeSetting,
     SavedGameModeState, SavedHuntsmanKeyEdit, SavedKeyActuation, SavedKeyRapidTriggerEdit,
     SavedKeyboardAction, SavedKeyboardActuation, SavedKeyboardAssignment, SavedKeyboardLayer,

@@ -177,6 +177,214 @@ pub(crate) fn geometry(
     keys
 }
 
+/// Reuse the original Razinux keycap art with the measured compact physical layouts.
+pub(crate) fn saved_digital_geometry(
+    model: razinux_core::workspace::DigitalKeyboardModel,
+) -> Vec<LayoutKey> {
+    use razinux_core::{synapse4::saved_keyboard_name, workspace::DigitalKeyboardModel};
+    let mut keys = geometry(Position::Ansi, |usage| (saved_keyboard_name(usage), None));
+    let positions = match model {
+        DigitalKeyboardModel::BlackWidowV3MiniHyperSpeed => MINI_POSITIONS,
+        DigitalKeyboardModel::BlackWidowV475 => COMPACT_POSITIONS,
+        _ => {
+            keys.retain(|key| model.input_usages().contains(&key.usage) || key.usage == 227);
+            return keys;
+        }
+    };
+    positions
+        .iter()
+        .map(|position| {
+            let (usage, x, y, width, height) = *position;
+            let mut key = if usage == 0 {
+                LayoutKey {
+                    #[cfg(feature = "keyboard-onboard-key-write-lab")]
+                    selector: None,
+                    usage,
+                    definition: KeyDefinition {
+                        code: "display-only-fn".into(),
+                        name: "Fn".into(),
+                        label: "Fn".into(),
+                        x,
+                        y,
+                        width,
+                        height,
+                        top_overhang: None,
+                    },
+                }
+            } else {
+                keys.remove(
+                    keys.iter()
+                        .position(|key| key.usage == usage)
+                        .expect("known keyboard usage"),
+                )
+            };
+            key.definition.x = x;
+            key.definition.y = y;
+            key.definition.width = width;
+            key.definition.height = height;
+            key
+        })
+        .collect()
+}
+
+// Ordinary USB key positions in rounded quarter-key units. The two
+// display-only controls at usage 0 and 227 have no admitted input mapping.
+type PhysicalKeyPosition = (u8, f32, f32, f32, f32);
+const MINI_POSITIONS: &[PhysicalKeyPosition] = &[
+    (41, 0.0, 0.0, 1.0, 1.0),
+    (30, 1.0, 0.0, 1.0, 1.0),
+    (31, 2.0, 0.0, 1.0, 1.0),
+    (32, 3.0, 0.0, 1.0, 1.0),
+    (33, 4.0, 0.0, 1.0, 1.0),
+    (34, 5.0, 0.0, 1.0, 1.0),
+    (35, 6.0, 0.0, 1.0, 1.0),
+    (36, 7.0, 0.0, 1.0, 1.0),
+    (37, 8.0, 0.0, 1.0, 1.0),
+    (38, 9.0, 0.0, 1.0, 1.0),
+    (39, 10.0, 0.0, 1.0, 1.0),
+    (45, 11.0, 0.0, 1.0, 1.0),
+    (46, 12.0, 0.0, 1.0, 1.0),
+    (42, 13.0, 0.0, 2.0, 1.0),
+    (76, 15.0, 0.0, 1.0, 1.0),
+    (43, 0.0, 1.0, 1.5, 1.0),
+    (20, 1.5, 1.0, 1.0, 1.0),
+    (26, 2.5, 1.0, 1.0, 1.0),
+    (8, 3.5, 1.0, 1.0, 1.0),
+    (21, 4.5, 1.0, 1.0, 1.0),
+    (23, 5.5, 1.0, 1.0, 1.0),
+    (28, 6.5, 1.0, 1.0, 1.0),
+    (24, 7.5, 1.0, 1.0, 1.0),
+    (12, 8.5, 1.0, 1.0, 1.0),
+    (18, 9.5, 1.0, 1.0, 1.0),
+    (19, 10.5, 1.0, 1.0, 1.0),
+    (47, 11.5, 1.0, 1.0, 1.0),
+    (48, 12.5, 1.0, 1.0, 1.0),
+    (49, 13.5, 1.0, 1.5, 1.0),
+    (75, 15.0, 1.0, 1.0, 1.0),
+    (57, 0.0, 2.0, 1.75, 1.0),
+    (4, 1.75, 2.0, 1.0, 1.0),
+    (22, 2.75, 2.0, 1.0, 1.0),
+    (7, 3.75, 2.0, 1.0, 1.0),
+    (9, 4.75, 2.0, 1.0, 1.0),
+    (10, 5.75, 2.0, 1.0, 1.0),
+    (11, 6.75, 2.0, 1.0, 1.0),
+    (13, 7.75, 2.0, 1.0, 1.0),
+    (14, 8.75, 2.0, 1.0, 1.0),
+    (15, 9.75, 2.0, 1.0, 1.0),
+    (51, 10.75, 2.0, 1.0, 1.0),
+    (52, 11.75, 2.0, 1.0, 1.0),
+    (40, 12.75, 2.0, 2.25, 1.0),
+    (78, 15.0, 2.0, 1.0, 1.0),
+    (225, 0.0, 3.0, 2.25, 1.0),
+    (29, 2.25, 3.0, 1.0, 1.0),
+    (27, 3.25, 3.0, 1.0, 1.0),
+    (6, 4.25, 3.0, 1.0, 1.0),
+    (25, 5.25, 3.0, 1.0, 1.0),
+    (5, 6.25, 3.0, 1.0, 1.0),
+    (17, 7.25, 3.0, 1.0, 1.0),
+    (16, 8.25, 3.0, 1.0, 1.0),
+    (54, 9.25, 3.0, 1.0, 1.0),
+    (55, 10.25, 3.0, 1.0, 1.0),
+    (56, 11.25, 3.0, 1.0, 1.0),
+    (229, 12.25, 3.0, 1.75, 1.0),
+    (82, 14.0, 3.0, 1.0, 1.0),
+    (73, 15.0, 3.0, 1.0, 1.0),
+    (224, 0.0, 4.0, 1.25, 1.0),
+    (227, 1.25, 4.0, 1.25, 1.0),
+    (226, 2.5, 4.0, 1.25, 1.0),
+    (44, 3.75, 4.0, 6.25, 1.0),
+    (230, 10.0, 4.0, 1.0, 1.0),
+    (0, 11.0, 4.0, 1.0, 1.0),
+    (228, 12.0, 4.0, 1.0, 1.0),
+    (80, 13.0, 4.0, 1.0, 1.0),
+    (81, 14.0, 4.0, 1.0, 1.0),
+    (79, 15.0, 4.0, 1.0, 1.0),
+];
+
+const COMPACT_POSITIONS: &[PhysicalKeyPosition] = &[
+    (41, 0.0, 0.0, 1.0, 1.0),
+    (58, 1.25, 0.0, 1.0, 1.0),
+    (59, 2.25, 0.0, 1.0, 1.0),
+    (60, 3.25, 0.0, 1.0, 1.0),
+    (61, 4.25, 0.0, 1.0, 1.0),
+    (62, 5.5, 0.0, 1.0, 1.0),
+    (63, 6.5, 0.0, 1.0, 1.0),
+    (64, 7.5, 0.0, 1.0, 1.0),
+    (65, 8.5, 0.0, 1.0, 1.0),
+    (66, 9.75, 0.0, 1.0, 1.0),
+    (67, 10.75, 0.0, 1.0, 1.0),
+    (68, 11.75, 0.0, 1.0, 1.0),
+    (69, 12.75, 0.0, 1.0, 1.0),
+    (53, 0.0, 1.25, 1.0, 1.0),
+    (30, 1.0, 1.25, 1.0, 1.0),
+    (31, 2.0, 1.25, 1.0, 1.0),
+    (32, 3.0, 1.25, 1.0, 1.0),
+    (33, 4.0, 1.25, 1.0, 1.0),
+    (34, 5.0, 1.25, 1.0, 1.0),
+    (35, 6.0, 1.25, 1.0, 1.0),
+    (36, 7.0, 1.25, 1.0, 1.0),
+    (37, 8.0, 1.25, 1.0, 1.0),
+    (38, 9.0, 1.25, 1.0, 1.0),
+    (39, 10.0, 1.25, 1.0, 1.0),
+    (45, 11.0, 1.25, 1.0, 1.0),
+    (46, 12.0, 1.25, 1.0, 1.0),
+    (42, 13.0, 1.25, 2.0, 1.0),
+    (76, 15.0, 1.25, 1.0, 1.0),
+    (43, 0.0, 2.25, 1.5, 1.0),
+    (20, 1.5, 2.25, 1.0, 1.0),
+    (26, 2.5, 2.25, 1.0, 1.0),
+    (8, 3.5, 2.25, 1.0, 1.0),
+    (21, 4.5, 2.25, 1.0, 1.0),
+    (23, 5.5, 2.25, 1.0, 1.0),
+    (28, 6.5, 2.25, 1.0, 1.0),
+    (24, 7.5, 2.25, 1.0, 1.0),
+    (12, 8.5, 2.25, 1.0, 1.0),
+    (18, 9.5, 2.25, 1.0, 1.0),
+    (19, 10.5, 2.25, 1.0, 1.0),
+    (47, 11.5, 2.25, 1.0, 1.0),
+    (48, 12.5, 2.25, 1.0, 1.0),
+    (49, 13.5, 2.25, 1.5, 1.0),
+    (75, 15.0, 2.25, 1.0, 1.0),
+    (57, 0.0, 3.25, 1.75, 1.0),
+    (4, 1.75, 3.25, 1.0, 1.0),
+    (22, 2.75, 3.25, 1.0, 1.0),
+    (7, 3.75, 3.25, 1.0, 1.0),
+    (9, 4.75, 3.25, 1.0, 1.0),
+    (10, 5.75, 3.25, 1.0, 1.0),
+    (11, 6.75, 3.25, 1.0, 1.0),
+    (13, 7.75, 3.25, 1.0, 1.0),
+    (14, 8.75, 3.25, 1.0, 1.0),
+    (15, 9.75, 3.25, 1.0, 1.0),
+    (51, 10.75, 3.25, 1.0, 1.0),
+    (52, 11.75, 3.25, 1.0, 1.0),
+    (40, 12.75, 3.25, 2.25, 1.0),
+    (78, 15.0, 3.25, 1.0, 1.0),
+    (225, 0.0, 4.25, 2.25, 1.0),
+    (29, 2.25, 4.25, 1.0, 1.0),
+    (27, 3.25, 4.25, 1.0, 1.0),
+    (6, 4.25, 4.25, 1.0, 1.0),
+    (25, 5.25, 4.25, 1.0, 1.0),
+    (5, 6.25, 4.25, 1.0, 1.0),
+    (17, 7.25, 4.25, 1.0, 1.0),
+    (16, 8.25, 4.25, 1.0, 1.0),
+    (54, 9.25, 4.25, 1.0, 1.0),
+    (55, 10.25, 4.25, 1.0, 1.0),
+    (56, 11.25, 4.25, 1.0, 1.0),
+    (229, 12.25, 4.25, 1.75, 1.0),
+    (82, 14.0, 4.25, 1.0, 1.0),
+    (73, 15.0, 4.25, 1.0, 1.0),
+    (224, 0.0, 5.25, 1.25, 1.0),
+    (227, 1.25, 5.25, 1.25, 1.0),
+    (226, 2.5, 5.25, 1.25, 1.0),
+    (44, 3.75, 5.25, 6.25, 1.0),
+    (230, 10.0, 5.25, 1.0, 1.0),
+    (0, 11.0, 5.25, 1.0, 1.0),
+    (228, 12.0, 5.25, 1.0, 1.0),
+    (80, 13.0, 5.25, 1.0, 1.0),
+    (81, 14.0, 5.25, 1.0, 1.0),
+    (79, 15.0, 5.25, 1.0, 1.0),
+];
+
 // Rows use key units. Unmapped ordinary keys keep their physical positions.
 // The pinned selector tables omit the dedicated buttons and the Fn key.
 #[rustfmt::skip]
@@ -326,6 +534,43 @@ mod tests {
                 .find(|key| key.code == "KEY_ENTER")
                 .unwrap();
             assert!(keypad_enter.rect.height() > 2. * enter.rect.height());
+        }
+    }
+}
+
+#[test]
+fn saved_digital_geometry_matches_each_measured_layout() {
+    use razinux_core::workspace::DigitalKeyboardModel;
+    use std::collections::BTreeSet;
+
+    for model in [
+        DigitalKeyboardModel::BlackWidowV3,
+        DigitalKeyboardModel::BlackWidowV3MiniHyperSpeed,
+        DigitalKeyboardModel::BlackWidowV3Pro,
+        DigitalKeyboardModel::BlackWidowV4X,
+        DigitalKeyboardModel::DeathStalkerV2,
+        DigitalKeyboardModel::BlackWidowV475,
+    ] {
+        let keys = saved_digital_geometry(model);
+        let editable: BTreeSet<_> = keys
+            .iter()
+            .filter(|key| model.input_usages().contains(&key.usage))
+            .map(|key| key.usage)
+            .collect();
+        assert_eq!(editable, model.input_usages().iter().copied().collect());
+        for (index, key) in keys.iter().enumerate() {
+            let a = &key.definition;
+            assert!(a.width > 0. && a.height > 0.);
+            for other in &keys[index + 1..] {
+                let b = &other.definition;
+                assert!(
+                    (a.x + a.width).min(b.x + b.width) <= a.x.max(b.x)
+                        || (a.y + a.height).min(b.y + b.height) <= a.y.max(b.y),
+                    "{} overlaps {}",
+                    a.name,
+                    b.name
+                );
+            }
         }
     }
 }

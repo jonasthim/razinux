@@ -269,6 +269,22 @@ pub(super) fn prepare_deathadder_v3_hyperspeed(args: &[OsString]) -> ExitCode {
     )
 }
 
+pub(super) fn prepare_keyboard_family(args: &[OsString]) -> ExitCode {
+    prepare_profile(
+        args,
+        "digital-keyboard",
+        "BlackWidow V3, V3 Mini HyperSpeed, V3 Pro, V4 X, V4 75% or DeathStalker V2",
+        |file, index| {
+            let import = file.draft_digital_keyboard_family_profile(index)?;
+            if import.skipped_assignments > 0 {
+                eprintln!("Skipped {} key assignments", import.skipped_assignments);
+            }
+            Ok(import.bundle)
+        },
+        None,
+    )
+}
+
 pub(super) fn prepare_blackwidow_v4(args: &[OsString]) -> ExitCode {
     prepare_profile(
         args,

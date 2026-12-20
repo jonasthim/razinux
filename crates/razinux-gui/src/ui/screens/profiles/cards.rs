@@ -139,10 +139,13 @@ pub(super) fn show(
                                     },
                                     ImportedKeyboardProfile::BlackWidowV4 {
                                         assignments, ..
-                                    } => match assignments.len() {
-                                        1 => "1 remap".into(),
-                                        count => format!("{count} remaps"),
-                                    },
+                                    }
+                                    | ImportedKeyboardProfile::Digital { assignments, .. } => {
+                                        match assignments.len() {
+                                            1 => "1 remap".into(),
+                                            count => format!("{count} remaps"),
+                                        }
+                                    }
                                 };
                                 (device, keyboard.name(), Some("Not assigned"), summary)
                             });

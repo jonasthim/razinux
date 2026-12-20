@@ -29,7 +29,7 @@ mod viper_v3_pro;
 
 pub use basilisk_v3::BASILISK_V3_PROFILE_PRODUCT;
 pub use blackwidow_v4::{
-    BLACKWIDOW_V4_PROFILE_PRODUCT, BlackWidowProfileImport, blackwidow_v4_key_name,
+    BLACKWIDOW_V4_PROFILE_PRODUCT, DigitalKeyboardProfileImport, blackwidow_v4_key_name,
 };
 pub use cobra_pro::COBRA_PRO_PROFILE_PRODUCT;
 pub use deathadder_v3_hyperspeed::{

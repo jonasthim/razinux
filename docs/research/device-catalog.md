@@ -732,3 +732,7 @@ processing and runtime outputs remain open.
 The [legacy and Pro mouse configuration study](legacy-pro-mouse-configurations.md)
 records the six additional product configurations, their original saved export
 handlers and native driver entrypoints.
+
+The [digital keyboard family study](digital-keyboard-family.md) records
+the saved configuration factories, profile handlers, key layouts and
+Windows driver entrypoints for six additional keyboard models.

@@ -320,6 +320,11 @@ pub(super) fn show(
             ImportedKeyboardProfile::BlackWidowV4 {
                 assignments,
                 game_mode,
+            }
+            | ImportedKeyboardProfile::Digital {
+                assignments,
+                game_mode,
+                ..
             } => {
                 let macros = assignments
                     .iter()

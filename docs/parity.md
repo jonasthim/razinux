@@ -441,3 +441,11 @@ Viper V2 Pro, Basilisk V3 Pro and Basilisk V3 X HyperSpeed using the
 These profiles retain the supported DPI stages, axis preferences, polling fields
 and available brightness data. The six models remain unassigned to local hardware.
 Live controls and saved button assignments require further reference validation.
+
+Saved keyboard import and editing now extends to BlackWidow V3, V3 Mini
+HyperSpeed, V3 Pro, V4 X, V4 75% and DeathStalker V2, with their own measured
+ordinary US key positions and saved Game mode. The settings editor keeps
+supported keyboard assignments, repeat and linked macros in an unassigned
+workspace profile. [Reference evidence](research/digital-keyboard-family.md)
+records the source, renderer data and profile replay. Other input functions,
+regional layouts and live firmware changes remain pending.
