@@ -2158,3 +2158,27 @@ The [product page](https://razinux.thim.dev/) matched GitHub Pages commit `5facb
 [Exact main CI](https://github.com/jonasthim/razinux/actions/runs/50658094734) ·
 [Nonpublishing preview](https://github.com/jonasthim/razinux/actions/runs/50659944213) ·
 [Publication](https://github.com/jonasthim/razinux/actions/runs/50660589373)
+
+## Verified 0.1.16 release
+
+The exact packaged desktop edited saved bass boost, sound normalisation and voice clarity for BlackShark V2 HyperSpeed, Kraken V3 Pro and Kraken V4. Three isolated desktop trials exercised the measured independent switches and the Kraken V4 mutually exclusive enhancement control, preserving other settings and confirming the saved workspace after restarting. The profiles remained unassigned to local hardware. Physical endpoint application remains pending.
+
+An isolated AppImage upgrade replaced an idle protocol 80 resident with protocol 81. The binary AUR recipe rebuilt against the accepted Arch package and matched its executables, setup utility and device-access policy payload.
+
+All ten public downloads matched the accepted build of `96120177f266dad3699d4bff80a29b1b141efdcb` and its nonpublishing preview.
+
+- Accepted checksum manifest SHA-256 `d78d727ca14795e661b4bc958251827af1eaf8b643fa4200cf135d8afb1e19bc`
+- BlackShark V2 HyperSpeed desktop receipt SHA-256 `7a455c164901ccacd0570878144713685ed91bf802c356e1947c2a8b54fb10ba`
+- Kraken V3 Pro desktop receipt SHA-256 `97c64e8bfef5a6f35c62151e50545d4762b5087d09ddfea4e94c3117473a2048`
+- Kraken V4 desktop receipt SHA-256 `c8b4b5dd84f71a4a9e8152ce0a282c822e5275edff12602304d8ade77dd08059`
+- AppImage upgrade receipt manifest SHA-256 `2fff2de4776e608953148e1bd6e450ef8ed65be4740488068199bce08ebc8c16`
+- Binary AUR rebuild receipt manifest SHA-256 `8297e828d28c7f27ca1ad84d87bbb115e482eb5b01259a143b200e58312614ee`
+- Public download verification receipt SHA-256 `e79f027f69430586594dbbe15fbf9bb0dd8f3b6c850d3a824caae946d4317336`
+
+The [product page](https://razinux.thim.dev/) matched deployed GitHub Pages commit `ec1b3b38dfea60abc4820439bbc3e3441ab04752` with live HTML SHA-256 `4e060a3a40eead016528aa1b9b6dc830dcb6cf195e3a01cfb82870a8f7ef59a3`.
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.16) ·
+[Release notes](releases/v0.1.16.md) ·
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/50661422887) ·
+[Nonpublishing preview](https://github.com/jonasthim/razinux/actions/runs/50663405170) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/50663797390)
