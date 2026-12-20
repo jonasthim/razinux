@@ -950,8 +950,8 @@ impl PairedLayerHoldLayout {
         input: MouseBindingInput,
     ) -> &'static [MouseProfileNavigation] {
         use MouseProfileNavigation::*;
-        if !self.supports(input)
-            && !(self == Self::BasiliskV3XHyperSpeed && input == MouseBindingInput::FunctionButton)
+        if !(self.supports(input)
+            || (self == Self::BasiliskV3XHyperSpeed && input == MouseBindingInput::FunctionButton))
         {
             return &[];
         }
