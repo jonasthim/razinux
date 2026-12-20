@@ -27,6 +27,10 @@ impl Draft {
         }
     }
 
+    pub(super) fn mark_saved(&mut self) {
+        self.base.clone_from(&self.edited);
+    }
+
     fn dirty(&self) -> bool {
         self.base != self.edited
     }
@@ -84,7 +88,8 @@ impl DesktopApp {
             .entry((profile, device))
             .or_insert_with(|| Draft::new(headset));
         if !draft.dirty() && &draft.base != headset {
-            *draft = Draft::new(headset);
+            draft.base.clone_from(headset);
+            draft.edited.clone_from(headset);
         }
         headset::show_saved_audio(
             ui,
