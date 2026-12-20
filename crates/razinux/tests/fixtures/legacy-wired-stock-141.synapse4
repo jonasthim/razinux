@@ -1,0 +1,13 @@
+{
+  "productId": 141,
+  "deviceName": "RAZER NAGA LEFT-HANDED EDITION",
+  "category": "MOUSE",
+  "profiles": [
+    {
+      "name": "Stock 141",
+      "payload": "eyJndWlkIjoiZml4dHVyZS0xNDEiLCJuYW1lIjoiU3RvY2sgMTQxIiwiZHBpIjp7IngiOjE4MDAsInkiOjE4MDB9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInN3aXRjaE9mZkxpZ2h0aW5nIjp7ImlzRGlzcGxheU9uIjpmYWxzZSwiaXNJZGxlRW5hYmxlZCI6ZmFsc2UsImlkbGVNaW51dGVzIjoxfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjN9LCJtYXBwaW5ncyI6W10sInNpZGVQYW5lbE1hcHBpbmdzIjp7IjEyQnV0dG9uU2lkZSI6W119LCJkcGlTdGFnZXMiOnsic3RhZ2VzIjpbeyJ4Ijo0MDAsInkiOjQwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfSx7IngiOjgwMCwieSI6ODAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9LHsieCI6MTYwMCwieSI6MTYwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfSx7IngiOjMyMDAsInkiOjMyMDAsImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZX0seyJ4Ijo2NDAwLCJ5Ijo2NDAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9XSwiYWN0aXZlIjozLCJlbmFibGUiOnRydWUsImNvdW50Ijo1fSwicG9sbGluZ1JhdGUiOjEwMDB9",
+      "hash": "7131b8c5b8c3bb71059cf75b42cef622"
+    }
+  ],
+  "macros": []
+}

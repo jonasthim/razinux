@@ -10,9 +10,9 @@ use super::{
 use crate::workspace::{ProfileBundle, SavedMouseModel};
 use std::io;
 
-pub const LEGACY_PRO_MOUSE_PROFILE_PRODUCTS: [u32; 22] = [
-    70, 92, 103, 108, 110, 113, 120, 122, 124, 132, 133, 145, 150, 152, 163, 165, 170, 178, 184,
-    185, 190, 229,
+pub const LEGACY_PRO_MOUSE_PROFILE_PRODUCTS: [u32; 31] = [
+    70, 80, 83, 92, 96, 99, 100, 101, 103, 108, 110, 113, 120, 122, 124, 132, 133, 140, 141, 145,
+    147, 150, 152, 163, 165, 170, 178, 184, 185, 190, 229,
 ];
 
 pub struct LegacyProMouseProfileImport {

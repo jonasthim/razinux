@@ -355,7 +355,7 @@ impl Layout {
                 Some(
                     PairedLayerHoldLayout::NagaV2HyperSpeed
                         | PairedLayerHoldLayout::NagaTrinity
-                        | PairedLayerHoldLayout::LegacyWired(150)
+                        | PairedLayerHoldLayout::LegacyWired(80 | 83 | 141 | 147 | 150)
                 )
             )
     }
@@ -429,22 +429,42 @@ impl Layout {
                 kind,
             ) => {
                 let input = match (product, panel, id, kind) {
-                    (150, Some("12ButtonSide"), _, "KeyInput") => {
+                    (
+                        80 | 83 | 141 | 147 | 150,
+                        Some("7ButtonSide" | "12ButtonSide"),
+                        _,
+                        "KeyInput",
+                    ) => {
+                        let plate = if panel == Some("7ButtonSide") {
+                            crate::workspace::MouseSideplate::SevenButtons
+                        } else {
+                            crate::workspace::MouseSideplate::TwelveButtons
+                        };
                         let position = match named_usage(id)? {
                             usage @ 30..=39 => usage - 29,
                             45 => 11,
                             46 => 12,
                             _ => return None,
                         };
-                        Some(Side {
-                            plate: crate::workspace::MouseSideplate::TwelveButtons,
-                            position,
-                        })
+                        (position <= plate.button_count()).then_some(Side { plate, position })
                     }
+                    (147, Some("2ButtonSide"), "Button5", "MouseInput") => Some(Side {
+                        plate: crate::workspace::MouseSideplate::TwoButtons,
+                        position: 1,
+                    }),
+                    (147, Some("2ButtonSide"), "Button4", "MouseInput") => Some(Side {
+                        plate: crate::workspace::MouseSideplate::TwoButtons,
+                        position: 2,
+                    }),
+                    (80 | 83, None, "Button5", "MouseInput") => Some(SensitivityUp),
+                    (80 | 83, None, "Button4", "MouseInput") => Some(SensitivityDown),
+                    (80 | 83, None, "RepeatScrollUp", "MouseInput") => Some(WheelLeft),
+                    (80 | 83, None, "RepeatScrollDown", "MouseInput") => Some(WheelRight),
                     (70, None, "DKM_M_04", "DKMInput") => Some(WheelLeft),
                     (70, None, "DKM_M_03", "DKMInput") => Some(WheelRight),
-                    (120, None, "DKM_M_03", "DKMInput") => Some(RightSideBack),
-                    (120, None, "DKM_M_04", "DKMInput") => Some(RightSideFront),
+                    (96 | 120, None, "DKM_M_03", "DKMInput") => Some(RightSideBack),
+                    (96 | 120, None, "DKM_M_04", "DKMInput") => Some(RightSideFront),
+                    (101, None, "DKM_M_01", "DKMInput") => Some(SensitivityCycle),
                     (_, None, "DKM_M_01", "DKMInput") => Some(SensitivityUp),
                     (_, None, "DKM_M_02", "DKMInput") => Some(SensitivityDown),
                     (_, None, "DKM_SB_01", "DKMInput") => Some(ProfileCycle),

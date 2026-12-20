@@ -763,7 +763,10 @@ impl Draft {
     fn can_edit_button(&self, row: Row, button: &MouseButtonBinding) -> bool {
         let interchangeable_sideplates = !matches!(
             self.paired_layer_hold_layout,
-            Some(PairedLayerHoldLayout::NagaV2HyperSpeed | PairedLayerHoldLayout::LegacyWired(150))
+            Some(
+                PairedLayerHoldLayout::NagaV2HyperSpeed
+                    | PairedLayerHoldLayout::LegacyWired(80 | 83 | 141 | 150)
+            )
         );
         button.action != MouseButtonAction::LeftClick
             || !self
@@ -909,10 +912,15 @@ pub(crate) fn show(
         .collect();
     let fixed_sideplate = matches!(
         draft.paired_layer_hold_layout,
-        Some(PairedLayerHoldLayout::NagaV2HyperSpeed | PairedLayerHoldLayout::LegacyWired(150))
+        Some(
+            PairedLayerHoldLayout::NagaV2HyperSpeed
+                | PairedLayerHoldLayout::LegacyWired(83 | 141 | 150)
+        )
     );
-    let separate_sideplates =
-        draft.paired_layer_hold_layout == Some(PairedLayerHoldLayout::NagaTrinity);
+    let separate_sideplates = matches!(
+        draft.paired_layer_hold_layout,
+        Some(PairedLayerHoldLayout::NagaTrinity | PairedLayerHoldLayout::LegacyWired(80 | 147))
+    );
     rows.sort_by_key(|&(_, input, _)| match input {
         MouseBindingInput::Side { .. } => (
             true,
@@ -934,14 +942,14 @@ pub(crate) fn show(
         | PairedLayerHoldLayout::DeathAdderV4Pro
         | PairedLayerHoldLayout::ViperV4Pro
         | PairedLayerHoldLayout::LegacyWired(
-            70 | 92 | 108 | 110 | 113 | 120 | 132 | 133 | 152,
+            70 | 92 | 96 | 99 | 100 | 101 | 108 | 110 | 113 | 120 | 132 | 133 | 140 | 152,
         )),
     ) = draft.paired_layer_hold_layout
     {
         show_standard_mouse_diagram(ui, stage, id.with("diagram"), &rows, layout);
     } else if fixed_sideplate {
         show_fixed_sideplate_diagram(ui, stage, id.with("diagram"), &rows);
-    } else if draft.paired_layer_hold_layout == Some(PairedLayerHoldLayout::NagaTrinity) {
+    } else if separate_sideplates {
         show_trinity_diagram(ui, stage, id.with("diagram"), &rows);
     } else {
         art::paint(
@@ -1197,7 +1205,7 @@ fn show_fixed_sideplate_diagram(
 
     let cycle = rows
         .iter()
-        .position(|&(_, input, _)| input == SensitivityCycle);
+        .position(|&(_, input, _)| matches!(input, SensitivityCycle | ProfileCycle));
     let side: Vec<_> = rows
         .iter()
         .enumerate()
@@ -1282,7 +1290,7 @@ fn show_fixed_sideplate_diagram(
             ui,
             id.with("cycle"),
             title,
-            &input_name(SensitivityCycle),
+            &input_name(rows[index].1),
             FontRole::SectionHeading,
             theme::TEXT,
         );
@@ -1291,7 +1299,7 @@ fn show_fixed_sideplate_diagram(
             id.with(index),
             title + Vec2::new(s::ZERO, p::BUTTON_GRID_PITCH),
             index,
-            &input_name(SensitivityCycle),
+            &input_name(rows[index].1),
         );
     }
 }
@@ -1337,14 +1345,15 @@ fn show_trinity_diagram(
             );
         }
     }
-    let columns = [
+    let columns: Vec<_> = [
         MouseSideplate::TwoButtons,
         MouseSideplate::SevenButtons,
         MouseSideplate::TwelveButtons,
-    ];
+    ].into_iter().filter(|plate| rows.iter().any(|&(_, input, _)| matches!(input, Side { plate: input_plate, .. } if input_plate == *plate))).collect();
+    let centre_column = (columns.len().saturating_sub(1)) as f32 / 2.;
     for (column, plate) in columns.into_iter().enumerate() {
         let title = Pos2::new(
-            stage.center().x + (column as f32 - 1.) * p::TRINITY_PLATE_COLUMN_OFFSET,
+            stage.center().x + (column as f32 - centre_column) * p::TRINITY_PLATE_COLUMN_OFFSET,
             top.bottom() + m::CARD_GAP / 2.,
         );
         let label = format!("{}-button plate", plate.button_count());
@@ -1413,7 +1422,11 @@ fn show_standard_mouse_diagram(
     } else {
         SensitivityCycle
     };
-    let underside = if layout == PairedLayerHoldLayout::BasiliskV3XHyperSpeed {
+    let underside = if matches!(
+        layout,
+        PairedLayerHoldLayout::BasiliskV3XHyperSpeed
+            | PairedLayerHoldLayout::LegacyWired(101 | 140)
+    ) {
         None
     } else {
         rows.iter()
@@ -1428,13 +1441,13 @@ fn show_standard_mouse_diagram(
     let bounds = match layout {
         PairedLayerHoldLayout::ViperUltimate
         | PairedLayerHoldLayout::Viper8Khz
-        | PairedLayerHoldLayout::LegacyWired(120) => {
+        | PairedLayerHoldLayout::LegacyWired(96 | 120) => {
             art::paint_ambidextrous_mouse(ui, art_id, art_bounds, theme::MUTED)
         }
         PairedLayerHoldLayout::DeathAdderV2Pro
         | PairedLayerHoldLayout::BasiliskV3Pro
         | PairedLayerHoldLayout::BasiliskV3XHyperSpeed
-        | PairedLayerHoldLayout::LegacyWired(70 | 92 | 108 | 132 | 133) => {
+        | PairedLayerHoldLayout::LegacyWired(70 | 92 | 100 | 101 | 108 | 132 | 133 | 140) => {
             art::paint(ui, art_id, art_bounds, DeviceKind::Mouse, theme::MUTED)
         }
         _ => art::paint_mouse_without_top_button(ui, art_id, art_bounds, theme::MUTED),
@@ -1458,7 +1471,13 @@ fn show_standard_mouse_diagram(
                     p::TOP_BUTTON_CALLOUTS[4]
                 }
                 SensitivityClutch | FunctionButton => p::CLUTCH_CALLOUT,
-                SensitivityCycle if layout == PairedLayerHoldLayout::BasiliskV3XHyperSpeed => {
+                SensitivityCycle
+                    if matches!(
+                        layout,
+                        PairedLayerHoldLayout::BasiliskV3XHyperSpeed
+                            | PairedLayerHoldLayout::LegacyWired(101 | 140)
+                    ) =>
+                {
                     p::TOP_BUTTON_CALLOUTS[3]
                 }
                 SensitivityUp => p::TOP_BUTTON_CALLOUTS[3],
