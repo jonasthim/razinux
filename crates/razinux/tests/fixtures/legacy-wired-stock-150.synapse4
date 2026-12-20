@@ -1,0 +1,13 @@
+{
+  "productId": 150,
+  "deviceName": "RAZER NAGA X",
+  "category": "MOUSE",
+  "profiles": [
+    {
+      "name": "Stock 150",
+      "payload": "eyJndWlkIjoiZml4dHVyZS0xNTAiLCJuYW1lIjoiU3RvY2sgMTUwIiwiZHBpIjp7IngiOjE4MDAsInkiOjE4MDB9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInN3aXRjaE9mZkxpZ2h0aW5nIjp7ImlzRGlzcGxheU9uIjpmYWxzZSwiaXNJZGxlRW5hYmxlZCI6ZmFsc2UsImlkbGVNaW51dGVzIjoxfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjN9LCJtYXBwaW5ncyI6W10sInNpZGVQYW5lbE1hcHBpbmdzIjp7IjEyQnV0dG9uU2lkZSI6W119LCJkcGlTdGFnZXMiOnsic3RhZ2VzIjpbeyJ4Ijo4MDAsInkiOjgwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfSx7IngiOjE4MDAsInkiOjE4MDAsImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZX0seyJ4Ijo0NTAwLCJ5Ijo0NTAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9LHsieCI6OTAwMCwieSI6OTAwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfSx7IngiOjE4MDAwLCJ5IjoxODAwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfV0sImFjdGl2ZSI6MiwiZW5hYmxlIjp0cnVlLCJjb3VudCI6NX0sInBvbGxpbmdSYXRlIjoxMDAwfQ==",
+      "hash": "bc1db696e6725210faa37dd81943973a"
+    }
+  ],
+  "macros": []
+}

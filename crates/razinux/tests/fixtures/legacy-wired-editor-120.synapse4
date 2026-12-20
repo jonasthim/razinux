@@ -1,0 +1,13 @@
+{
+  "productId": 120,
+  "deviceName": "Razer Viper",
+  "category": "MOUSE",
+  "profiles": [
+    {
+      "name": "Stock 120",
+      "payload": "eyJndWlkIjoiZml4dHVyZS0xMjAiLCJuYW1lIjoiU3RvY2sgMTIwIiwiZHBpIjp7IngiOjE4MDAsInkiOjE4MDB9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjcwfSwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJxdWlja0VmZmVjdHMiOnsic2VsZWN0ZWRFZmZlY3RJZCI6M30sInBvd2VyU2F2aW5nVmFsdWUiOjcsImxvd1Bvd2VyTW9kZSI6MzAsIm1hcHBpbmdzIjpbXSwiZHBpU3RhZ2VzIjp7InN0YWdlcyI6W3sieCI6NDAwLCJ5Ijo0MDAsImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZX0seyJ4Ijo4MDAsInkiOjgwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjpmYWxzZX0seyJ4IjoxODAwLCJ5IjoxODAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9LHsieCI6MjQwMCwieSI6MjQwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfSx7IngiOjE1OTUwLCJ5IjoxNjAwMCwiaW5kZXBlbmRlbnQiOnRydWUsInZpc2libGUiOnRydWV9XSwiYWN0aXZlIjo1LCJlbmFibGUiOnRydWUsImNvdW50Ijo0fSwicG9sbGluZ1JhdGUiOjUwMH0=",
+      "hash": "deec49b65e3075e228a0f2962be4f43a"
+    }
+  ],
+  "macros": []
+}

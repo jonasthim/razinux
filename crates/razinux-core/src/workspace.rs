@@ -54,6 +54,15 @@ pub(crate) enum SavedMouseModel {
     ViperV3HyperSpeed,
     DeathAdderV4Pro,
     ViperV4Pro,
+    MambaElite70,
+    MambaElite108,
+    DeathAdderElite,
+    DeathAdderEssential,
+    DeathAdderEssential152,
+    Viper,
+    DeathAdderV2,
+    BasiliskV2,
+    NagaX,
 }
 
 impl SavedMouseModel {
@@ -84,6 +93,29 @@ impl SavedMouseModel {
         .find(|model| name.eq_ignore_ascii_case(model.name()))
     }
 
+    pub(crate) fn legacy_wired_product(product: u32) -> Option<Self> {
+        match product {
+            70 => Some(Self::MambaElite70),
+            108 => Some(Self::MambaElite108),
+            92 => Some(Self::DeathAdderElite),
+            110 | 113 => Some(Self::DeathAdderEssential),
+            152 => Some(Self::DeathAdderEssential152),
+            120 => Some(Self::Viper),
+            132 => Some(Self::DeathAdderV2),
+            133 => Some(Self::BasiliskV2),
+            150 => Some(Self::NagaX),
+            _ => None,
+        }
+    }
+
+    pub(crate) fn from_profile(profile: &ImportedMouseProfile) -> Option<Self> {
+        if let Some(product) = profile.source_product_id {
+            return Self::legacy_wired_product(product)
+                .filter(|model| profile.model.eq_ignore_ascii_case(model.name()));
+        }
+        Self::from_name(&profile.model)
+    }
+
     pub(crate) fn name(self) -> &'static str {
         match self {
             Self::DeathAdderV3Pro => "Razer DeathAdder V3 Pro",
@@ -106,6 +138,15 @@ impl SavedMouseModel {
             Self::ViperV3HyperSpeed => "Razer Viper V3 HyperSpeed",
             Self::DeathAdderV4Pro => "Razer DeathAdder V4 Pro",
             Self::ViperV4Pro => "Razer Viper V4 Pro",
+            Self::MambaElite70 | Self::MambaElite108 => "Razer Mamba Elite",
+            Self::DeathAdderElite => "Razer DeathAdder Elite",
+            Self::DeathAdderEssential | Self::DeathAdderEssential152 => {
+                "Razer DeathAdder Essential"
+            }
+            Self::Viper => "Razer Viper",
+            Self::DeathAdderV2 => "Razer DeathAdder V2",
+            Self::BasiliskV2 => "Razer Basilisk V2",
+            Self::NagaX => "Razer Naga X",
         }
     }
 
@@ -116,12 +157,23 @@ impl SavedMouseModel {
                 max: 26_000,
                 step: 50,
             },
-            Self::NagaTrinity => Range {
+            Self::MambaElite70 => Range {
                 min: 100,
                 max: 16_000,
-                step: 50,
+                step: 1,
             },
-            Self::ViperUltimate | Self::DeathAdderV2Pro | Self::Viper8Khz => Range {
+            Self::NagaTrinity | Self::MambaElite108 | Self::DeathAdderElite | Self::Viper => {
+                Range {
+                    min: 100,
+                    max: 16_000,
+                    step: 50,
+                }
+            }
+            Self::ViperUltimate
+            | Self::DeathAdderV2Pro
+            | Self::Viper8Khz
+            | Self::DeathAdderV2
+            | Self::BasiliskV2 => Range {
                 min: 100,
                 max: 20_000,
                 step: 50,
@@ -135,6 +187,16 @@ impl SavedMouseModel {
                 min: 100,
                 max: 35_000,
                 step: 1,
+            },
+            Self::DeathAdderEssential | Self::DeathAdderEssential152 => Range {
+                min: 200,
+                max: 6_400,
+                step: 100,
+            },
+            Self::NagaX => Range {
+                min: 100,
+                max: 18_000,
+                step: 100,
             },
             Self::Cobra => Range {
                 min: 200,
@@ -161,7 +223,16 @@ impl SavedMouseModel {
                 Some(PairedLayerHoldLayout::StandardMouse)
             }
             Self::CobraPro => Some(PairedLayerHoldLayout::CobraPro),
-            Self::NagaV2Pro => None,
+            Self::NagaV2Pro
+            | Self::MambaElite70
+            | Self::MambaElite108
+            | Self::DeathAdderElite
+            | Self::DeathAdderEssential
+            | Self::DeathAdderEssential152
+            | Self::Viper
+            | Self::DeathAdderV2
+            | Self::BasiliskV2
+            | Self::NagaX => None,
             Self::Viper8Khz => Some(PairedLayerHoldLayout::Viper8Khz),
             Self::Cobra => Some(PairedLayerHoldLayout::Cobra),
             Self::DeathAdderV3 => Some(PairedLayerHoldLayout::DeathAdderV3),
@@ -186,13 +257,25 @@ impl SavedMouseModel {
             Self::Viper8Khz | Self::DeathAdderV3 | Self::DeathAdderV4Pro | Self::ViperV4Pro => {
                 &[125, 500, 1000, 2000, 4000, 8000]
             }
+            Self::DeathAdderEssential => &[500, 1000],
             _ => &MOUSE_STANDARD_POLLING_HZ,
         }
     }
 
     pub(crate) fn wireless_profile_rates(self) -> &'static [u16] {
         match self {
-            Self::NagaTrinity | Self::Cobra | Self::DeathAdderV3 => &[],
+            Self::NagaTrinity
+            | Self::Cobra
+            | Self::DeathAdderV3
+            | Self::MambaElite70
+            | Self::MambaElite108
+            | Self::DeathAdderElite
+            | Self::DeathAdderEssential
+            | Self::DeathAdderEssential152
+            | Self::Viper
+            | Self::DeathAdderV2
+            | Self::BasiliskV2
+            | Self::NagaX => &[],
             Self::DeathAdderV3Pro
             | Self::NagaV2Pro
             | Self::NagaV2HyperSpeed
@@ -221,7 +304,12 @@ impl SavedMouseModel {
     pub(crate) fn supports_separate_xy(self) -> bool {
         !matches!(
             self,
-            Self::OrochiV2 | Self::BasiliskV3XHyperSpeed | Self::Cobra
+            Self::OrochiV2
+                | Self::BasiliskV3XHyperSpeed
+                | Self::Cobra
+                | Self::DeathAdderEssential
+                | Self::DeathAdderEssential152
+                | Self::NagaX
         )
     }
 
@@ -240,6 +328,12 @@ impl SavedMouseModel {
                 | Self::ViperV3HyperSpeed
                 | Self::DeathAdderV4Pro
                 | Self::ViperV4Pro
+                | Self::MambaElite70
+                | Self::MambaElite108
+                | Self::DeathAdderElite
+                | Self::Viper
+                | Self::DeathAdderV2
+                | Self::BasiliskV2
         ) || self.supports_saved_advanced_performance()
     }
 
@@ -319,6 +413,9 @@ pub struct SavedProfile {
 #[serde(deny_unknown_fields)]
 pub struct ImportedMouseProfile {
     pub model: String,
+    /// Original application catalogue product, for saved profiles whose variants have different limits.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub source_product_id: Option<u32>,
     pub sensitivity: Sensitivity,
     pub polling_hz: u16,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -605,7 +702,7 @@ impl SavedProfile {
             return Some(PairedLayerHoldLayout::StandardMouse);
         }
         let mouse = self.imported_mice.get(&device)?;
-        SavedMouseModel::from_name(&mouse.model)?.paired_layer_hold_layout()
+        SavedMouseModel::from_profile(mouse)?.paired_layer_hold_layout()
     }
 
     pub fn standard_mouse_macro_layout(
@@ -616,7 +713,7 @@ impl SavedProfile {
             return Some(StandardMouseMacroLayout::ViperMini);
         }
         let mouse = self.imported_mice.get(&device)?;
-        match SavedMouseModel::from_name(&mouse.model)? {
+        match SavedMouseModel::from_profile(mouse)? {
             SavedMouseModel::DeathAdderV3Pro => Some(StandardMouseMacroLayout::DeathAdderV3Pro),
             SavedMouseModel::DeathAdderV3ProHyperPolling => {
                 Some(StandardMouseMacroLayout::DeathAdderV3ProHyperPolling)
@@ -627,7 +724,17 @@ impl SavedProfile {
             }
             SavedMouseModel::OrochiV2 => Some(StandardMouseMacroLayout::OrochiV2),
             SavedMouseModel::NagaV2HyperSpeed => Some(StandardMouseMacroLayout::NagaV2HyperSpeed),
-            SavedMouseModel::CobraPro | SavedMouseModel::NagaV2Pro => None,
+            SavedMouseModel::CobraPro
+            | SavedMouseModel::NagaV2Pro
+            | SavedMouseModel::MambaElite70
+            | SavedMouseModel::MambaElite108
+            | SavedMouseModel::DeathAdderElite
+            | SavedMouseModel::DeathAdderEssential
+            | SavedMouseModel::DeathAdderEssential152
+            | SavedMouseModel::Viper
+            | SavedMouseModel::DeathAdderV2
+            | SavedMouseModel::BasiliskV2
+            | SavedMouseModel::NagaX => None,
             SavedMouseModel::Viper8Khz => Some(StandardMouseMacroLayout::Viper8Khz),
             SavedMouseModel::Cobra => Some(StandardMouseMacroLayout::Cobra),
             SavedMouseModel::DeathAdderV3 => Some(StandardMouseMacroLayout::DeathAdderV3),
@@ -963,6 +1070,7 @@ impl ProfileBundle {
             entry,
             ImportedMouseProfile {
                 model: model.into(),
+                source_product_id: None,
                 sensitivity,
                 polling_hz,
                 brightness,

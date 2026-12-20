@@ -114,6 +114,7 @@ impl Fixture {
                 text_assignment.device,
                 ImportedMouseProfile {
                     model: "Razer Naga Pro".into(),
+                    source_product_id: None,
                     sensitivity: Sensitivity {
                         stages: vec![[800, 800]],
                         active: 0,

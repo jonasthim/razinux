@@ -9,8 +9,10 @@ use super::{
 use crate::workspace::{ProfileBundle, SavedMouseModel};
 use std::io;
 
-pub const LEGACY_PRO_MOUSE_PROFILE_PRODUCTS: [u32; 12] =
-    [103, 122, 124, 145, 163, 165, 170, 178, 184, 185, 190, 229];
+pub const LEGACY_PRO_MOUSE_PROFILE_PRODUCTS: [u32; 22] = [
+    70, 92, 103, 108, 110, 113, 120, 122, 124, 132, 133, 145, 150, 152, 163, 165, 170, 178, 184,
+    185, 190, 229,
+];
 
 pub struct LegacyProMouseProfileImport {
     pub bundle: ProfileBundle,
@@ -37,7 +39,8 @@ impl Synapse4File {
             184 => SavedMouseModel::ViperV3HyperSpeed,
             190 => SavedMouseModel::DeathAdderV4Pro,
             229 => SavedMouseModel::ViperV4Pro,
-            _ => return Err(invalid("Expected a supported legacy or Pro mouse profile")),
+            _ => SavedMouseModel::legacy_wired_product(self.product_id)
+                .ok_or_else(|| invalid("Expected a supported legacy or Pro mouse profile"))?,
         };
         if self.category != "MOUSE" {
             return Err(invalid("Expected a mouse profile file"));
@@ -54,6 +57,14 @@ impl Synapse4File {
         } else {
             dual_rate_profile(payload, name.clone(), model, brightness)?
         };
+        if SavedMouseModel::legacy_wired_product(self.product_id).is_some() {
+            bundle
+                .profile
+                .imported_mice
+                .get_mut(&entry)
+                .unwrap()
+                .source_product_id = Some(self.product_id);
+        }
         let macro_layout = bundle.profile.standard_mouse_macro_layout(entry);
         let (skipped_button_assignments, skipped_macro_assignments) =
             if let Some(layout) = macro_layout {
