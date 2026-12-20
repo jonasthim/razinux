@@ -95,17 +95,77 @@ fn original_keyboard_exports_reopen_with_the_correct_family_and_assignments() {
             include_bytes!("fixtures/keyboard-family-stock-675.synapse4").as_slice(),
             include_bytes!("fixtures/keyboard-family-edited-675.synapse4").as_slice(),
         ),
+        (
+            515,
+            DigitalKeyboardModel::BlackWidowChroma,
+            102,
+            include_bytes!("fixtures/keyboard-family-stock-515.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-515.synapse4").as_slice(),
+        ),
+        (
+            521,
+            DigitalKeyboardModel::BlackWidowTeChroma,
+            85,
+            include_bytes!("fixtures/keyboard-family-stock-521.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-521.synapse4").as_slice(),
+        ),
+        (
+            550,
+            DigitalKeyboardModel::HuntsmanElite,
+            102,
+            include_bytes!("fixtures/keyboard-family-stock-550.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-550.synapse4").as_slice(),
+        ),
+        (
+            551,
+            DigitalKeyboardModel::Huntsman,
+            102,
+            include_bytes!("fixtures/keyboard-family-stock-551.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-551.synapse4").as_slice(),
+        ),
+        (
+            552,
+            DigitalKeyboardModel::BlackWidowElite,
+            102,
+            include_bytes!("fixtures/keyboard-family-stock-552.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-552.synapse4").as_slice(),
+        ),
+        (
+            579,
+            DigitalKeyboardModel::HuntsmanTournamentEdition,
+            85,
+            include_bytes!("fixtures/keyboard-family-stock-579.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-579.synapse4").as_slice(),
+        ),
+        (
+            605,
+            DigitalKeyboardModel::OrnataV2,
+            102,
+            include_bytes!("fixtures/keyboard-family-stock-605.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-605.synapse4").as_slice(),
+        ),
+        (
+            606,
+            DigitalKeyboardModel::CynosaV2,
+            102,
+            include_bytes!("fixtures/keyboard-family-stock-606.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-606.synapse4").as_slice(),
+        ),
     ] {
         for (is_edited, bytes) in [(false, stock), (true, edited)] {
             let file = Synapse4File::from_bytes(bytes).unwrap();
             assert_eq!(file.product_id, product);
             let import = file.draft_digital_keyboard_family_profile(0).unwrap();
-            assert_eq!(import.skipped_assignments, 0);
+            assert_eq!(import.skipped_assignments, 0, "product {product}");
             let bundle = import.bundle;
             let (&device, keyboard) = bundle.profile.imported_keyboards.first_key_value().unwrap();
             assert_eq!(keyboard.digital_family(), Some(model));
             assert_eq!(model.input_usages().len(), input_count);
             assert!(bundle.profile.devices.is_empty());
+            if !model.supports_saved_lighting() {
+                assert!(keyboard.brightness().is_none());
+                assert!(keyboard.quick_effect().is_none());
+            }
             let mode = keyboard.game_mode().unwrap();
             assert_eq!(
                 mode.state,

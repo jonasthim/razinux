@@ -59,6 +59,14 @@ pub enum DigitalKeyboardModel {
     DeathStalkerV2Pro,
     DeathStalkerV2ProTenkeyless,
     OrnataV3Tenkeyless,
+    BlackWidowChroma,
+    BlackWidowTeChroma,
+    HuntsmanElite,
+    Huntsman,
+    BlackWidowElite,
+    HuntsmanTournamentEdition,
+    OrnataV2,
+    CynosaV2,
 }
 
 impl DigitalKeyboardModel {
@@ -76,6 +84,14 @@ impl DigitalKeyboardModel {
             658 => Some(Self::DeathStalkerV2Pro),
             664 => Some(Self::DeathStalkerV2ProTenkeyless),
             675 => Some(Self::OrnataV3Tenkeyless),
+            515 => Some(Self::BlackWidowChroma),
+            521 => Some(Self::BlackWidowTeChroma),
+            550 => Some(Self::HuntsmanElite),
+            551 => Some(Self::Huntsman),
+            552 => Some(Self::BlackWidowElite),
+            579 => Some(Self::HuntsmanTournamentEdition),
+            605 => Some(Self::OrnataV2),
+            606 => Some(Self::CynosaV2),
             _ => None,
         }
     }
@@ -94,7 +110,29 @@ impl DigitalKeyboardModel {
             Self::DeathStalkerV2Pro => "Razer DeathStalker V2 Pro",
             Self::DeathStalkerV2ProTenkeyless => "Razer DeathStalker V2 Pro Tenkeyless",
             Self::OrnataV3Tenkeyless => "Razer Ornata V3 Tenkeyless",
+            Self::BlackWidowChroma => "Razer BlackWidow Chroma",
+            Self::BlackWidowTeChroma => "Razer BlackWidow TE Chroma",
+            Self::HuntsmanElite => "Razer Huntsman Elite",
+            Self::Huntsman => "Razer Huntsman",
+            Self::BlackWidowElite => "Razer BlackWidow Elite",
+            Self::HuntsmanTournamentEdition => "Razer Huntsman Tournament Edition",
+            Self::OrnataV2 => "Razer Ornata V2",
+            Self::CynosaV2 => "Razer Cynosa V2",
         }
+    }
+
+    pub fn supports_saved_lighting(self) -> bool {
+        !matches!(
+            self,
+            Self::BlackWidowChroma
+                | Self::BlackWidowTeChroma
+                | Self::HuntsmanElite
+                | Self::Huntsman
+                | Self::BlackWidowElite
+                | Self::HuntsmanTournamentEdition
+                | Self::OrnataV2
+                | Self::CynosaV2
+        )
     }
 
     pub fn saved_effect_limits(self) -> SavedEffectLimits {
@@ -112,8 +150,16 @@ impl DigitalKeyboardModel {
             | Self::DeathStalkerV2
             | Self::HuntsmanV2
             | Self::OrnataV3
-            | Self::DeathStalkerV2Pro => FULL_SIZE_DIGITAL_INPUTS,
-            Self::HuntsmanV2Tenkeyless => TENKEYLESS_DIGITAL_INPUTS,
+            | Self::DeathStalkerV2Pro
+            | Self::BlackWidowChroma
+            | Self::HuntsmanElite
+            | Self::Huntsman
+            | Self::BlackWidowElite
+            | Self::OrnataV2
+            | Self::CynosaV2 => FULL_SIZE_DIGITAL_INPUTS,
+            Self::HuntsmanV2Tenkeyless
+            | Self::BlackWidowTeChroma
+            | Self::HuntsmanTournamentEdition => TENKEYLESS_DIGITAL_INPUTS,
             Self::DeathStalkerV2ProTenkeyless | Self::OrnataV3Tenkeyless => {
                 TENKEYLESS_WITHOUT_SYSTEM_KEYS_INPUTS
             }
@@ -363,6 +409,15 @@ impl ImportedKeyboardProfile {
     }
 
     pub(super) fn validate(&self) -> Result<(), WorkspaceError> {
+        if self
+            .digital_family()
+            .is_some_and(|family| !family.supports_saved_lighting())
+            && (self.brightness().is_some() || self.quick_effect().is_some())
+        {
+            return Err(WorkspaceError::Invalid(
+                "Saved keyboard lighting is unavailable for this model".into(),
+            ));
+        }
         if self.brightness().is_some_and(|brightness| {
             !SAVED_BRIGHTNESS_RANGE.contains(u16::from(brightness.percent))
         }) {
