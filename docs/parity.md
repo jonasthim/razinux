@@ -475,3 +475,5 @@ V2 HyperSpeed, Kraken V3 Pro and Kraken V4. The workspace retains the separate
 standard and available esports banks. Physical routing and application remain pending.
 
 The [verified 0.1.10 release](releases.md#verified-0110-release) records the current packaged saved mouse and headset acceptance, AppImage upgrade, AUR rebuild and public asset verification. Physical application remains limited to the separately measured device and firmware routes.
+
+The [verified 0.1.13 release](releases.md#verified-0113-release) records the six exact modern mouse saved Performance desktop tests, AppImage upgrade, AUR rebuild, public downloads and product page. Physical application remains pending for these models.

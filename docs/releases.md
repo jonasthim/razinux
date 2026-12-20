@@ -2042,3 +2042,70 @@ The [product page](https://razinux.thim.dev/) matches GitHub Pages commit `6bfaa
 [Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.10) · [Release notes](releases/v0.1.10.md) · [Exact main CI](https://github.com/jonasthim/razinux/actions/runs/50642027285) · [Nonpublishing preview](https://github.com/jonasthim/razinux/actions/runs/50643754593) · [Publication](https://github.com/jonasthim/razinux/actions/runs/50644182209)
 
 Source commit `7f725f8031be4809bcfef5a655b7be12e535fc85`.
+
+
+## Verified 0.1.11 release
+
+The packaged desktop imported original Basilisk V3 Pro and Basilisk V3 X HyperSpeed button assignments. The isolated workspace rebound Secondary click on the second layer from Forward to Back while retaining repeat, restored paired Side front holds to Forward across both layers, and preserved the remaining assignments through a resident restart. V3 X also restored its dedicated Base-layer button to its measured default layer hold. Physical device application remains pending.
+
+The AppImage upgrade replaced an idle protocol 75 resident with protocol 76. The AUR recipe rebuilt against the same Arch package. All six main CI checks passed, and the ten public downloads matched the accepted build and nonpublishing preview.
+
+| Evidence | SHA-256 |
+| --- | --- |
+| Accepted checksum manifest | `06b9efea7557d35cf3f386493a1edacf4429ff8f33e33ae4fa899d811894de72` |
+| Public download verification receipt | `0cec7fb0baef3955776a238f99e167a524dba25d0c8f7a92c7d2eeca731eb2f7` |
+| AppImage upgrade receipt | `2a3070be9ce027edbb4544a616535e9fda50e0b9f23d7455de3244a171e4638d` |
+| AUR rebuild receipt | `ca84a6cb96a5cd57623b747c1d5060c5b220bae2efdd00e07c7aa3e48a09c9d9` |
+| Basilisk V3 Pro desktop | `c1ac09e8211355d9cde895d1b0ba801dd3b83a153ea263b54a6ec12fedbea1a2` |
+| Basilisk V3 X HyperSpeed desktop | `0e76e7ac2a5bb11f361587abb49afddbec757b6de60122731bea4a9e58bdcf59` |
+
+The [product page](https://razinux.thim.dev/) matches GitHub Pages commit `8f97b8dadb87622d4fc6120d103e939592fe9126` with live HTML SHA-256 `11f5c4b6c391a05c9c5010160411cd5c4c7d896bc7fd83e8197f537a6ad0acb9`.
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.11) · [Release notes](releases/v0.1.11.md) · [Exact main CI](https://github.com/jonasthim/razinux/actions/runs/50644957971) · [Nonpublishing preview](https://github.com/jonasthim/razinux/actions/runs/50647227027) · [Publication](https://github.com/jonasthim/razinux/actions/runs/50647488635)
+
+Source commit `5c649cb72f3afa64c29aacf57212a449aa1f4930`.
+
+## Verified 0.1.12 release
+
+The exact packaged desktop imported all sixty saved Naga Trinity assignment slots across both layers of the interchangeable two-, seven- and twelve-button sideplates. It edited independent positions on the seven- and twelve-button plates, preserved linked macros, restored a paired Side button 6 hold to Key 6 across both layers, and retained saved settings after resident restart. Physical application remains pending.
+
+The AppImage upgrade replaced an idle protocol 76 resident with protocol 77. The binary AUR recipe rebuilt against the accepted Arch package. All six main CI checks passed, and the ten public downloads matched the accepted build and nonpublishing preview.
+
+| Evidence | SHA-256 |
+| --- | --- |
+| Accepted checksum manifest | `bf70407a7b81129bae889ce9302684cc0f7b29bb0df54e162bb256dfc34b22fa` |
+| Public download verification receipt | `345b36a3fa43e108647f658c82f18483b518fc00707bf7d7930d3359bdd53284` |
+| AppImage upgrade receipt | `e69297f95f88cccb9fcc8d9f00e8a7e3e882bd42e3643b0a189fba0263eb3606` |
+| AUR rebuild receipt | `ae0f7f7f73aff8ce92ce79dd8feb70b972be781f169ac0919371160044d14a99` |
+| Trinity desktop | `71c77dd7f1895588de120ec0c856b1b6d66c7fa2a49c0864baf6b221a599e137` |
+
+The [product page](https://razinux.thim.dev/) matches GitHub Pages commit `7a53c92a57661f06233b378176455a2706710551` with live HTML SHA-256 `e93a7b355ee57128b6562965e160f138fa9a8a9b19292d47e65d04702e424271`.
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.12) · [Release notes](releases/v0.1.12.md) · [Exact main CI](https://github.com/jonasthim/razinux/actions/runs/50647770175) · [Nonpublishing preview](https://github.com/jonasthim/razinux/actions/runs/50649385693) · [Publication](https://github.com/jonasthim/razinux/actions/runs/50649775310)
+
+Source commit `3a502fc77af368c2e319bb7b2d250161f356fddd`.
+
+## Verified 0.1.13 release
+
+The exact packaged desktop imported the original high-rate and advanced saved profiles for Viper 8Khz, Cobra, DeathAdder V3, Viper V3 HyperSpeed, DeathAdder V4 Pro and Viper V4 Pro. It staged and saved wired polling and active-stage changes, retained the other saved settings and restored the workspace after resident restart. Physical application remains pending.
+
+The AppImage upgrade replaced an idle protocol 77 resident with protocol 78. The binary AUR recipe rebuilt against the accepted Arch package. All six main CI checks passed, and the ten public downloads matched the accepted build and nonpublishing preview.
+
+| Evidence | SHA-256 |
+| --- | --- |
+| Accepted checksum manifest | `9370c00b69e2d337924d1dbd0a9e21e94287453b38d211a923e6d7b29c87fbf6` |
+| Public download verification receipt | `835502e35337a2b6eaba0e127255611911a8833b35fc3aa61851a84e2b062f3d` |
+| AppImage upgrade receipt | `31d5300f7ab0de29a4299e96feb2ad5becb31ee6883bccd8b12c96251b564401` |
+| AUR rebuild receipt | `af257e895c61782c24e0f943d4e70b379a8cb7af54898ff06d2ae05db28f613f` |
+| Viper 8Khz desktop | `01907147c7ad1b58a3624bcaaf058d654b212c01d7b2705f2883ed4cf3dda03b` |
+| Cobra desktop | `c0d4acbd60501a1384e4afd50c3902c3b28c868070a76ed7a5dd6c34f5e9242c` |
+| DeathAdder V3 desktop | `c186aaef2006358e50b5097c4d6eb8332eaee8e491ef040a37aa872fd123f38e` |
+| Viper V3 HyperSpeed desktop | `f81cc990a5846e1627502fa75f41a68bb8e90637036c3f080fe718f3b8064765` |
+| DeathAdder V4 Pro desktop | `240ad1f9e5617b5cd81d1138f4e4b8ebca33a251cbb9886f14cbdacbc8699768` |
+| Viper V4 Pro desktop | `757b724b5822c5359398ae757f65a505efb5d0e0e9eaaaece69fb3b3d540f3a6` |
+
+The [product page](https://razinux.thim.dev/) matches GitHub Pages commit `55eb05371a1e81794499a567cdfb864e9023378e` with live HTML SHA-256 `00535c407fba47fa4f813e83beb6db70ebabf7ebbc8ef7807432498b6059265a`.
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.13) · [Release notes](releases/v0.1.13.md) · [Exact main CI](https://github.com/jonasthim/razinux/actions/runs/50650042970) · [Nonpublishing preview](https://github.com/jonasthim/razinux/actions/runs/50652118075) · [Publication](https://github.com/jonasthim/razinux/actions/runs/50652848257)
+
+Source commit `139bf1031cd3950e3475f12de31d13d7ce6262c8`.
