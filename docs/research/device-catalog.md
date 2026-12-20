@@ -746,3 +746,5 @@ as the existing BlackShark route. Their physical Linux endpoints remain open.
 The [modern mouse saved performance study](modern-mouse-saved-performance.md) records
 six additional current device factories, original profile writers and native
 Windows driver entrypoints.
+
+[Legacy wired mouse saved performance](legacy-wired-mouse-performance.md) covers ten additional catalogue products and records the differences between the pinned UI and middleware declarations. Product 152's middleware manifest has changed since the pinned catalogue snapshot. The saved source product identity selects the measured renderer capabilities; physical capability status remains separately scoped.

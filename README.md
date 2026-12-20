@@ -46,6 +46,7 @@ wired plates and the twelve-button plate through the linked receiver.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.17](docs/releases/v0.1.17.md) | Saved performance for ten older wired mouse variants, including model-specific DPI and polling options. | Physical device application and button editing remain pending. |
 | [0.1.16](docs/releases/v0.1.16.md) | Saved playback enhancements (bass boost, sound normalisation and voice clarity) for BlackShark V2 HyperSpeed, Kraken V3 Pro and Kraken V4. | Physical DSP application remains pending. |
 | [0.1.15](docs/releases/v0.1.15.md) | Saved Audio editing of playback equaliser presets and ten bands for BlackShark V2 HyperSpeed, Kraken V3 Pro and Kraken V4. | Physical endpoint application remains pending. |
 | [0.1.14](docs/releases/v0.1.14.md) | Saved Buttons editing for Viper 8Khz, Cobra, DeathAdder V3, Viper V3 HyperSpeed, DeathAdder V4 Pro and Viper V4 Pro. | Physical device application remains pending. |

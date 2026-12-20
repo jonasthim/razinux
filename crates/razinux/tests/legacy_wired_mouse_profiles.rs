@@ -1,0 +1,219 @@
+use razinux_core::{
+    synapse4::{Record, Synapse4File},
+    workspace::{ImportConflict, Workspace, WorkspaceEdit},
+};
+use razinux_service::workspace_repository::{decode_workspace, encode_workspace};
+
+fn reference(kind: &str, product: u32) -> Synapse4File {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!(
+        "tests/fixtures/legacy-wired-{kind}-{product}.synapse4"
+    ));
+    Synapse4File::from_bytes(&std::fs::read(path).unwrap()).unwrap()
+}
+
+#[test]
+fn saved_wired_mouse_variants_keep_measured_renderer_limits_and_profile_edits() {
+    let standard = &[125, 500, 1000];
+    let essential = &[500, 1000];
+    for (product, model, min, max, step, separate_axes, rates) in [
+        (
+            70,
+            "Razer Mamba Elite",
+            100,
+            16000,
+            1,
+            true,
+            standard.as_slice(),
+        ),
+        (
+            92,
+            "Razer DeathAdder Elite",
+            100,
+            16000,
+            50,
+            true,
+            standard.as_slice(),
+        ),
+        (
+            108,
+            "Razer Mamba Elite",
+            100,
+            16000,
+            50,
+            true,
+            standard.as_slice(),
+        ),
+        (
+            110,
+            "Razer DeathAdder Essential",
+            200,
+            6400,
+            100,
+            false,
+            essential.as_slice(),
+        ),
+        (
+            113,
+            "Razer DeathAdder Essential",
+            200,
+            6400,
+            100,
+            false,
+            essential.as_slice(),
+        ),
+        (
+            120,
+            "Razer Viper",
+            100,
+            16000,
+            50,
+            true,
+            standard.as_slice(),
+        ),
+        (
+            132,
+            "Razer DeathAdder V2",
+            100,
+            20000,
+            50,
+            true,
+            standard.as_slice(),
+        ),
+        (
+            133,
+            "Razer Basilisk V2",
+            100,
+            20000,
+            50,
+            true,
+            standard.as_slice(),
+        ),
+        (
+            150,
+            "Razer Naga X",
+            100,
+            18000,
+            100,
+            false,
+            standard.as_slice(),
+        ),
+        (
+            152,
+            "Razer DeathAdder Essential",
+            200,
+            6400,
+            100,
+            false,
+            standard.as_slice(),
+        ),
+    ] {
+        let stock_file = reference("stock", product);
+        let editor_file = reference("editor", product);
+        let original = stock_file.draft_legacy_pro_mouse_profile(0).unwrap();
+        let reference_edit = editor_file.draft_legacy_pro_mouse_profile(0).unwrap();
+        let (&device, before) = original
+            .bundle
+            .profile
+            .imported_mice
+            .first_key_value()
+            .unwrap();
+        let after = reference_edit
+            .bundle
+            .profile
+            .imported_mice
+            .values()
+            .next()
+            .unwrap();
+        assert_eq!(before.model, model);
+        assert_eq!(before.source_product_id, Some(product));
+        assert_eq!(after.source_product_id, Some(product));
+        assert!(before.target.is_none() && after.target.is_none());
+        assert!(original.bundle.profile.devices.is_empty());
+        assert_eq!(original.skipped_button_assignments, 0);
+        assert!(original.bundle.profile.mouse_buttons.is_empty());
+        let (limits, baseline) = before.editable_performance().unwrap();
+        assert_eq!(
+            (limits.dpi.min, limits.dpi.max, limits.dpi.step),
+            (min, max, step)
+        );
+        assert_eq!(limits.separate_xy, separate_axes);
+        assert_eq!(limits.polling_hz, rates);
+        assert!(limits.wireless_polling_hz.is_empty());
+        let (_, mut edited) = after.editable_performance().unwrap();
+        let bank = edited.dual_rate.as_ref().unwrap();
+        assert_eq!(bank.visible_dpi_stages, [true, false, true, true, true]);
+        assert_eq!(edited.sensitivity.active, 4);
+        assert_eq!(
+            edited.sensitivity.stages[4],
+            [max - step, if separate_axes { max } else { max - step }]
+        );
+        assert_eq!(edited.sensitivity.separate_xy, separate_axes);
+        assert_eq!(bank.dpi, baseline.dual_rate.as_ref().unwrap().dpi);
+        assert_eq!(before.brightness, after.brightness);
+        let Record::Decoded { payload, .. } = &editor_file.profiles[0] else {
+            panic!("decoded reference")
+        };
+        assert_eq!(
+            u64::from(edited.polling_hz),
+            payload["pollingRate"].as_u64().unwrap()
+        );
+        // A separate import preserves the full vendor-authored hidden-stage topology.
+        let encoded =
+            razinux_service::workspace_repository::encode_profile(&reference_edit.bundle).unwrap();
+        let decoded = razinux_service::workspace_repository::decode_profile(&encoded).unwrap();
+        assert_eq!(decoded, reference_edit.bundle);
+        // The current editor preserves imported visibility while changing supported settings.
+        edited.dual_rate.as_mut().unwrap().visible_dpi_stages = baseline
+            .dual_rate
+            .as_ref()
+            .unwrap()
+            .visible_dpi_stages
+            .clone();
+        let mut expected = after.clone();
+        expected.performance = edited.dual_rate.clone();
+        let mut workspace = Workspace::default();
+        let id = workspace
+            .import_profile(original.bundle, ImportConflict::Reject)
+            .unwrap();
+        let change = |expected, edited| WorkspaceEdit::EditSavedMousePerformance {
+            profile: id,
+            device,
+            expected,
+            edited,
+        };
+        workspace
+            .edit(change(baseline.clone(), edited.clone()))
+            .unwrap();
+        assert!(workspace.edit(change(baseline, edited)).is_err());
+        let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+        assert_eq!(
+            reopened.export_profile(id).unwrap().profile.imported_mice[&device],
+            expected
+        );
+    }
+}
+
+#[test]
+fn saved_variant_metadata_cannot_silently_change_the_measured_limits() {
+    for (original, conflicting) in [(70, 108), (152, 110)] {
+        let mut bundle = reference("editor", original)
+            .draft_legacy_pro_mouse_profile(0)
+            .unwrap()
+            .bundle;
+        let mouse = bundle.profile.imported_mice.values_mut().next().unwrap();
+        mouse.source_product_id = Some(conflicting);
+        assert!(bundle.validate().is_err());
+    }
+    let mut bundle = reference("stock", 120)
+        .draft_legacy_pro_mouse_profile(0)
+        .unwrap()
+        .bundle;
+    bundle
+        .profile
+        .imported_mice
+        .values_mut()
+        .next()
+        .unwrap()
+        .source_product_id = Some(70);
+    assert!(bundle.validate().is_err());
+}
