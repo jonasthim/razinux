@@ -46,6 +46,7 @@ wired plates and the twelve-button plate through the linked receiver.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.13](docs/releases/v0.1.13.md) | Saved performance for six more mice, including model-specific high-rate polling and V4 rotation and in-game polling. | Physical device application and button assignments remain pending. |
 | [0.1.12](docs/releases/v0.1.12.md) | Import and edit saved Naga Trinity assignments across the two-, seven- and twelve-button sideplates with separate mappings on both layers. | Physical sideplate detection and firmware application remain pending. |
 | [0.1.11](docs/releases/v0.1.11.md) | Import and edit saved assignments for Basilisk V3 Pro and Basilisk V3 X HyperSpeed, including the dedicated wheel or layer button controls. | These saved profiles remain unassigned. |
 | [0.1.10](docs/releases/v0.1.10.md) | Import saved playback EQ presets for BlackShark V2 HyperSpeed, Kraken V3 Pro and Kraken V4. Edit both saved button layers for Viper Ultimate, DeathAdder V2 Pro and Viper V2 Pro. | The headset and mouse profiles remain unassigned to local hardware. |

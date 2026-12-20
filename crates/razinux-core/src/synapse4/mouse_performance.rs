@@ -105,6 +105,9 @@ pub(super) fn dual_rate_profile(
     if !model.accepts_wireless_rate(source.polling_rate_wireless) {
         return Err(invalid("Unsupported wireless polling rate for this mouse"));
     }
+    if !model.wired_profile_rates().contains(&standard.polling_rate) {
+        return Err(invalid("Unsupported wired polling rate for this mouse"));
+    }
     let (mut bundle, entry) = ProfileBundle::unbound_mouse(
         model.name(),
         name,
@@ -114,7 +117,7 @@ pub(super) fn dual_rate_profile(
             model.supports_separate_xy(),
             model.supports_per_stage_axes(),
         )?,
-        polling_rate(standard.polling_rate, "wired")?,
+        standard.polling_rate,
         brightness,
     );
     bundle

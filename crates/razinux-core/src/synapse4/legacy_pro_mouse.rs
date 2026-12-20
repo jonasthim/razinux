@@ -1,5 +1,6 @@
 use super::{
     Record, Synapse4File,
+    advanced_mouse_performance::advanced_dual_rate_profile,
     mouse_performance::{dual_rate_profile, profile_brightness},
     naga::invalid,
     naga_bindings::{Layout, import_bindings},
@@ -8,7 +9,8 @@ use super::{
 use crate::workspace::{ProfileBundle, SavedMouseModel, StandardMouseMacroLayout};
 use std::io;
 
-pub const LEGACY_PRO_MOUSE_PROFILE_PRODUCTS: [u32; 6] = [103, 122, 124, 165, 170, 185];
+pub const LEGACY_PRO_MOUSE_PROFILE_PRODUCTS: [u32; 12] =
+    [103, 122, 124, 145, 163, 165, 170, 178, 184, 185, 190, 229];
 
 pub struct LegacyProMouseProfileImport {
     pub bundle: ProfileBundle,
@@ -29,6 +31,12 @@ impl Synapse4File {
             165 => SavedMouseModel::ViperV2Pro,
             170 => SavedMouseModel::BasiliskV3Pro,
             185 => SavedMouseModel::BasiliskV3XHyperSpeed,
+            145 => SavedMouseModel::Viper8Khz,
+            163 => SavedMouseModel::Cobra,
+            178 => SavedMouseModel::DeathAdderV3,
+            184 => SavedMouseModel::ViperV3HyperSpeed,
+            190 => SavedMouseModel::DeathAdderV4Pro,
+            229 => SavedMouseModel::ViperV4Pro,
             _ => return Err(invalid("Expected a supported legacy or Pro mouse profile")),
         };
         if self.category != "MOUSE" {
@@ -38,10 +46,14 @@ impl Synapse4File {
             return Err(invalid("Choose an existing, decoded profile record"));
         };
         let brightness = profile_brightness(payload, "brightness")?;
-        if self.product_id == 165 && brightness.is_some() {
-            return Err(invalid("Viper V2 Pro has no supported profile brightness"));
+        if matches!(self.product_id, 165 | 178 | 184 | 190 | 229) && brightness.is_some() {
+            return Err(invalid("This mouse has no supported profile brightness"));
         }
-        let (mut bundle, entry) = dual_rate_profile(payload, name.clone(), model, brightness)?;
+        let (mut bundle, entry) = if model.supports_saved_rotation_and_game_polling() {
+            advanced_dual_rate_profile(payload, name.clone(), model)?
+        } else {
+            dual_rate_profile(payload, name.clone(), model, brightness)?
+        };
         let macro_layout = match model {
             SavedMouseModel::NagaTrinity => Some(StandardMouseMacroLayout::NagaTrinity),
             SavedMouseModel::ViperUltimate => Some(StandardMouseMacroLayout::ViperUltimate),

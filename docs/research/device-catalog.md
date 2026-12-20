@@ -742,3 +742,7 @@ BlackShark V2 HyperSpeed, Kraken V3 Pro and Kraken V4 saved profile factories,
 original ten-band export handlers and five pinned native APO packages. All five
 packages returned the same measured virtual Windows playback samples
 as the existing BlackShark route. Their physical Linux endpoints remain open.
+
+The [modern mouse saved performance study](modern-mouse-saved-performance.md) records
+six additional current device factories, original profile writers and native
+Windows driver entrypoints.

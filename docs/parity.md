@@ -440,6 +440,12 @@ Viper V2 Pro, Basilisk V3 Pro and Basilisk V3 X HyperSpeed using the
 [measured middleware exports](research/legacy-pro-mouse-configurations.md).
 These profiles retain the supported DPI stages, axis preferences, polling fields
 and available brightness data. The six models remain unassigned to local hardware.
+The [modern mouse performance study](research/modern-mouse-saved-performance.md)
+adds saved performance for Viper 8Khz, Cobra, DeathAdder V3, Viper V3 HyperSpeed,
+DeathAdder V4 Pro and Viper V4 Pro. Their saved settings retain model-specific
+DPI, stage visibility, supported polling values and applicable brightness.
+The V4 profiles also retain rotation and in-game polling. Hardware application,
+additional functions and model-specific button assignments remain pending.
 Saved button editing also covers Viper Ultimate, DeathAdder V2 Pro and Viper V2 Pro.
 The [measured button contracts](research/legacy-pro-mouse-buttons.md) define both
 layers, repeat eligibility, linked macro playback, relative profile navigation and
