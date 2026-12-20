@@ -111,7 +111,7 @@ pub(super) fn dual_rate_profile(
         standard.dpi_stages.sensitivity(
             model.dpi_range(),
             DUAL_RATE_MOUSE_MAX_STAGES,
-            true,
+            model.supports_separate_xy(),
             model.supports_per_stage_axes(),
         )?,
         polling_rate(standard.polling_rate, "wired")?,

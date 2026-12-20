@@ -101,9 +101,10 @@ impl SavedMousePerformanceSettings {
             && match &self.dual_rate {
                 None => limits.wireless_polling_hz.is_empty(),
                 Some(settings) => {
-                    limits
-                        .wireless_polling_hz
-                        .contains(&settings.wireless_polling_hz)
+                    (limits.separate_xy || settings.dpi[0] == settings.dpi[1])
+                        && limits
+                            .wireless_polling_hz
+                            .contains(&settings.wireless_polling_hz)
                         && settings
                             .rotation
                             .is_none_or(|rotation| limits.rotation && rotation.is_valid())
@@ -211,6 +212,7 @@ impl ImportedMouseProfile {
             let model = SavedMouseModel::from_name(&self.model)?;
             SavedMousePerformanceLimits {
                 dpi: model.dpi_range(),
+                separate_xy: model.supports_separate_xy(),
                 max_stages: DUAL_RATE_MOUSE_MAX_STAGES,
                 wireless_polling_hz: model.wireless_profile_rates(),
                 naga_v2_wheel: matches!(model, SavedMouseModel::NagaV2Pro),

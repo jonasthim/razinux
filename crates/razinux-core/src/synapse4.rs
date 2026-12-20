@@ -13,6 +13,7 @@ mod cobra_pro;
 mod deathadder_v3_hyperspeed;
 mod deathadder_v3_pro;
 mod huntsman_actuation;
+mod hyperspeed_mouse;
 mod keyboard_output;
 mod macro_links;
 mod mouse_macro_links;
@@ -38,6 +39,9 @@ pub use deathadder_v3_pro::{
 };
 pub use huntsman_actuation::{
     HUNTSMAN_V3_PRO_PROFILE_PRODUCT, HuntsmanActuationInspection, HuntsmanProfileImport,
+};
+pub use hyperspeed_mouse::{
+    HyperSpeedMouseProfileImport, NAGA_V2_HYPERSPEED_PROFILE_PRODUCT, OROCHI_V2_PROFILE_PRODUCTS,
 };
 pub use keyboard_output::{saved_keyboard_name, saved_keyboard_usage};
 pub use mouse_macro_links::MouseProfileImport;

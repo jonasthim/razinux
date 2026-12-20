@@ -1,0 +1,13 @@
+{
+  "productId": 224,
+  "deviceName": "Razer Orochi V2",
+  "category": "MOUSE",
+  "profiles": [
+    {
+      "name": "Stock 224",
+      "payload": "eyJndWlkIjoiZml4dHVyZS0yMjQiLCJuYW1lIjoiU3RvY2sgMjI0IiwiZHBpIjp7IngiOjE4MDAsInkiOjE4MDB9LCJsZWRQb3dlclNldHRpbmdzIjp7ImlkbGVTdGF0ZSI6MSwiaWRsZVZhbHVlIjo2MH0sImxvd0JhdHRlcnlFZmZlY3RzIjo1LCJsb3dQb3dlck1vZGUiOjUsIm1hcHBpbmdzIjpbXSwiZHBpU3RhZ2VzIjp7InN0YWdlcyI6W3sieCI6NDAwLCJ5Ijo0MDAsImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZX0seyJ4Ijo4MDAsInkiOjgwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfSx7IngiOjE2MDAsInkiOjE2MDAsImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZX0seyJ4IjozMjAwLCJ5IjozMjAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9LHsieCI6NjQwMCwieSI6NjQwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfV0sImFjdGl2ZSI6MywiZW5hYmxlIjp0cnVlLCJjb3VudCI6NX0sInBvbGxpbmdSYXRlIjoxMDAwLCJwb2xsaW5nUmF0ZVdpcmVsZXNzIjoxMDAwfQ==",
+      "hash": "eb0e0f3b6ba86b3814abb20bee3ae1dd"
+    }
+  ],
+  "macros": []
+}

@@ -22,7 +22,7 @@ All four factories declare base polling options 125, 500 and 1,000 Hz. The two O
 
 ## Renderer declarations
 
-REA recorded the exact product-option objects in `ev_4bba9531d783ec43d4306a7076a565cd43ceda70d8932234b361f1232c0016f0`. The three UI entries declared the same DPI range, step and axis mode as their respective middleware factories. The saved-profile serialisation still needs a replay for these models.
+REA recorded the exact product-option objects in `ev_4bba9531d783ec43d4306a7076a565cd43ceda70d8932234b361f1232c0016f0`. The three UI entries declared the same DPI range, step and axis mode as their respective middleware factories. The stock and edited profile exports below verify saved performance serialisation.
 
 | Product | UI entry SHA-256 | UTF-16 range |
 | --- | --- | --- |
@@ -54,7 +54,7 @@ REA with the pinned Ghidra 12.1.4 provider and JDK 27 decompiled the x64 driver 
 | `RzDev_00e0.sys` | `c055626b7583c7c9a26a433e2c4efd6dd2c64b1dd2b3b85b2882970db957c77f` | `0x140007a40` · `ev_988d38a4dbc51534449a9c393728bba0ec6162da4521b53b6174886efcc3d818` |
 | `RzDev_00e1.sys` | `e4b7341bfea26682c9142338767b2cbdef8d8769bd98c76ff8c4a67ba1b50518` | `0x1400083d0` · `ev_cb1224978d37e15331ff5fb939dae1ae1fc83bb8898e0db8bfd7c336555fd3a0` |
 
-Private receipt manifest SHA-256 `2ce2e2cf8d5b50f15006677a568b02659ac4b200f50c18fda8559a7600987afc`. The next functional mapping requires exact profile writer and reader replay for Naga V2 HyperSpeed and both Orochi V2 products. Hardware operations remain pending Linux observations.
+Private receipt manifest SHA-256 `2ce2e2cf8d5b50f15006677a568b02659ac4b200f50c18fda8559a7600987afc`. Hardware operations remain pending Linux observations.
 
 ## Stock profile exports
 
@@ -67,3 +67,16 @@ REA evidence `ev_b1f1c6a13564d2c7387bde37b15d8c90ef4e3c412fb0d1958d839eacac17e93
 | 224 | `[1586552,1588233)` | `47e291d31652b7b20a4576210aa61c655953e454327d8c323c57a46b6eeb010b` |
 
 These observations cover the stock export path. Changed saved settings, assignments, macros and physical application require further replay and validation.
+
+
+## Edited saved performance
+
+REA evidence `ev_ac6f50986b3db398da06c55e2f74314b834e46f32ea7a8fe18d21e46b44d3483` identifies the pinned DPI stage saver (`mt`) and polling rate saver (`Nt`). Two independent offline Chromium executions per product invoked the original saved-configuration routines, then the original export writer and checksum. The instrumented state store was local and the routines ran with hardware application disabled. The resulting settings retain stage 2 as hidden, select stage 5, use 500 Hz for wired polling and 125 Hz for wireless polling. The Naga V2 HyperSpeed stage is 30000 × 29950, with independent axes. Both Orochi variants retain equal axes at 18000. The standalone DPI remains 1600 for Naga and 1800 for Orochi.
+
+| Product | Middleware chunk SHA-256 | DPI writer range | Polling writer range | Edited export SHA-256 |
+| --- | --- | --- | --- | --- |
+| 180 | `f5bc8de0a6366b1df048bcc5de1bed8958004724d9787e3eddb62edd95b5c254` | `[1566690,1568617)` | `[1579598,1581692)` | `ce10fd1dc23c78ccc7a3052f1d98eea24559f7066cace304574a25d039dd192d` |
+| 148 | `311ab8f453cfefe569615b579761dcf05b2b9833ab764ec681f1e52a7d3520df` | `[1536391,1538318)` | `[1549299,1551393)` | `63b5c63ab1a6416dd3647bd9328bd432e81ba6e12ea33f21d43b027aafcccb64` |
+| 224 | `73b6fd1c61c07696207976fe5c623c78ac4cb93dbe97614fecd200381787ba3a` | `[1536395,1538322)` | `[1549303,1551397)` | `bf91c70382234662a0df7d646eadc84de65100ab242d8279a7dc3ea61431ef36` |
+
+Razinux's saved-profile importer retains the measured fields and imports the profile as an unassigned mouse. It accepts both Orochi product IDs, enforces their coupled axes and 18,000 DPI range, and supports per-stage axis preferences for Naga V2 HyperSpeed up to 30,000 DPI. It uses the existing profile editor and command `razinux prepare-synapse4-hyperspeed-mouse SOURCE PROFILE_NUMBER`. It reports skipped button assignments. Power preferences, status LED settings, assignment editing and firmware application for these products still require their own mapping and validation.

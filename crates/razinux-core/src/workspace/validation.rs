@@ -423,6 +423,8 @@ fn valid_saved_performance(
         return false;
     };
     model.accepts_wireless_rate(performance.wireless_polling_hz)
+        && (model.supports_separate_xy()
+            || (!mouse.sensitivity.separate_xy && performance.dpi[0] == performance.dpi[1]))
         && MOUSE_STANDARD_POLLING_HZ.contains(&mouse.polling_hz)
         && mouse.sensitivity.stages.len() <= DUAL_RATE_MOUSE_MAX_STAGES
         && (performance.independent_dpi_stages.is_none() || model.supports_per_stage_axes())
