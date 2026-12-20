@@ -55,3 +55,15 @@ REA with the pinned Ghidra 12.1.4 provider and JDK 27 decompiled the x64 driver 
 | `RzDev_00e1.sys` | `e4b7341bfea26682c9142338767b2cbdef8d8769bd98c76ff8c4a67ba1b50518` | `0x1400083d0` · `ev_cb1224978d37e15331ff5fb939dae1ae1fc83bb8898e0db8bfd7c336555fd3a0` |
 
 Private receipt manifest SHA-256 `2ce2e2cf8d5b50f15006677a568b02659ac4b200f50c18fda8559a7600987afc`. The next functional mapping requires exact profile writer and reader replay for Naga V2 HyperSpeed and both Orochi V2 products. Hardware operations remain pending Linux observations.
+
+## Stock profile exports
+
+REA evidence `ev_b1f1c6a13564d2c7387bde37b15d8c90ef4e3c412fb0d1958d839eacac17e935` records the exact product export writers. Two identical offline Chromium executions exported each product factory’s original default profile with the original profile writer and checksum implementation. Razinux 0.1.6 inspected all three files and identified their product IDs and decoded payloads. The Naga V2 HyperSpeed export includes side-panel mapping data. Orochi V2 exports include the status LED and low-battery fields. Both Orochi default profiles contain a direct DPI of 1800 and a selected stage of 1600; both values must be considered when importing saved performance.
+
+| Product | Export writer UTF-16 range | Stock export SHA-256 |
+| --- | --- | --- |
+| 180 | `[1616847,1618528)` | `7563170149e717dd5195ff80be18b8f5f10fd564b2bb729e215b936bdfbcf776` |
+| 148 | `[1586548,1588229)` | `9f3d169428940b7567794ce3c329ce47d4bf68e63d6968ce63a3f2de114d2a8c` |
+| 224 | `[1586552,1588233)` | `47e291d31652b7b20a4576210aa61c655953e454327d8c323c57a46b6eeb010b` |
+
+These observations cover the stock export path. Changed saved settings, assignments, macros and physical application require further replay and validation.
