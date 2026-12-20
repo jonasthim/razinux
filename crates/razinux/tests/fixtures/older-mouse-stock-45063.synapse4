@@ -1,0 +1,13 @@
+{
+  "productId": 45063,
+  "deviceName": "Razer DeathAdder V4 HyperSpeed",
+  "category": "MOUSE",
+  "profiles": [
+    {
+      "name": "Stock 45063",
+      "payload": "eyJndWlkIjoiZml4dHVyZS00NTA2MyIsIm5hbWUiOiJTdG9jayA0NTA2MyIsImRwaSI6eyJ4Ijo4MDAsInkiOjgwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjozfSwibWFwcGluZ3MiOltdLCJkcGlTdGFnZXMiOnsic3RhZ2VzIjpbeyJ4Ijo0MDAsInkiOjQwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfSx7IngiOjgwMCwieSI6ODAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9LHsieCI6MTYwMCwieSI6MTYwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfSx7IngiOjMyMDAsInkiOjMyMDAsImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZX0seyJ4Ijo2NDAwLCJ5Ijo2NDAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9XSwiYWN0aXZlIjozLCJlbmFibGUiOnRydWUsImNvdW50Ijo1fSwiaW5HYW1lUG9sbGluZ1JhdGUiOnsic3RhdGUiOjAsIndpcmVkIjoxMDAwLCJ3aXJlbGVzcyI6MTAwMH0sInBvbGxpbmdSYXRlIjoxMDAwLCJwb2xsaW5nUmF0ZVdpcmVsZXNzIjoxMDAwLCJsb3dQb3dlck1vZGUiOjMwLCJwb3dlclNhdmluZ1ZhbHVlIjo1LCJzZWxlY3RlZFNlbnNpdGl2aXR5TWF0Y2hlciI6IiIsInJvdGF0aW9uIjp7ImlzRW5hYmxlZCI6ZmFsc2UsInZhbHVlIjowfX0=",
+      "hash": "e134c907c5e6a55dfa0f760d60b39c84"
+    }
+  ],
+  "macros": []
+}

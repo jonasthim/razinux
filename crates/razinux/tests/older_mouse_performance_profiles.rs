@@ -220,6 +220,67 @@ fn older_mouse_saved_performance_matches_the_original_renderer_and_writer() {
             high,
         ),
         (
+            203,
+            "Razer Basilisk V3 35K",
+            100,
+            35000,
+            1,
+            true,
+            standard,
+            &[][..],
+        ),
+        (221, "Razer Krakoff", 100, 45000, 1, true, high, high),
+        (
+            226,
+            "Razer Basilisk V4 Pro",
+            100,
+            50000,
+            1,
+            true,
+            high,
+            high,
+        ),
+        (
+            235,
+            "Razer Basilisk V4 HyperSpeed",
+            100,
+            33000,
+            1,
+            true,
+            high,
+            standard,
+        ),
+        (
+            45061,
+            "Razer Viper V4 HyperSpeed",
+            100,
+            33000,
+            1,
+            true,
+            high,
+            standard,
+        ),
+        (
+            45063,
+            "Razer DeathAdder V4 HyperSpeed",
+            100,
+            33000,
+            1,
+            true,
+            high,
+            standard,
+        ),
+        (
+            45066,
+            "Razer Basilisk V3 Pro 35K - Xbox 25 Anniversary Edition",
+            100,
+            35000,
+            1,
+            true,
+            standard,
+            standard,
+        ),
+        (
             2594,
             "Razer Turret Mouse Gears Of War 5 Edition",
             100,
@@ -534,4 +595,63 @@ fn carbon_fiber_variant_retains_independent_high_polling_preferences() {
             .1,
         high
     );
+}
+
+#[test]
+fn modern_mouse_high_wired_and_receiver_rates_match_original_exports() {
+    for (product, wireless) in [
+        (221, 4000),
+        (226, 4000),
+        (235, 500),
+        (45061, 500),
+        (45063, 500),
+    ] {
+        let source = reference("editor", product)
+            .draft_legacy_pro_mouse_profile(0)
+            .unwrap()
+            .bundle;
+        let exact = reference("high-polling-editor", product)
+            .draft_legacy_pro_mouse_profile(0)
+            .unwrap()
+            .bundle;
+        let (&device, mouse) = source.profile.imported_mice.first_key_value().unwrap();
+        let (limits, baseline) = mouse.editable_performance().unwrap();
+        let high = exact
+            .profile
+            .imported_mice
+            .values()
+            .next()
+            .unwrap()
+            .editable_performance()
+            .unwrap()
+            .1;
+        let mut expected = baseline.clone();
+        expected.polling_hz = 8000;
+        expected.dual_rate.as_mut().unwrap().wireless_polling_hz = Some(wireless);
+        assert_eq!(expected, high);
+        assert!(baseline.permits_edit(&high, limits));
+        let mut workspace = Workspace::default();
+        let profile = workspace
+            .import_profile(source, ImportConflict::Reject)
+            .unwrap();
+        workspace
+            .edit(WorkspaceEdit::EditSavedMousePerformance {
+                profile,
+                device,
+                expected: baseline,
+                edited: high.clone(),
+            })
+            .unwrap();
+        let reopened = decode_workspace(&encode_workspace(&workspace).unwrap())
+            .unwrap()
+            .export_profile(profile)
+            .unwrap();
+        assert_eq!(
+            reopened.profile.imported_mice[&device]
+                .editable_performance()
+                .unwrap()
+                .1,
+            high
+        );
+    }
 }

@@ -95,6 +95,13 @@ pub(crate) enum SavedMouseModel {
     ViperV3ProSe,
     NagaV3Pro,
     DeathAdderV4ProCarbonFiber,
+    BasiliskV335K,
+    Krakoff,
+    BasiliskV4Pro,
+    BasiliskV4HyperSpeed,
+    ViperV4HyperSpeed,
+    DeathAdderV4HyperSpeed,
+    BasiliskV3Pro35KXbox,
 }
 
 impl SavedMouseModel {
@@ -173,6 +180,13 @@ impl SavedMouseModel {
             222 => Some(Self::ViperV3ProSe),
             231 => Some(Self::NagaV3Pro),
             239 => Some(Self::DeathAdderV4ProCarbonFiber),
+            203 => Some(Self::BasiliskV335K),
+            221 => Some(Self::Krakoff),
+            226 => Some(Self::BasiliskV4Pro),
+            235 => Some(Self::BasiliskV4HyperSpeed),
+            45061 => Some(Self::ViperV4HyperSpeed),
+            45063 => Some(Self::DeathAdderV4HyperSpeed),
+            45066 => Some(Self::BasiliskV3Pro35KXbox),
             2594 => Some(Self::TurretMouseGearsOfWar5),
             _ => None,
         }
@@ -250,6 +264,13 @@ impl SavedMouseModel {
             Self::ViperV3ProSe => "Razer Viper V3 Pro SE",
             Self::NagaV3Pro => "Razer Naga V3 Pro",
             Self::DeathAdderV4ProCarbonFiber => "Razer DeathAdder V4 Pro Carbon Fiber Edition",
+            Self::BasiliskV335K => "Razer Basilisk V3 35K",
+            Self::Krakoff => "Razer Krakoff",
+            Self::BasiliskV4Pro => "Razer Basilisk V4 Pro",
+            Self::BasiliskV4HyperSpeed => "Razer Basilisk V4 HyperSpeed",
+            Self::ViperV4HyperSpeed => "Razer Viper V4 HyperSpeed",
+            Self::DeathAdderV4HyperSpeed => "Razer DeathAdder V4 HyperSpeed",
+            Self::BasiliskV3Pro35KXbox => "Razer Basilisk V3 Pro 35K - Xbox 25 Anniversary Edition",
         }
     }
 
@@ -300,7 +321,9 @@ impl SavedMouseModel {
             Self::ViperV3Pro
             | Self::ViperV3ProSe
             | Self::BasiliskV3Pro35K
-            | Self::BasiliskV3Pro35KPhantom => Range {
+            | Self::BasiliskV3Pro35KPhantom
+            | Self::BasiliskV335K
+            | Self::BasiliskV3Pro35KXbox => Range {
                 min: 100,
                 max: 35_000,
                 step: 1,
@@ -348,12 +371,22 @@ impl SavedMouseModel {
                 max: 20000,
                 step: 100,
             },
-            Self::DeathAdderV4Pro => Range {
+            Self::DeathAdderV4Pro | Self::Krakoff => Range {
                 min: 100,
                 max: 45_000,
                 step: 1,
             },
-            Self::ViperV4Pro | Self::NagaV3Pro | Self::DeathAdderV4ProCarbonFiber => Range {
+            Self::BasiliskV4HyperSpeed | Self::ViperV4HyperSpeed | Self::DeathAdderV4HyperSpeed => {
+                Range {
+                    min: 100,
+                    max: 33_000,
+                    step: 1,
+                }
+            }
+            Self::ViperV4Pro
+            | Self::NagaV3Pro
+            | Self::DeathAdderV4ProCarbonFiber
+            | Self::BasiliskV4Pro => Range {
                 min: 100,
                 max: 50_000,
                 step: 1,
@@ -409,7 +442,14 @@ impl SavedMouseModel {
             | Self::CobraHyperSpeed
             | Self::ViperV3ProSe
             | Self::NagaV3Pro
-            | Self::DeathAdderV4ProCarbonFiber => None,
+            | Self::DeathAdderV4ProCarbonFiber
+            | Self::BasiliskV335K
+            | Self::Krakoff
+            | Self::BasiliskV4Pro
+            | Self::BasiliskV4HyperSpeed
+            | Self::ViperV4HyperSpeed
+            | Self::DeathAdderV4HyperSpeed
+            | Self::BasiliskV3Pro35KXbox => None,
             Self::Viper8Khz => Some(PairedLayerHoldLayout::Viper8Khz),
             Self::Cobra => Some(PairedLayerHoldLayout::Cobra),
             Self::DeathAdderV3 => Some(PairedLayerHoldLayout::DeathAdderV3),
@@ -435,7 +475,12 @@ impl SavedMouseModel {
             | Self::DeathAdderV3
             | Self::DeathAdderV4Pro
             | Self::ViperV4Pro
-            | Self::DeathAdderV4ProCarbonFiber => &[125, 500, 1000, 2000, 4000, 8000],
+            | Self::DeathAdderV4ProCarbonFiber
+            | Self::Krakoff
+            | Self::BasiliskV4Pro
+            | Self::BasiliskV4HyperSpeed
+            | Self::ViperV4HyperSpeed
+            | Self::DeathAdderV4HyperSpeed => &[125, 500, 1000, 2000, 4000, 8000],
             Self::DeathAdderEssential => &[500, 1000],
             Self::Atheris => &[250, 500, 1000],
             _ => &MOUSE_STANDARD_POLLING_HZ,
@@ -468,7 +513,8 @@ impl SavedMouseModel {
             | Self::AbyssusEliteDva
             | Self::AbyssusEssential
             | Self::AbyssusLite
-            | Self::DeathAdderV2Lite => &[],
+            | Self::DeathAdderV2Lite
+            | Self::BasiliskV335K => &[],
             Self::Atheris => &[250, 500, 1000],
             Self::ViperMiniSignatureEdition => &[125, 500, 1000, 2000, 4000],
             Self::DeathAdderV3Pro
@@ -495,7 +541,11 @@ impl SavedMouseModel {
             | Self::BasiliskV3Pro35KPhantom
             | Self::CobraHyperSpeed
             | Self::ViperV3ProSe
-            | Self::NagaV3Pro => &MOUSE_STANDARD_POLLING_HZ,
+            | Self::NagaV3Pro
+            | Self::BasiliskV4HyperSpeed
+            | Self::ViperV4HyperSpeed
+            | Self::DeathAdderV4HyperSpeed
+            | Self::BasiliskV3Pro35KXbox => &MOUSE_STANDARD_POLLING_HZ,
             Self::DeathAdderV3ProHyperPolling
             | Self::DeathAdderV3HyperSpeed
             | Self::CobraPro
@@ -504,7 +554,9 @@ impl SavedMouseModel {
             | Self::ViperV3HyperSpeed
             | Self::DeathAdderV4Pro
             | Self::ViperV4Pro
-            | Self::DeathAdderV4ProCarbonFiber => &[125, 500, 1000, 2000, 4000, 8000],
+            | Self::DeathAdderV4ProCarbonFiber
+            | Self::Krakoff
+            | Self::BasiliskV4Pro => &[125, 500, 1000, 2000, 4000, 8000],
         }
     }
 
@@ -585,6 +637,13 @@ impl SavedMouseModel {
                 | Self::ViperV3ProSe
                 | Self::NagaV3Pro
                 | Self::DeathAdderV4ProCarbonFiber
+                | Self::BasiliskV335K
+                | Self::Krakoff
+                | Self::BasiliskV4Pro
+                | Self::BasiliskV4HyperSpeed
+                | Self::ViperV4HyperSpeed
+                | Self::DeathAdderV4HyperSpeed
+                | Self::BasiliskV3Pro35KXbox
         ) || self.supports_saved_advanced_performance()
     }
 
@@ -1084,7 +1143,14 @@ impl SavedProfile {
             | SavedMouseModel::CobraHyperSpeed
             | SavedMouseModel::ViperV3ProSe
             | SavedMouseModel::NagaV3Pro
-            | SavedMouseModel::DeathAdderV4ProCarbonFiber => None,
+            | SavedMouseModel::DeathAdderV4ProCarbonFiber
+            | SavedMouseModel::BasiliskV335K
+            | SavedMouseModel::Krakoff
+            | SavedMouseModel::BasiliskV4Pro
+            | SavedMouseModel::BasiliskV4HyperSpeed
+            | SavedMouseModel::ViperV4HyperSpeed
+            | SavedMouseModel::DeathAdderV4HyperSpeed
+            | SavedMouseModel::BasiliskV3Pro35KXbox => None,
             SavedMouseModel::Viper8Khz => Some(StandardMouseMacroLayout::Viper8Khz),
             SavedMouseModel::Cobra => Some(StandardMouseMacroLayout::Cobra),
             SavedMouseModel::DeathAdderV3 => Some(StandardMouseMacroLayout::DeathAdderV3),
