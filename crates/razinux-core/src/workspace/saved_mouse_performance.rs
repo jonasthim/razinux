@@ -22,6 +22,7 @@ pub struct SavedMousePerformanceLimits {
     pub dynamic_sensitivity: bool,
     pub in_game_polling: bool,
     pub switch_dpi_stages: bool,
+    pub minimum_visible_stages: Option<usize>,
     pub lift_off: &'static [LiftOff],
 }
 
@@ -42,6 +43,7 @@ pub(crate) const NAGA_WIRED_PROFILE_LIMITS: SavedMousePerformanceLimits =
         dynamic_sensitivity: false,
         in_game_polling: false,
         switch_dpi_stages: false,
+        minimum_visible_stages: None,
         lift_off: &[LiftOff::Low, LiftOff::Medium, LiftOff::High],
     };
 pub(crate) const VIPER_MINI_WIRED_PROFILE_LIMITS: SavedMousePerformanceLimits =
@@ -122,7 +124,40 @@ impl SavedMousePerformanceSettings {
             }
     }
 
-    /// Keep the recorded stage topology and standalone DPI of dual-rate profiles.
+    /// Change the visibility of an existing stage, preserving its stored values.
+    pub fn set_stage_visibility(
+        &mut self,
+        limits: SavedMousePerformanceLimits,
+        index: usize,
+        visible: bool,
+    ) -> bool {
+        let Some(minimum) = limits.minimum_visible_stages else {
+            return false;
+        };
+        let Some(bank) = self
+            .dual_rate
+            .as_mut()
+            .filter(|bank| bank.dpi_stages_enabled)
+        else {
+            return false;
+        };
+        let rows = &mut bank.visible_dpi_stages;
+        if rows.get(index) != Some(&!visible)
+            || (!visible && rows.iter().filter(|&&row| row).count() <= minimum.max(1))
+        {
+            return false;
+        }
+        rows[index] = visible;
+        if !visible && self.sensitivity.active == index {
+            self.sensitivity.active = (index + 1..rows.len())
+                .chain(0..index)
+                .find(|&next| rows[next])
+                .expect("visible stage count checked before hiding");
+        }
+        true
+    }
+
+    /// Keep the standalone DPI and the stage topology on profiles without a mapped editor.
     pub fn permits_edit(&self, edited: &Self, limits: SavedMousePerformanceLimits) -> bool {
         if !edited.valid_for(limits)
             || self.scroll_wheel.is_some() != edited.scroll_wheel.is_some()
@@ -137,7 +172,14 @@ impl SavedMousePerformanceSettings {
                     && (saved.in_game_polling.is_none() || next.in_game_polling.is_some())
                     && (limits.switch_dpi_stages
                         || saved.dpi_stages_enabled == next.dpi_stages_enabled)
-                    && saved.visible_dpi_stages == next.visible_dpi_stages
+                    && (saved.visible_dpi_stages == next.visible_dpi_stages
+                        || limits.minimum_visible_stages.is_some_and(|minimum| {
+                            saved.dpi_stages_enabled
+                                && next.dpi_stages_enabled
+                                && saved.visible_dpi_stages.len() == next.visible_dpi_stages.len()
+                                && next.visible_dpi_stages.iter().filter(|&&row| row).count()
+                                    >= minimum
+                        }))
                     && saved.independent_dpi_stages.is_some()
                         == next.independent_dpi_stages.is_some()
                     && if saved.dpi_stages_enabled || limits.switch_dpi_stages {
@@ -147,6 +189,8 @@ impl SavedMousePerformanceSettings {
                             .enumerate()
                             .all(|(index, visible)| {
                                 *visible
+                                    || (limits.minimum_visible_stages.is_some()
+                                        && saved.dpi_stages_enabled)
                                     || (limits.switch_dpi_stages
                                         && !saved.dpi_stages_enabled
                                         && !next.dpi_stages_enabled
@@ -222,6 +266,7 @@ impl ImportedMouseProfile {
                 dynamic_sensitivity: model.supports_saved_advanced_performance(),
                 in_game_polling: model.supports_saved_rotation_and_game_polling(),
                 switch_dpi_stages: model.supports_saved_advanced_performance(),
+                minimum_visible_stages: self.source_product_id.map(|_| 2),
                 lift_off: &[],
                 ..NAGA_WIRED_PROFILE_LIMITS
             }

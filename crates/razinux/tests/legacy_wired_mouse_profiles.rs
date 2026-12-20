@@ -217,3 +217,66 @@ fn saved_variant_metadata_cannot_silently_change_the_measured_limits() {
         .source_product_id = Some(70);
     assert!(bundle.validate().is_err());
 }
+
+#[test]
+fn measured_stage_visibility_keeps_values_and_wraps_active_selection() {
+    for product in [70, 92, 108, 110, 113, 120, 132, 133, 150, 152] {
+        let stock = reference("stock", product)
+            .draft_legacy_pro_mouse_profile(0)
+            .unwrap();
+        let original = stock.bundle.profile.imported_mice.values().next().unwrap();
+        let (limits, baseline) = original.editable_performance().unwrap();
+        assert_eq!(limits.minimum_visible_stages, Some(2));
+        let mut edited = baseline.clone();
+        edited.sensitivity.active = 4;
+        let stages = edited.sensitivity.stages.clone();
+        for (index, visible, applied, active) in [
+            (4, false, true, 0),
+            (0, false, true, 1),
+            (2, false, true, 1),
+            (1, false, false, 1),
+            (3, false, false, 1),
+            (4, true, true, 1),
+            (0, true, true, 1),
+        ] {
+            assert_eq!(edited.set_stage_visibility(limits, index, visible), applied);
+            assert_eq!(edited.sensitivity.active, active);
+            assert_eq!(edited.sensitivity.stages, stages);
+            assert!(baseline.permits_edit(&edited, limits));
+        }
+        assert!(!edited.set_stage_visibility(limits, 5, true));
+        assert!(!edited.set_stage_visibility(limits, 0, true));
+        let expected = reference("stage-visibility", product)
+            .draft_legacy_pro_mouse_profile(0)
+            .unwrap();
+        let expected_mouse = expected
+            .bundle
+            .profile
+            .imported_mice
+            .values()
+            .next()
+            .unwrap();
+        assert_eq!(edited, expected_mouse.editable_performance().unwrap().1);
+        let device = *stock.bundle.profile.imported_mice.keys().next().unwrap();
+        let mut workspace = Workspace::default();
+        let id = workspace
+            .import_profile(stock.bundle, ImportConflict::Reject)
+            .unwrap();
+        workspace
+            .edit(WorkspaceEdit::EditSavedMousePerformance {
+                profile: id,
+                device,
+                expected: baseline,
+                edited: edited.clone(),
+            })
+            .unwrap();
+        let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+        assert_eq!(
+            reopened.export_profile(id).unwrap().profile.imported_mice[&device]
+                .editable_performance()
+                .unwrap()
+                .1,
+            edited
+        );
+    }
+}

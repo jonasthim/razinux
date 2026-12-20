@@ -134,6 +134,16 @@ impl PerformanceDraft {
         let mut next = self.edited.clone();
         match edit {
             MouseEdit::Polling(rate) => next.polling_hz = rate,
+            MouseEdit::RestoreStage(index) => {
+                if !next.set_stage_visibility(limits, index, true) {
+                    return;
+                }
+            }
+            MouseEdit::RemoveStage(index) if limits.minimum_visible_stages.is_some() => {
+                if !next.set_stage_visibility(limits, index, false) {
+                    return;
+                }
+            }
             edit => {
                 let modes = next
                     .dual_rate
