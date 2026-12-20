@@ -235,7 +235,11 @@ impl Workspace {
                     return Err(bad("Mouse key bindings require a saved mouse"));
                 }
                 for binding in bindings {
-                    if !binding.is_valid() {
+                    if !binding.is_valid()
+                        || profile
+                            .paired_layer_hold_layout(*device)
+                            .is_some_and(|layout| !layout.supports_stored_input(binding.input))
+                    {
                         return Err(bad("Invalid mouse key binding"));
                     }
                     if !inputs.insert((*device, binding.input, binding.layer)) {

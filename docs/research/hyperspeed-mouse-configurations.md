@@ -115,4 +115,26 @@ The Naga V2 HyperSpeed renderer exposes nine top inputs and twelve fixed side in
 | 224 · MapMacro | `1f865a7a4ad7121797ba40fed462077206f2a509ac0707d011d3bb7cba830cc8` | `[1530,2421)`, `[4256,4504)`, `[4505,4711)` |
 | 224 · MapMedia | `c0fa18b0e554e9b7200bb36b0033a752dc08b652fad893d2faa4abe911dc42ce` | `[1879,2095)`, `[2096,2307)` |
 
-The saved Orochi Buttons editor imports the measured default assignments, mouse actions and click repeat, keyboard chords, paired layer holds, sensitivity cycle actions, media actions and supported linked macros. The Rust fixture exercises a Second-layer edit and workspace reopen, preserving the Base layer, macro and hold. The original profiles remain unassigned to a physical mouse. Naga V2 HyperSpeed button import, host actions and the physical device application routes remain pending.
+The saved Orochi Buttons editor imports the measured default assignments, mouse actions and click repeat, keyboard chords, paired layer holds, sensitivity cycle actions, media actions and supported linked macros. The Rust fixture exercises a Second-layer edit and workspace reopen, preserving the Base layer, macro and hold. The original profiles remain unassigned to a physical mouse. Host actions and the physical device application routes remain pending.
+
+
+## Naga V2 HyperSpeed fixed side layout
+
+The product 180 saved editor uses the measured nine top inputs and twelve fixed side inputs. The original renderer's side view groups the twelve positions in a three-column, four-row arrangement. Razinux draws its own diagram and numbers the rows and markers consistently. The middleware maps view index 1 to `12ButtonSide`, and the authoring replay emitted `KEY_1` through `KEY_EQUAL` side input identifiers. The layout restores the observed default digits, hyphen and equals assignments. The two tilt inputs restore Repeat scroll left and Repeat scroll right.
+
+The reference macro menu includes the five standard playback choices for the click, tilt, sensitivity and side inputs. Wheel-up and wheel-down exclude Toggle and While held. Both layers support paired holds on the top press inputs and twelve fixed side inputs. The edited reference export includes a Second-layer Ctrl+C chord on side button 6, paired holds on side button 5, a linked Repeat-three macro on side button 2, and a linked wheel-up macro. The two isolated vendor writer replays emitted identical checksummed profiles. The Rust fixture reopens the profile with all 21 inputs on each layer, restores the paired hold to the original digit on both layers, and verifies that a fixed-side primary-click assignment can preserve the layer's click when the original top primary click is changed.
+
+Fixed-side fixture SHA-256 `a7199e4d266bfb14a678e940067f05e3a7e4849d65f225cf035962bc39c166dd`. The offline writer receipt SHA-256 is `1723f5a5681c386c05c959111d845ce1d2a58f74c16bdfd37ab2cbaca181b88b`.
+
+
+| Editor | Artifact SHA-256 | Function ranges |
+| --- | --- | --- |
+| mouse | `00c3dde6268d6757ee20e5ea2b2fadd3ab5dbe64e21c2ff2e74a45b7b4759a7e` | `[4666,4939)`, `[4940,5239)` |
+| keyboard | `8d7cd7461e897b3edaa52358e737047a37db6bfdbd9e3df0a3335b43133cd5ab` | `[5221,6121)`, `[6305,6998)` |
+| disable | `17e48bb7eb45182c2dc774df1e95a477e599a87e8eeeef8405a5f3625d571513` | `[713,886)` |
+| hyper | `052bb9c64b7bc99c300ce5ee96057899e00c5eadc21ada2f2fc3f1dafe8827f7` | `[732,996)` |
+| sensitivity | `9189c61abcb2f3f88fd9824ee43a18db1f7546792cd47be37ad273e94518a37e` | `[3728,3926)`, `[3927,4105)` |
+| MapMacro | `97ff5c999e4f8c01ea4dfb70ade435d36cfb5cda98fd7cdae6ac9a3fc821df28` | `[1531,2422)`, `[4257,4505)`, `[4506,4712)` |
+| MapMedia | `e80858f558179c79595d48ef8994ec65c86749c717ec2aff77ffa40777cd5ad6` | `[1880,2096)`, `[2097,2308)` |
+
+The imported configuration is unassigned. USB receiver and Bluetooth link routing, physical rebinds and other host actions still need validation.
