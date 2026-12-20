@@ -2109,3 +2109,107 @@ The [product page](https://razinux.thim.dev/) matches GitHub Pages commit `55eb0
 [Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.13) · [Release notes](releases/v0.1.13.md) · [Exact main CI](https://github.com/jonasthim/razinux/actions/runs/50650042970) · [Nonpublishing preview](https://github.com/jonasthim/razinux/actions/runs/50652118075) · [Publication](https://github.com/jonasthim/razinux/actions/runs/50652848257)
 
 Source commit `139bf1031cd3950e3475f12de31d13d7ce6262c8`.
+
+## Verified 0.1.14 release
+
+The exact packaged desktop imported the original saved button profiles for Viper 8Khz, Cobra, DeathAdder V3, Viper V3 HyperSpeed, DeathAdder V4 Pro and Viper V4 Pro. It changed Secondary click from Forward to Back on the Second layer while retaining repeat, restored paired layer holds on both layers, and preserved the remaining assignments, linked macros and saved performance through a resident restart. Physical application remains pending.
+
+The AppImage upgrade replaced an idle protocol 78 resident with protocol 79. The AUR recipe rebuilt against the accepted Arch package. All six main CI checks passed, and the ten public downloads matched the accepted build and nonpublishing preview.
+
+| Evidence | SHA-256 |
+| --- | --- |
+| Accepted checksum manifest | `6a5dde7afb9aa1192f8e1a3c36c414a0745c13446c5c47ad51947c7bfe6e9110` |
+| Public download verification receipt | `3aab911b012049766c338e4360900353b4757f69de658cec9aaed0b7be56af34` |
+| AppImage upgrade receipt | `9c01368cdf5b7ab78986ae42326299dede07e429e5e258b2b5ddeec4b316da0a` |
+| AUR rebuild receipt | `f2ce3cef242fd592edf78d6cc9477a067dbc379c2da860cc4b6d416de04e9b6a` |
+| Viper 8Khz desktop | `a4b05293820b106a4de6b653a1362232ccafc3679bd9583374f18cbbd4deed77` |
+| Cobra desktop | `d3b3bb34cbcb80913b915a6cb7f3377d89e098ee8bcdc7725059166685042cb8` |
+| DeathAdder V3 desktop | `9a0c0e5b2f781175d02b689cd7eb3e86dd536190734653d28b5c6385bc10b004` |
+| Viper V3 HyperSpeed desktop | `eb740e223e322120b40e2277abddf9d69e634f460fbaba504d28461a3c4cee7a` |
+| DeathAdder V4 Pro desktop | `b60af242f7cca2eba11cac3f190a2f10bdf4555800b0c2d73448d253cd895abe` |
+| Viper V4 Pro desktop | `3ae848711e8b73ff4bca1452c327eb99cba24676cff4bc68202e5820ee275683` |
+
+The [product page](https://razinux.thim.dev/) matches GitHub Pages commit `ddd18f07a304a2f8d778bdd0791ae896c133f70d` with live HTML SHA-256 `a196893930959bba671c6c5a13848cac030cf5c1c4a338013428919206a8a646`.
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.14) · [Release notes](releases/v0.1.14.md) · [Exact main CI](https://github.com/jonasthim/razinux/actions/runs/50653157217) · [Nonpublishing preview](https://github.com/jonasthim/razinux/actions/runs/50655747842) · [Publication](https://github.com/jonasthim/razinux/actions/runs/50656137050)
+
+Source commit `de00556a5a147be1e9f5d7961b84e24355e05a11`.
+
+## Verified 0.1.15 release
+
+The exact packaged desktop edited the BlackShark V2 HyperSpeed, Kraken V3 Pro and Kraken V4 saved equaliser banks. The three isolated trials exercised preset selection, manual ten-band editing, restore defaults and flatten. They verified the original standard and available esports banks and the complete saved workspace after restarting. The profiles remained unassigned to local hardware. Physical endpoint application remains pending.
+
+An isolated AppImage upgrade replaced an idle protocol 79 resident with protocol 80. The binary AUR recipe rebuilt against the accepted Arch package and matched its executables, setup utility and device-access policy payload.
+
+All ten public downloads matched the accepted build of `f8a2a9b1eddfc530a93a986a93ee6a8e268a69e0` and its nonpublishing preview.
+
+- Accepted checksum manifest SHA-256 `c34375edb007d5d756f7f4b368c768fcc78fed02c82718b08d792756a40791de`
+- BlackShark V2 HyperSpeed desktop receipt SHA-256 `1959c5b86b95fa94c4c17b09f3a054c40b613f81b3b0866fb77c537828ca41dd`
+- Kraken V3 Pro desktop receipt SHA-256 `54dcc577aa6b20ada129e9378cbdcca3d2bda024c0f0b710dfc2a39847b9772d`
+- Kraken V4 desktop receipt SHA-256 `91e14add94f5a1491c0225bac492335088aaa367fc7d8be889bee7deaa94c365`
+- AppImage upgrade receipt manifest SHA-256 `93c863ec4c646bb7d826d4f0d1e5b002802381653857613a08fd13fe86ffe015`
+- Binary AUR rebuild receipt manifest SHA-256 `e25c23f0c8766f7fb8c7a81fabed805e537c5a37f0fd90b5cf072307363f5721`
+- Public download verification receipt SHA-256 `35428d8ffd3d7575e72f3473b54c983d4d0952b84c54e24803b5d2fc132f54be`
+
+The [product page](https://razinux.thim.dev/) matched GitHub Pages commit `5facb6dde0af63e6b31e2607f75010a39fb6808c` with live HTML SHA-256 `1659b533f05bd55c30c40a3ddf83168020793daa60d31f93a21caa5ec6402fc6`.
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.15) ·
+[Release notes](releases/v0.1.15.md) ·
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/50658094734) ·
+[Nonpublishing preview](https://github.com/jonasthim/razinux/actions/runs/50659944213) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/50660589373)
+
+## Verified 0.1.16 release
+
+The exact packaged desktop edited saved bass boost, sound normalisation and voice clarity for BlackShark V2 HyperSpeed, Kraken V3 Pro and Kraken V4. Three isolated desktop trials exercised the measured independent switches and the Kraken V4 mutually exclusive enhancement control, preserving other settings and confirming the saved workspace after restarting. The profiles remained unassigned to local hardware. Physical endpoint application remains pending.
+
+An isolated AppImage upgrade replaced an idle protocol 80 resident with protocol 81. The binary AUR recipe rebuilt against the accepted Arch package and matched its executables, setup utility and device-access policy payload.
+
+All ten public downloads matched the accepted build of `96120177f266dad3699d4bff80a29b1b141efdcb` and its nonpublishing preview.
+
+- Accepted checksum manifest SHA-256 `d78d727ca14795e661b4bc958251827af1eaf8b643fa4200cf135d8afb1e19bc`
+- BlackShark V2 HyperSpeed desktop receipt SHA-256 `7a455c164901ccacd0570878144713685ed91bf802c356e1947c2a8b54fb10ba`
+- Kraken V3 Pro desktop receipt SHA-256 `97c64e8bfef5a6f35c62151e50545d4762b5087d09ddfea4e94c3117473a2048`
+- Kraken V4 desktop receipt SHA-256 `c8b4b5dd84f71a4a9e8152ce0a282c822e5275edff12602304d8ade77dd08059`
+- AppImage upgrade receipt manifest SHA-256 `2fff2de4776e608953148e1bd6e450ef8ed65be4740488068199bce08ebc8c16`
+- Binary AUR rebuild receipt manifest SHA-256 `8297e828d28c7f27ca1ad84d87bbb115e482eb5b01259a143b200e58312614ee`
+- Public download verification receipt SHA-256 `e79f027f69430586594dbbe15fbf9bb0dd8f3b6c850d3a824caae946d4317336`
+
+The [product page](https://razinux.thim.dev/) matched deployed GitHub Pages commit `ec1b3b38dfea60abc4820439bbc3e3441ab04752` with live HTML SHA-256 `4e060a3a40eead016528aa1b9b6dc830dcb6cf195e3a01cfb82870a8f7ef59a3`.
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.16) ·
+[Release notes](releases/v0.1.16.md) ·
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/50661422887) ·
+[Nonpublishing preview](https://github.com/jonasthim/razinux/actions/runs/50663405170) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/50663797390)
+
+## Verified 0.1.17 release
+
+Ten exact packaged desktop trials edited the measured saved DPI stages and wired polling for the additional legacy wired mouse variants. The complete saved profiles were verified after restarting, including independent axes where exposed and variant-specific limits. Physical application remains pending.
+
+The isolated AppImage upgrade replaced an idle protocol 81 resident with protocol 82. The binary AUR recipe rebuilt against the accepted Arch package and matched its packaged payload.
+
+All ten public downloads matched the accepted build of `7a85bb2064f1f48a7fa5ec390a414bd6ca60ee51` and its nonpublishing preview.
+
+- Accepted checksum manifest SHA-256 `0b353496fe204ed4a2266105df636f21cce3bc3f5725d8fdb9afcbbbae4286e1`
+- Product 70 desktop receipt SHA-256 `96c37635f7b5cdf71c36ce683db11d8df1aec6937122366c4ab8a4124b39c537`
+- Product 92 desktop receipt SHA-256 `45f890d4b14274e2d6a03c334d6247457cdfd9e91804bd5c37642e8906641fc4`
+- Product 108 desktop receipt SHA-256 `86d91d922655847d29561aec2d495a4cdfad506080bb0af545f8b240ddec9e63`
+- Product 110 desktop receipt SHA-256 `361cb2daa343e4b0c6a187ca553d159144530756738879e74e53c8009b742691`
+- Product 113 desktop receipt SHA-256 `e5cbc99e80e828e2311baf545fc8cb0a5a526b9c9df9e50bf81d19e85b9594b2`
+- Product 120 desktop receipt SHA-256 `36a50e1127a02109a24f5d67be8ef380d3c11e0e1afd99cbd98ed0631dbc2d8c`
+- Product 132 desktop receipt SHA-256 `882c0d4f8fbdfb3f35b9a1b1d6c679a1b47491832fc713d8a862eda2dd83c0a7`
+- Product 133 desktop receipt SHA-256 `43f24ad0ce6db952ca0a3ad04a4b034ad7ed849062cf5331e54b8a03f83adfcc`
+- Product 150 desktop receipt SHA-256 `4dd6cbc2e0cce8d579e79da8b43524bc67782ea71509bd062564da9ad8bb35e7`
+- Product 152 desktop receipt SHA-256 `359e464bba4716b13d0971ba4bd33abfda7eef64929f32d0b219c7935f0b2342`
+- AppImage upgrade receipt manifest SHA-256 `900119d0d6252c4cfa646ae04bee8f642b245870ce18071c80cc2eb4f099def9`
+- Binary AUR rebuild receipt manifest SHA-256 `cee6fd9bda45526bd490448766f99bc3ed5560e46fe3bbbd7d4b8033f3428623`
+- Public download verification receipt SHA-256 `7624996cf4996fcfd6359ad178d093419a9e8e018517a4160f19a2dc7a898e03`
+
+The [product page](https://razinux.thim.dev/) matched deployed GitHub Pages commit `414bbab00e13d60e82c52f509c2e04a9655b214a` with live HTML SHA-256 `51eceea9b8e9dc7db8a8af97fd56988b9795bfdea5a99847ea5243a37ba72533`.
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.17) ·
+[Release notes](releases/v0.1.17.md) ·
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/50665649755) ·
+[Nonpublishing preview](https://github.com/jonasthim/razinux/actions/runs/50667539729) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/50668022806)

@@ -511,3 +511,12 @@ The [additional digital keyboard lighting investigation](research/expanded-digit
 The [legacy digital keyboard family investigation](research/legacy-digital-keyboard-family.md) adds saved ordinary-key assignment and Game mode editing for eight BlackWidow, Huntsman, Ornata and Cynosa variants, including model-specific tenkeyless layouts and linked macros. Physical device application, special keys and lighting remain pending.
 
 The [legacy digital keyboard lighting investigation](research/legacy-digital-keyboard-lighting.md) adds saved brightness and twelve quick effects for seven legacy keyboards. Huntsman Elite lighting, physical application and per-key layers remain pending.
+
+The [verified 0.1.14 release](releases.md#verified-0114-release) records the six exact modern mouse saved Buttons desktop tests, AppImage upgrade, AUR rebuild, public downloads and product page. Physical application remains pending for these models.
+
+The [verified 0.1.15 release](releases.md#verified-0115-release) records the three exact packaged headset equaliser editor trials, AppImage upgrade, AUR rebuild and public asset verification. Physical headset endpoint application remains pending.
+
+The [verified 0.1.16 release](releases.md#verified-0116-release) records the three exact packaged headset enhancement editor trials, AppImage upgrade, AUR rebuild, public asset and product page verification. Physical headset endpoint application remains pending.
+
+The [verified 0.1.17 release](releases.md#verified-0117-release) records the ten packaged legacy wired mouse Performance desktop trials, AppImage upgrade, AUR rebuild, public downloads and product page. Physical application remains pending for these products.
+
