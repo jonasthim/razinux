@@ -2042,3 +2042,25 @@ The [product page](https://razinux.thim.dev/) matches GitHub Pages commit `6bfaa
 [Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.10) · [Release notes](releases/v0.1.10.md) · [Exact main CI](https://github.com/jonasthim/razinux/actions/runs/50642027285) · [Nonpublishing preview](https://github.com/jonasthim/razinux/actions/runs/50643754593) · [Publication](https://github.com/jonasthim/razinux/actions/runs/50644182209)
 
 Source commit `7f725f8031be4809bcfef5a655b7be12e535fc85`.
+
+
+## Verified 0.1.11 release
+
+The packaged desktop imported original Basilisk V3 Pro and Basilisk V3 X HyperSpeed button assignments. The isolated workspace rebound Secondary click on the second layer from Forward to Back while retaining repeat, restored paired Side front holds to Forward across both layers, and preserved the remaining assignments through a resident restart. V3 X also restored its dedicated Base-layer button to its measured default layer hold. Physical device application remains pending.
+
+The AppImage upgrade replaced an idle protocol 75 resident with protocol 76. The AUR recipe rebuilt against the same Arch package. All six main CI checks passed, and the ten public downloads matched the accepted build and nonpublishing preview.
+
+| Evidence | SHA-256 |
+| --- | --- |
+| Accepted checksum manifest | `06b9efea7557d35cf3f386493a1edacf4429ff8f33e33ae4fa899d811894de72` |
+| Public download verification receipt | `0cec7fb0baef3955776a238f99e167a524dba25d0c8f7a92c7d2eeca731eb2f7` |
+| AppImage upgrade receipt | `2a3070be9ce027edbb4544a616535e9fda50e0b9f23d7455de3244a171e4638d` |
+| AUR rebuild receipt | `ca84a6cb96a5cd57623b747c1d5060c5b220bae2efdd00e07c7aa3e48a09c9d9` |
+| Basilisk V3 Pro desktop | `c1ac09e8211355d9cde895d1b0ba801dd3b83a153ea263b54a6ec12fedbea1a2` |
+| Basilisk V3 X HyperSpeed desktop | `0e76e7ac2a5bb11f361587abb49afddbec757b6de60122731bea4a9e58bdcf59` |
+
+The [product page](https://razinux.thim.dev/) matches GitHub Pages commit `8f97b8dadb87622d4fc6120d103e939592fe9126` with live HTML SHA-256 `11f5c4b6c391a05c9c5010160411cd5c4c7d896bc7fd83e8197f537a6ad0acb9`.
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.11) · [Release notes](releases/v0.1.11.md) · [Exact main CI](https://github.com/jonasthim/razinux/actions/runs/50644957971) · [Nonpublishing preview](https://github.com/jonasthim/razinux/actions/runs/50647227027) · [Publication](https://github.com/jonasthim/razinux/actions/runs/50647488635)
+
+Source commit `5c649cb72f3afa64c29aacf57212a449aa1f4930`.
