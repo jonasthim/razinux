@@ -479,3 +479,9 @@ The [saved playback enhancements investigation](research/headset-playback-enhanc
 The [verified 0.1.10 release](releases.md#verified-0110-release) records the current packaged saved mouse and headset acceptance, AppImage upgrade, AUR rebuild and public asset verification. Physical application remains limited to the separately measured device and firmware routes.
 
 The [legacy wired mouse investigation](research/legacy-wired-mouse-performance.md) adds saved Performance for ten catalogue products, including Mamba Elite, DeathAdder Elite and Essential variants, Viper, DeathAdder V2, Basilisk V2 and Naga X. Variant identity, separate axes where exposed, stored polling, visibility and DPI limits follow the measured original renderer and storage writer. Physical application and saved assignments remain pending.
+
+The [verified 0.1.13 release](releases.md#verified-0113-release) records the six exact modern mouse saved Performance desktop tests, AppImage upgrade, AUR rebuild, public downloads and product page. Physical application remains pending for these models.
+
+The [verified 0.1.14 release](releases.md#verified-0114-release) records the six exact modern mouse saved Buttons desktop tests, AppImage upgrade, AUR rebuild, public downloads and product page. Physical application remains pending for these models.
+
+The [verified 0.1.15 release](releases.md#verified-0115-release) records the three exact packaged headset equaliser editor trials, AppImage upgrade, AUR rebuild and public asset verification. Physical headset endpoint application remains pending.
