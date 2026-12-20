@@ -24,3 +24,13 @@ Original selector and graph callbacks, renderer reducers, the non-mixer task wri
 | `mic-eq-exports.json` | `68fd5327420ee7b14b49f8ba8e4662cd46ee2aecf150aa60f62c1eef8e15424b` |
 
 The Rust model keeps the selected preset and the separate stored custom and current values. Saved edits preserve the existing `currentBands` observation. Invalid or unobserved microphone band layouts leave the other imported profile settings available. The read-only Kraken V4 model rejects custom edits. The separate firmware equaliser store and physical device application remain pending.
+
+## Linux desktop acceptance
+
+Three isolated desktop trials imported a reference saved custom playback equaliser. All three saved the microphone Conference preset and verified the complete workspace after restarting. The BlackShark and Kraken V3 Pro trials also changed the 125 Hz editor band to +12 dB while retaining the other preset values. The Kraken V4 trial confirmed the microphone equaliser band editor was read-only. The selected Microphone page stayed open after saving.
+
+| Product | Desktop receipt SHA-256 |
+| --- | --- |
+| 1325 | `bbf6a48b765e29a0962a78a8d1ba8ab28207640ad78fe086aebc6ab749a23fc9` |
+| 1387 | `e378d32226290dcc0e0bdc00d848ac89001206b3ba4c3935ed98d08c2e41d570` |
+| 1390 | `80eabaaabef3d81be21127f1ffe7bf2ce8f84693965f54826e6456da50d4b447` |
