@@ -522,3 +522,4 @@ The [verified 0.1.17 release](releases.md#verified-0117-release) records the ten
 
 The [verified 0.1.18 release](releases.md#verified-0118-release) records ten packaged desktop stage visibility trials, AppImage upgrade, AUR rebuild, public downloads and the product page. Physical application remains pending.
 
+The consolidated 0.1.33 release includes the independently tested implementation milestones 0.1.19–0.1.32. Active-link Rust receiver readback and the full physical brightness range trial remain pending, along with device-specific physical application and the other gaps in this ledger.

@@ -44,9 +44,11 @@ wired plates and the twelve-button plate through the linked receiver.
 
 ## What you can use today
 
+The 0.1.33 release consolidates the individually tested development milestones 0.1.19–0.1.32. The linked milestone notes retain their specific validation scope, and the 0.1.33 release notes describe the combined build.
+
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
-| [0.1.33](docs/releases/v0.1.33.md) | Saved brightness and twelve quick effects for seven legacy keyboards. | Physical device application and per-key effects remain pending. |
+| [0.1.33](docs/releases/v0.1.33.md) | Consolidated saved mouse, keyboard and headset controls, including lighting for seven additional legacy keyboards. | Physical device application, DSP equivalence, per-key effects and active-link receiver acceptance remain pending. |
 | [0.1.32](docs/releases/v0.1.32.md) | Saved key assignments, linked macros and Game mode for eight legacy BlackWidow, Huntsman, Ornata and Cynosa keyboards. | Physical device application remains pending. |
 | [0.1.31](docs/releases/v0.1.31.md) | Saved brightness and model-specific quick effects for six further keyboards. | Physical device application and per-key effects remain pending. |
 | [0.1.30](docs/releases/v0.1.30.md) | Saved key assignments, linked macros and Game mode for six additional full-size and tenkeyless keyboards. | Physical device application remains pending. |
