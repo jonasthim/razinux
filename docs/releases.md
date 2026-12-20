@@ -1998,3 +1998,20 @@ Both reopened the saved workspace and preserved the database after removal.
 [Exact main CI](https://github.com/jonasthim/razinux/actions/runs/49742938237) ·
 [Nonpublishing preview](https://github.com/jonasthim/razinux/actions/runs/49747164312) ·
 [Publication](https://github.com/jonasthim/razinux/actions/runs/49747544764)
+
+## Verified 0.1.9 release
+
+The accepted package imported edited Synapse 4 keyboard profiles for the six new models. The packaged desktop exercised the 66-key BlackWidow V3 Mini HyperSpeed and 79-key BlackWidow V4 75% layouts, saved Game mode and restored one Base key assignment. The other keys, linked macro and saved workspace survived restarting the desktop and service. All checks used private, hardware-disabled sessions.
+
+An isolated AppImage upgrade replaced the idle 0.1.8 protocol 73 resident with protocol 74. The binary AUR recipe rebuilt against the accepted Arch package and matched its payload.
+
+All ten public downloads matched the accepted build of `d11a5409e6e7e052c949a572e165b0b21d8f0f66` and its nonpublishing preview. Main CI 50635065605, preview 50636909834 and publication 50637402438 completed successfully.
+
+- Accepted checksum manifest SHA-256 `aaf6e5edad23df1b782091e25ea4f2ac26745ea4a329ff37591a25cd9a74ef2a`
+- BlackWidow V3 Mini HyperSpeed desktop receipt SHA-256 `0c491a52d2ba3dc9555d7b5dedf5c9c1fcba5c584783a05800a81e144994105a`
+- BlackWidow V4 75% desktop receipt SHA-256 `c2d6d3b56ab2e7f23c20807e27f2247dc391974b8eb3568730c4cdbc7fa92324`
+- AppImage upgrade receipt manifest SHA-256 `253be84bebd85fc21bb4790ba8ea369874efa2357cd9d44f2486dc9e6bb1da98`
+- Binary AUR rebuild receipt manifest SHA-256 `920a1929af8f3c272ff59610107c6b3018ba763d3585e1e31be468a4c52e9a89`
+- Public download verification receipt SHA-256 `5b4d0346c2a4ed72ae2db919b367e8508f79568aa7e9803b3a9836ba3a4355cc`
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.9) · [Release notes](releases/v0.1.9.md)
