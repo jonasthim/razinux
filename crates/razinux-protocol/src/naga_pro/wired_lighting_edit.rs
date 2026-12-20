@@ -100,7 +100,7 @@ pub(super) enum BrightnessReadback {
 
 pub(super) struct Readback {
     pub brightness: Observation,
-    live_brightness: Option<Observation>,
+    pub(super) live_brightness: Option<Observation>,
     pub effects: Option<Vec<effects::RegionEffects>>,
 }
 
@@ -140,7 +140,7 @@ impl WiredBrightnessEdit {
         )
     }
 
-    #[cfg(feature = "naga-wired-brightness-trial")]
+    #[cfg(feature = "naga-wired-wheel-lighting-trial")]
     pub fn supports_wired_wheel_baseline(baseline: &Observation) -> bool {
         let [wheel, logo, backlight] = baseline.samples.as_slice() else {
             return false;

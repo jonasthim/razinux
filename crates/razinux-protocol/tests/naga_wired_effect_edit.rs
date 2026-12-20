@@ -48,6 +48,7 @@ enum Fault {
 struct LightingLab {
     effects: Vec<([u8; 90], [u8; 90])>,
     brightness: [u8; 3],
+    live_brightness: [u8; 3],
     extended_firmware: [u8; 4],
     writes: Vec<[u8; 90]>,
     fault: Fault,
@@ -65,6 +66,7 @@ impl LightingLab {
                 .map(|exchange| (decode(&exchange.request), decode(&exchange.reply)))
                 .collect(),
             brightness: [191, 191, 0],
+            live_brightness: [191, 191, 0],
             extended_firmware: [2, 1, 0, 0],
             writes: Vec::new(),
             fault,
@@ -88,7 +90,14 @@ impl LightingLab {
                     .unwrap();
                 reply[8..8 + usize::from(reply[5])].to_vec()
             }
-            (0x0f, 0x84) => vec![1, request[9], self.brightness[region_index(request[9])]],
+            (0x0f, 0x84) => {
+                let bank = match request[8] {
+                    0 => self.live_brightness,
+                    1 => self.brightness,
+                    selector => panic!("Unexpected brightness selector {selector}"),
+                };
+                vec![request[8], request[9], bank[region_index(request[9])]]
+            }
             (0x0f, 0x02) => {
                 assert_eq!(request[8], 1);
                 assert!([6, 9].contains(&request[5]));
@@ -310,6 +319,7 @@ fn wired_wheel_trial_checks_firmware_and_the_same_light_state_at_apply() {
     let edit = WiredWheelEffectTrial::new(&baseline, WheelTrialEffect::Static([0x24, 0x68, 0xac]))
         .unwrap();
     lab.brightness[2] = 50;
+    lab.live_brightness[2] = 50;
     let changed =
         WiredWheelEffectTrial::read(&mut encoder, |request| lab.exchange(request)).unwrap();
     assert_eq!(
@@ -321,6 +331,7 @@ fn wired_wheel_trial_checks_firmware_and_the_same_light_state_at_apply() {
         Err(ApplyError::BaselineChanged)
     );
     lab.brightness[2] = 0;
+    lab.live_brightness[2] = 0;
     lab.extended_firmware[2] = 1;
     assert_eq!(
         edit.apply_with_transport(&mut encoder, |request| lab.exchange(request)),
@@ -345,4 +356,40 @@ fn wired_wheel_trial_checks_firmware_and_the_same_light_state_at_apply() {
         ))
     );
     assert_eq!(lab.writes.len(), 1);
+}
+
+#[cfg(feature = "naga-wired-wheel-lighting-trial")]
+#[test]
+fn wired_wheel_effect_preserves_measured_nondefault_brightness_and_rejects_live_drift() {
+    use razinux_protocol::naga_pro::wired_effect_edit::{WheelTrialEffect, WiredWheelEffectTrial};
+    let mut lab = LightingLab::new(Fault::None);
+    // Raw 127 was measured during the physical brightness trial. The colour
+    // values and other getter fields use the pinned reference fixtures.
+    lab.brightness[0] = 127;
+    lab.live_brightness[0] = 127;
+    let mut encoder = Protocol25Encoder::default();
+    let baseline =
+        WiredWheelEffectTrial::read(&mut encoder, |request| lab.exchange(request)).unwrap();
+    let edit = WiredWheelEffectTrial::new(&baseline, WheelTrialEffect::Static([0x5c, 0xe1, 0xe6]))
+        .unwrap();
+    lab.live_brightness[0] = 191;
+    assert_eq!(
+        edit.apply_with_transport(&mut encoder, |request| lab.exchange(request)),
+        Err(ApplyError::BeforeWrite(
+            ExchangeError::UnexpectedDeviceState
+        ))
+    );
+    assert!(lab.writes.is_empty());
+    lab.live_brightness[0] = 127;
+    let applied = edit
+        .apply_with_transport(&mut encoder, |request| lab.exchange(request))
+        .unwrap();
+    let off = WiredWheelEffectTrial::new(&applied, WheelTrialEffect::Off).unwrap();
+    assert_eq!(
+        off.apply_with_transport(&mut encoder, |request| lab.exchange(request))
+            .unwrap(),
+        baseline
+    );
+    assert_eq!(lab.brightness, [127, 191, 0]);
+    assert_eq!(lab.live_brightness, [127, 191, 0]);
 }
