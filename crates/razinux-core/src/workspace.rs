@@ -192,6 +192,40 @@ impl SavedMouseModel {
         }
     }
 
+    pub(crate) fn catalogue_button_product(product: u32) -> Option<Self> {
+        Self::legacy_wired_product(product).or_else(|| {
+            matches!(
+                product,
+                89 | 98
+                    | 106
+                    | 107
+                    | 112
+                    | 115
+                    | 116
+                    | 117
+                    | 128
+                    | 131
+                    | 134
+                    | 154
+                    | 156
+                    | 158
+                    | 161
+                    | 203
+                    | 204
+                    | 214
+                    | 221
+                    | 222
+                    | 239
+                    | 2594
+                    | 45061
+                    | 45063
+                    | 45066
+            )
+            .then(|| Self::performance_only_product(product))
+            .flatten()
+        })
+    }
+
     pub(crate) fn from_profile(profile: &ImportedMouseProfile) -> Option<Self> {
         if let Some(product) = profile.source_product_id {
             return Self::legacy_wired_product(product)
@@ -1071,7 +1105,7 @@ impl SavedProfile {
         let mouse = self.imported_mice.get(&device)?;
         let model = SavedMouseModel::from_profile(mouse)?;
         if let Some(product) = mouse.source_product_id {
-            return SavedMouseModel::legacy_wired_product(product)
+            return SavedMouseModel::catalogue_button_product(product)
                 .map(|_| PairedLayerHoldLayout::LegacyWired(product));
         }
         model.paired_layer_hold_layout()
@@ -1087,7 +1121,7 @@ impl SavedProfile {
         let mouse = self.imported_mice.get(&device)?;
         let model = SavedMouseModel::from_profile(mouse)?;
         if let Some(product) = mouse.source_product_id {
-            return SavedMouseModel::legacy_wired_product(product)
+            return SavedMouseModel::catalogue_button_product(product)
                 .map(|_| StandardMouseMacroLayout::LegacyWired(product));
         }
         match model {

@@ -535,3 +535,7 @@ The [Lancehead and Turret mouse investigation](research/lancehead-turret-saved-p
 The [newer mouse performance investigation](research/newer-mouse-performance-expansion.md) adds seven exact catalogue products with model-specific DPI, stage visibility and separate polling rates. Advanced saved control and firmware application evidence remains pending.
 
 The [remaining modern mouse performance investigation](research/remaining-modern-mouse-performance.md) adds seven exact catalogue products and records the Pro Click V2 models’ distinct device-level settings and nested application-profile export contract. Those two models require a separate device-level settings implementation.
+
+The [remaining older mouse Buttons investigation](research/remaining-older-mouse-buttons.md) adds saved Buttons and macro editing for sixteen exact catalogue products with model-specific editable inputs and restrictions. Physical application and other assignment types remain pending.
+
+The [remaining standard modern mouse Buttons investigation](research/remaining-standard-modern-mouse-buttons.md) adds saved Buttons and macro editing for nine further catalogue products, including measured wheel-mode editing on four Basilisk variants. Physical application and firmware defaults remain pending.
