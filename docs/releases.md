@@ -2213,3 +2213,36 @@ The [product page](https://razinux.thim.dev/) matched deployed GitHub Pages comm
 [Exact main CI](https://github.com/jonasthim/razinux/actions/runs/50665649755) ·
 [Nonpublishing preview](https://github.com/jonasthim/razinux/actions/runs/50667539729) ·
 [Publication](https://github.com/jonasthim/razinux/actions/runs/50668022806)
+
+## Verified 0.1.18 release
+
+Ten packaged desktop trials enabled and disabled individual saved sensitivity stages for the measured Mamba Elite, DeathAdder Elite, DeathAdder Essential, Viper, DeathAdder V2, Basilisk V2 and Naga X wired variants. Each trial preserved saved DPI values, the two-stage minimum and unrelated settings, then reopened the saved workspace. The trials used isolated devices-off sessions. Physical application remains pending.
+
+The packaged AppImage retired an idle protocol 82 resident and started protocol 83. The binary AUR recipe rebuilt against the accepted Arch package and matched its executable and device-access payload. All ten public downloads matched the accepted build of `005b585469fde5a492cd6ec0487109370d0df55b` and its nonpublishing preview.
+
+- Accepted checksum manifest SHA-256 `5712a8e48f7bb765f18d92b4b4c7f2944f9503dcf686c251df259b105f66b6c7`
+- AppImage upgrade receipt manifest SHA-256 `a87ac9c8a51398453a6ec558503d894dc8349e3a655e05e826af17dcc088c678`
+- Binary AUR rebuild receipt manifest SHA-256 `cbe7d2e9b0e5202d629337d57750abf8ffe302cc8e7416004a89704bf2f9764f`
+- Public download verification receipt SHA-256 `3196a066ab67a7e7535ec6ee1f6f0a668c2ebac5be5ee91d986fcd107c6cf8de`
+
+| Product | Packaged desktop receipt SHA-256 |
+| --- | --- |
+| 70 | `f6c086cc4dd6316d6be3670a669ebc62a8945699b3fc526826614175b067981e` |
+| 92 | `cc2038376be7369987a8768dee7f93c907d971538ffc086c6252cfabe595f6ab` |
+| 108 | `daec34bc5f8e6e3ded3d0da4a76a36788d084748fede1bc31e7ed2c35715b23b` |
+| 110 | `58aa7687aabba93086cb8b74c25808da74b60a8a1fb19decc787dd913a26064c` |
+| 113 | `4d92f0e52130b4a4d4bd8b1dd5278f8b78602a235b84ae5d62f83015d3aa330e` |
+| 120 | `e45118fde4e95810a0820df8ea978f58dc2a802bda7f3f5cdde4be158c5dec6b` |
+| 132 | `97dd22daf2927cbbb7c9ba54b3eae7cc16ebdd39f03cbdcdfaf668f0e1021774` |
+| 133 | `f4fc291175bbc460bae388ef9bc393d50db0d7a520ad471912ea737328769a8d` |
+| 150 | `62e0234456c73c2497fd0569b89ea0a2690353fff09e80a3aca8e904c40621ab` |
+| 152 | `bc5848770d175d4fa7e944afce9b8c5d8ef1147e63cc2cbc2daf0ddaa520c8ef` |
+
+The product page was deployed from Pages commit `4c7f0df34bc66d1a579e4c840d595e6f472caba0`. Live HTML SHA-256 `410ccdeae79f2c9ebb55fb84011f71f812f7c5f307d53d061aa18531b30c4e25` matched the deployed file.
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.18) ·
+[Release notes](releases/v0.1.18.md) ·
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/50670701443) ·
+[Nonpublishing preview](https://github.com/jonasthim/razinux/actions/runs/50672133872) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/50672779232) ·
+[Product page](https://razinux.thim.dev/)
