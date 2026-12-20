@@ -358,3 +358,82 @@ fn saved_playback_enhancements_match_original_exports_and_preserve_eq() {
         assert!(reopened.profile.devices.is_empty());
     }
 }
+
+#[test]
+fn saved_microphone_settings_match_original_writers_and_preserve_playback() {
+    use razinux_core::workspace::SavedMicrophoneControl::{
+        NoiseReduction, Sidetone, VoiceClarity, VolumeNormalisation,
+    };
+    let outputs = [
+        include_bytes!("fixtures/headset-microphone-1390.synapse4").as_slice(),
+        include_bytes!("fixtures/headset-microphone-1387.synapse4").as_slice(),
+        include_bytes!("fixtures/headset-microphone-1325.synapse4").as_slice(),
+    ];
+    for ((_, stock, _), output) in REFERENCE.into_iter().zip(outputs) {
+        let stock = Synapse4File::from_bytes(stock)
+            .unwrap()
+            .draft_headset_profile(0)
+            .unwrap();
+        let measured = Synapse4File::from_bytes(output)
+            .unwrap()
+            .draft_headset_profile(0)
+            .unwrap();
+        let (&device, before) = stock.profile.imported_headsets.first_key_value().unwrap();
+        let before = before.clone();
+        let mut edited = before.clone();
+        let settings = edited.microphone.as_mut().unwrap();
+        assert!(!settings.setting(Sidetone).enabled);
+        assert_eq!(settings.setting(Sidetone).level, 50);
+        settings.set_enabled(Sidetone, true);
+        assert!(settings.set_level(Sidetone, 25));
+        assert!(settings.set_level(Sidetone, 0));
+        assert!(!settings.setting(Sidetone).enabled);
+        assert!(!settings.set_level(Sidetone, 100));
+        settings.set_enabled(Sidetone, true);
+        assert!(settings.set_level(Sidetone, 100));
+        settings.set_enabled(Sidetone, false);
+        for (control, level) in [
+            (VolumeNormalisation, 10),
+            (VoiceClarity, 66),
+            (NoiseReduction, 100),
+        ] {
+            settings.set_enabled(control, true);
+            assert!(settings.set_level(control, level));
+            assert!(!settings.set_level(control, 9));
+            assert!(!settings.set_level(control, 101));
+            settings.set_enabled(control, false);
+            assert_eq!(settings.setting(control).level, level);
+            settings.set_enabled(control, true);
+        }
+        assert_eq!(
+            &edited,
+            measured
+                .profile
+                .imported_headsets
+                .first_key_value()
+                .unwrap()
+                .1
+        );
+        let mut workspace = Workspace::default();
+        let profile = workspace
+            .import_profile(stock, ImportConflict::Reject)
+            .unwrap();
+        let edit = |updated| WorkspaceEdit::EditSavedHeadsetAudio {
+            profile,
+            device,
+            expected: before.clone(),
+            edited: updated,
+        };
+        let mut invalid = edited.clone();
+        invalid.microphone.as_mut().unwrap().noise_reduction.level = 101;
+        assert!(workspace.edit(edit(invalid)).is_err());
+        let mut invalid = edited.clone();
+        invalid.microphone = None;
+        assert!(workspace.edit(edit(invalid)).is_err());
+        workspace.edit(edit(edited.clone())).unwrap();
+        assert!(workspace.edit(edit(edited.clone())).is_err());
+        let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+        assert_eq!(reopened.profiles[0].imported_headsets[&device], edited);
+        assert!(reopened.profiles[0].devices.is_empty());
+    }
+}

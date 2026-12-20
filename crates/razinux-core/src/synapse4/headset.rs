@@ -1,8 +1,8 @@
 use super::{Record, Synapse4File, naga::invalid};
 use crate::workspace::{
-    ImportedHeadsetProfile, ProfileBundle, SavedHeadsetEnhancements, SavedHeadsetEqBank,
-    SavedHeadsetEqMode, SavedHeadsetEqPreset, SavedHeadsetEqualizer, SavedHeadsetModel,
-    SavedPlaybackEnhancementValue,
+    ImportedHeadsetProfile, ProfileBundle, SavedAudioLevel, SavedHeadsetEnhancements,
+    SavedHeadsetEqBank, SavedHeadsetEqMode, SavedHeadsetEqPreset, SavedHeadsetEqualizer,
+    SavedHeadsetModel, SavedMicrophoneSettings,
 };
 use serde::Deserialize;
 use std::io;
@@ -38,12 +38,39 @@ impl Synapse4File {
             (None, None, None) => None,
             _ => return Err(invalid("Incomplete saved playback enhancements")),
         };
+        let microphone = match (
+            payload.get("micSideTone"),
+            payload.get("micVolumeNormalization"),
+            payload.get("micVoiceClarity"),
+            payload
+                .get("ambientNoiseReduction")
+                .or_else(|| payload.get("micAmbientNoiseReduction")),
+        ) {
+            (Some(sidetone), Some(normalisation), Some(voice), Some(noise)) => {
+                Some(SavedMicrophoneSettings {
+                    sidetone: Enhancement::deserialize(sidetone)
+                        .map_err(invalid)?
+                        .into_saved(),
+                    volume_normalisation: Enhancement::deserialize(normalisation)
+                        .map_err(invalid)?
+                        .into_saved(),
+                    voice_clarity: Enhancement::deserialize(voice)
+                        .map_err(invalid)?
+                        .into_saved(),
+                    noise_reduction: Enhancement::deserialize(noise)
+                        .map_err(invalid)?
+                        .into_saved(),
+                })
+            }
+            _ => None,
+        };
         let bundle = ProfileBundle::unbound_headset(
             name.clone(),
             ImportedHeadsetProfile {
                 model,
                 playback_equalizer,
                 playback_enhancements,
+                microphone,
             },
         );
         bundle.validate().map_err(invalid)?;
@@ -115,8 +142,8 @@ struct Enhancement {
 }
 
 impl Enhancement {
-    fn into_saved(self) -> SavedPlaybackEnhancementValue {
-        SavedPlaybackEnhancementValue {
+    fn into_saved(self) -> SavedAudioLevel {
+        SavedAudioLevel {
             enabled: self.is_enabled,
             level: self.value,
         }

@@ -15,6 +15,7 @@ use razinux_core::{
 pub(super) struct Draft {
     base: ImportedHeadsetProfile,
     edited: ImportedHeadsetProfile,
+    page: headset::SavedAudioPage,
 }
 
 impl Draft {
@@ -22,6 +23,7 @@ impl Draft {
         Self {
             base: headset.clone(),
             edited: headset.clone(),
+            page: Default::default(),
         }
     }
 
@@ -84,7 +86,15 @@ impl DesktopApp {
         if !draft.dirty() && &draft.base != headset {
             *draft = Draft::new(headset);
         }
-        headset::show_saved_audio(ui, content, profile, device, &mut draft.edited, interactive);
+        headset::show_saved_audio(
+            ui,
+            content,
+            profile,
+            device,
+            &mut draft.edited,
+            &mut draft.page,
+            interactive,
+        );
     }
 
     pub(super) fn saved_headset_dock(

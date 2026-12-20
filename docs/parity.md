@@ -499,3 +499,5 @@ The [digital keyboard brightness investigation](research/digital-keyboard-saved-
 The [digital keyboard saved effect investigation](research/digital-keyboard-saved-effects.md) adds twelve standard software-profile lighting effects for the six digital keyboard variants, including model-specific Wave and Wheel direction and Screen areas. Per-key layers, screen capture and physical effect application remain pending.
 
 The [BlackWidow V4 and Huntsman V3 Pro saved lighting investigation](research/extended-keyboard-saved-lighting.md) adds saved brightness and the measured twelve and thirteen standard quick effects, including Radiate with a gradient pattern on Huntsman V3 Pro. Physical lighting and per-key layers remain pending.
+
+The [saved microphone investigation](research/headset-saved-microphone.md) adds saved sidetone, microphone volume normalisation, voice clarity and ambient noise reduction for Kraken V3 Pro, Kraken V4 and BlackShark V2 HyperSpeed. Input volume, sensitivity, equaliser, live monitoring and physical DSP application remain pending.

@@ -230,19 +230,26 @@ fn overview(ui: &mut Ui, rect: Rect, data: &PageData<'_>) -> Vec<PageAction> {
     actions
 }
 
+#[derive(Clone, Copy, PartialEq, Eq, Default)]
+pub(crate) enum SavedAudioPage {
+    #[default]
+    Playback,
+    Microphone,
+}
+
 /// Saved playback EQ uses the measured preset banks without attaching a hardware target.
-pub fn show_saved_audio(
+pub(crate) fn show_saved_audio(
     ui: &mut Ui,
     content: Rect,
     profile: razinux_core::ProfileId,
     device: DeviceId,
     headset: &mut razinux_core::workspace::ImportedHeadsetProfile,
+    page: &mut SavedAudioPage,
     interactive: bool,
 ) {
     use razinux_core::workspace::{
         HEADSET_EQ_FREQUENCIES_HZ, HEADSET_EQ_GAIN_DB, SavedHeadsetEqMode,
     };
-    let equalizer = &mut headset.playback_equalizer;
     let rect = body_rect(content);
     let id = Id::unique(("saved-headset-audio", profile, device));
     header(
@@ -250,9 +257,37 @@ pub fn show_saved_audio(
         rect,
         id,
         "Audio",
-        "Editing saved playback settings.",
+        match page {
+            SavedAudioPage::Playback => "Editing saved playback settings.",
+            SavedAudioPage::Microphone => "Editing saved microphone settings.",
+        },
         false,
     );
+    if headset.microphone.is_some() {
+        let choices = [
+            (SavedAudioPage::Playback, "Playback"),
+            (SavedAudioPage::Microphone, "Microphone"),
+        ];
+        let width = w::segmented_width(ui, &["Playback", "Microphone"]);
+        let bounds = Rect::from_min_size(
+            Pos2::new(rect.right() - width, rect.top()),
+            Vec2::new(width, p::HEADER_HEIGHT),
+        );
+        scope(ui, bounds, id.with("audio-page"), |ui| {
+            w::segmented(ui, id.with("audio-page-selector"), page, &choices);
+        });
+    }
+    if *page == SavedAudioPage::Microphone
+        && let Some(settings) = headset.microphone.as_mut()
+    {
+        let card = Rect::from_min_size(
+            rect.min + Vec2::new(s::ZERO, p::HEADER_HEIGHT),
+            Vec2::new(rect.width(), h::EQ_CARD_HEIGHT),
+        );
+        show_saved_microphone(ui, card, id.with("microphone"), settings, interactive);
+        return;
+    }
+    let equalizer = &mut headset.playback_equalizer;
     let card = Rect::from_min_size(
         rect.min + Vec2::new(s::ZERO, p::HEADER_HEIGHT),
         Vec2::new(rect.width(), h::EQ_CARD_HEIGHT),
@@ -466,5 +501,62 @@ fn show_saved_enhancements(
                 }
             });
         });
+    });
+}
+
+fn show_saved_microphone(
+    ui: &mut Ui,
+    card: Rect,
+    id: Id,
+    settings: &mut razinux_core::workspace::SavedMicrophoneSettings,
+    interactive: bool,
+) {
+    use razinux_core::workspace::SavedMicrophoneControl;
+    panel(ui, card);
+    scope(ui, card.shrink(m::CARD_PADDING), id, |ui| {
+        ui.label(egui::RichText::new("Microphone").font(FontRole::SectionHeading.id()));
+        ui.add_enabled_ui(interactive, |ui| {
+            for row in SavedMicrophoneControl::ALL.chunks(2) {
+                ui.add_space(m::CARD_GAP);
+                ui.columns(2, |columns| {
+                    for (column, &control) in columns.iter_mut().zip(row) {
+                        let label = control.label();
+                        let mut enabled = settings.setting(control).enabled;
+                        if w::toggle(column, id.with((label, "enabled")), label, &mut enabled)
+                            .changed()
+                        {
+                            settings.set_enabled(control, enabled);
+                        }
+                        let setting = settings.setting(control);
+                        let mut level = setting.level;
+                        column.add_enabled_ui(setting.enabled, |ui| {
+                            let width = ui.available_width();
+                            if w::slider_number(
+                                ui,
+                                id.with((label, "level")),
+                                label,
+                                &mut level,
+                                control.range(),
+                                "",
+                                w::SliderNumberWidth {
+                                    total: width,
+                                    number: p::VALUE_WIDTH,
+                                },
+                            )
+                            .changed()
+                            {
+                                settings.set_level(control, level);
+                            }
+                        });
+                    }
+                });
+            }
+        });
+        ui.add_space(m::CARD_GAP);
+        ui.label(
+            egui::RichText::new("Not assigned · Save to profile stores these settings.")
+                .font(FontRole::Hint.id())
+                .color(theme::MUTED),
+        );
     });
 }

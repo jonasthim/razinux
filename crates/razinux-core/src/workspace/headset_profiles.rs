@@ -278,7 +278,7 @@ impl SavedPlaybackEnhancement {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
-pub struct SavedPlaybackEnhancementValue {
+pub struct SavedAudioLevel {
     pub enabled: bool,
     pub level: u16,
 }
@@ -286,13 +286,13 @@ pub struct SavedPlaybackEnhancementValue {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SavedHeadsetEnhancements {
-    pub bass_boost: SavedPlaybackEnhancementValue,
-    pub sound_normalisation: SavedPlaybackEnhancementValue,
-    pub voice_clarity: SavedPlaybackEnhancementValue,
+    pub bass_boost: SavedAudioLevel,
+    pub sound_normalisation: SavedAudioLevel,
+    pub voice_clarity: SavedAudioLevel,
 }
 
 impl SavedHeadsetEnhancements {
-    pub fn setting(&self, effect: SavedPlaybackEnhancement) -> SavedPlaybackEnhancementValue {
+    pub fn setting(&self, effect: SavedPlaybackEnhancement) -> SavedAudioLevel {
         match effect {
             SavedPlaybackEnhancement::BassBoost => self.bass_boost,
             SavedPlaybackEnhancement::SoundNormalisation => self.sound_normalisation,
@@ -300,10 +300,7 @@ impl SavedHeadsetEnhancements {
         }
     }
 
-    fn setting_mut(
-        &mut self,
-        effect: SavedPlaybackEnhancement,
-    ) -> &mut SavedPlaybackEnhancementValue {
+    fn setting_mut(&mut self, effect: SavedPlaybackEnhancement) -> &mut SavedAudioLevel {
         match effect {
             SavedPlaybackEnhancement::BassBoost => &mut self.bass_boost,
             SavedPlaybackEnhancement::SoundNormalisation => &mut self.sound_normalisation,
@@ -345,6 +342,94 @@ impl SavedHeadsetEnhancements {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum SavedMicrophoneControl {
+    Sidetone,
+    VolumeNormalisation,
+    VoiceClarity,
+    NoiseReduction,
+}
+
+impl SavedMicrophoneControl {
+    pub const ALL: [Self; 4] = [
+        Self::Sidetone,
+        Self::VolumeNormalisation,
+        Self::VoiceClarity,
+        Self::NoiseReduction,
+    ];
+
+    pub const fn label(self) -> &'static str {
+        match self {
+            Self::Sidetone => "Sidetone",
+            Self::VolumeNormalisation => "Volume normalisation",
+            Self::VoiceClarity => "Voice clarity",
+            Self::NoiseReduction => "Ambient noise reduction",
+        }
+    }
+
+    pub const fn range(self) -> crate::device::Range {
+        match self {
+            Self::Sidetone => crate::device::Range {
+                min: 0,
+                max: 100,
+                step: 1,
+            },
+            _ => HEADSET_ENHANCEMENT_LEVEL,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SavedMicrophoneSettings {
+    pub sidetone: SavedAudioLevel,
+    pub volume_normalisation: SavedAudioLevel,
+    pub voice_clarity: SavedAudioLevel,
+    pub noise_reduction: SavedAudioLevel,
+}
+
+impl SavedMicrophoneSettings {
+    pub fn setting(&self, control: SavedMicrophoneControl) -> SavedAudioLevel {
+        match control {
+            SavedMicrophoneControl::Sidetone => self.sidetone,
+            SavedMicrophoneControl::VolumeNormalisation => self.volume_normalisation,
+            SavedMicrophoneControl::VoiceClarity => self.voice_clarity,
+            SavedMicrophoneControl::NoiseReduction => self.noise_reduction,
+        }
+    }
+
+    fn setting_mut(&mut self, control: SavedMicrophoneControl) -> &mut SavedAudioLevel {
+        match control {
+            SavedMicrophoneControl::Sidetone => &mut self.sidetone,
+            SavedMicrophoneControl::VolumeNormalisation => &mut self.volume_normalisation,
+            SavedMicrophoneControl::VoiceClarity => &mut self.voice_clarity,
+            SavedMicrophoneControl::NoiseReduction => &mut self.noise_reduction,
+        }
+    }
+
+    pub fn set_enabled(&mut self, control: SavedMicrophoneControl, enabled: bool) {
+        self.setting_mut(control).enabled = enabled;
+    }
+
+    pub fn set_level(&mut self, control: SavedMicrophoneControl, level: u16) -> bool {
+        let setting = self.setting_mut(control);
+        if !setting.enabled || !control.range().contains(level) {
+            return false;
+        }
+        setting.level = level;
+        if control == SavedMicrophoneControl::Sidetone {
+            setting.enabled = level > 0;
+        }
+        true
+    }
+
+    fn validate(&self) -> bool {
+        SavedMicrophoneControl::ALL
+            .into_iter()
+            .all(|control| control.range().contains(self.setting(control).level))
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ImportedHeadsetProfile {
@@ -352,6 +437,8 @@ pub struct ImportedHeadsetProfile {
     pub playback_equalizer: SavedHeadsetEqualizer,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub playback_enhancements: Option<SavedHeadsetEnhancements>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub microphone: Option<SavedMicrophoneSettings>,
 }
 
 impl ImportedHeadsetProfile {
@@ -370,12 +457,22 @@ impl ImportedHeadsetProfile {
                 "Invalid imported headset playback enhancements".into(),
             ));
         }
+        if self
+            .microphone
+            .as_ref()
+            .is_some_and(|settings| !settings.validate())
+        {
+            return Err(WorkspaceError::Invalid(
+                "Invalid imported headset microphone settings".into(),
+            ));
+        }
         Ok(())
     }
 
     pub(super) fn permits_edit(&self, edited: &Self) -> bool {
         self.model == edited.model
             && self.playback_enhancements.is_some() == edited.playback_enhancements.is_some()
+            && self.microphone.is_some() == edited.microphone.is_some()
             && self
                 .playback_equalizer
                 .permits_edit(&edited.playback_equalizer, self.model)
