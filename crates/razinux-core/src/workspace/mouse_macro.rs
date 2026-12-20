@@ -726,6 +726,7 @@ pub enum StandardMouseMacroLayout {
     ViperUltimate,
     DeathAdderV2Pro,
     ViperV2Pro,
+    BasiliskV3Pro,
     ViperV3Pro,
 }
 
@@ -749,6 +750,7 @@ impl StandardMouseMacroLayout {
             Self::ViperUltimate => PairedLayerHoldLayout::ViperUltimate,
             Self::DeathAdderV2Pro => PairedLayerHoldLayout::DeathAdderV2Pro,
             Self::ViperV2Pro => PairedLayerHoldLayout::ViperV2Pro,
+            Self::BasiliskV3Pro => PairedLayerHoldLayout::BasiliskV3Pro,
             _ => PairedLayerHoldLayout::StandardMouse,
         }
     }
@@ -765,6 +767,7 @@ pub enum PairedLayerHoldLayout {
     ViperUltimate,
     DeathAdderV2Pro,
     ViperV2Pro,
+    BasiliskV3Pro,
     ViperV3Pro,
 }
 
@@ -773,7 +776,11 @@ impl PairedLayerHoldLayout {
         use MouseBindingInput::*;
         if matches!(
             self,
-            Self::NagaV2HyperSpeed | Self::ViperUltimate | Self::DeathAdderV2Pro | Self::ViperV2Pro
+            Self::NagaV2HyperSpeed
+                | Self::ViperUltimate
+                | Self::DeathAdderV2Pro
+                | Self::ViperV2Pro
+                | Self::BasiliskV3Pro
         ) {
             return self.inputs().contains(&input) && !matches!(input, WheelUp | WheelDown);
         }
@@ -797,7 +804,7 @@ impl PairedLayerHoldLayout {
         use MouseBindingInput::*;
         match self {
             Self::NagaV2HyperSpeed | Self::DeathAdderV2Pro => self.supports(input),
-            Self::ViperUltimate | Self::ViperV2Pro => {
+            Self::ViperUltimate | Self::ViperV2Pro | Self::BasiliskV3Pro => {
                 self.supports(input) && input != SensitivityCycle
             }
             Self::ViperV3Pro | Self::DeathAdderV3HyperSpeed | Self::OrochiV2 => {
@@ -819,6 +826,7 @@ impl PairedLayerHoldLayout {
                 | Self::ViperUltimate
                 | Self::DeathAdderV2Pro
                 | Self::ViperV2Pro
+                | Self::BasiliskV3Pro
         ) || !matches!(
             input,
             MouseBindingInput::WheelUp | MouseBindingInput::WheelDown
@@ -833,6 +841,7 @@ impl PairedLayerHoldLayout {
                 | Self::ViperUltimate
                 | Self::DeathAdderV2Pro
                 | Self::ViperV2Pro
+                | Self::BasiliskV3Pro
         ) || self.inputs().contains(&input)
     }
 
@@ -843,6 +852,7 @@ impl PairedLayerHoldLayout {
             Self::ViperUltimate => super::SavedMouseModel::ViperUltimate,
             Self::DeathAdderV2Pro => super::SavedMouseModel::DeathAdderV2Pro,
             Self::ViperV2Pro => super::SavedMouseModel::ViperV2Pro,
+            Self::BasiliskV3Pro => super::SavedMouseModel::BasiliskV3Pro,
             _ => return true,
         };
         if !self.supports_stored_input(binding.input) {
@@ -866,7 +876,7 @@ impl PairedLayerHoldLayout {
         }
         if matches!(
             self,
-            Self::ViperUltimate | Self::DeathAdderV2Pro | Self::ViperV2Pro
+            Self::ViperUltimate | Self::DeathAdderV2Pro | Self::ViperV2Pro | Self::BasiliskV3Pro
         ) {
             match &binding.action {
                 MouseButtonAction::SwitchProfile(target) => {
@@ -876,8 +886,12 @@ impl PairedLayerHoldLayout {
                 }
                 MouseButtonAction::InterDevice(_)
                 | MouseButtonAction::WindowsShortcut(_)
-                | MouseButtonAction::Text(_)
-                | MouseButtonAction::ToggleWheelMode => return false,
+                | MouseButtonAction::Text(_) => return false,
+                MouseButtonAction::ToggleWheelMode
+                    if self != Self::BasiliskV3Pro || !self.supports(binding.input) =>
+                {
+                    return false;
+                }
                 _ => {}
             }
         }
@@ -894,9 +908,10 @@ impl PairedLayerHoldLayout {
         }
         match self {
             Self::CobraPro => &[CycleUp, CycleDown],
-            Self::ViperUltimate | Self::DeathAdderV2Pro | Self::ViperV2Pro => {
-                &[Next, Previous, CycleUp, CycleDown]
-            }
+            Self::ViperUltimate
+            | Self::DeathAdderV2Pro
+            | Self::ViperV2Pro
+            | Self::BasiliskV3Pro => &[Next, Previous, CycleUp, CycleDown],
             _ => &[],
         }
     }
@@ -906,6 +921,7 @@ impl PairedLayerHoldLayout {
             Self::ViperUltimate => super::SavedMouseModel::ViperUltimate.dpi_range(),
             Self::DeathAdderV2Pro => super::SavedMouseModel::DeathAdderV2Pro.dpi_range(),
             Self::ViperV2Pro => super::SavedMouseModel::ViperV2Pro.dpi_range(),
+            Self::BasiliskV3Pro => super::SavedMouseModel::BasiliskV3Pro.dpi_range(),
             _ => MouseSensitivityBinding::NAGA_EDITOR_RANGE,
         }
     }
@@ -920,6 +936,7 @@ impl PairedLayerHoldLayout {
             Self::CobraPro | Self::DeathAdderV2Pro => &MouseBindingInput::COBRA_PRO_PROFILE_INPUTS,
             Self::ViperUltimate => &MouseBindingInput::VIPER_ULTIMATE_PROFILE_INPUTS,
             Self::NagaV2HyperSpeed => &MouseBindingInput::NAGA_V2_HYPERSPEED_PROFILE_INPUTS,
+            Self::BasiliskV3Pro => &MouseBindingInput::BASILISK_V3_PROFILE_INPUTS,
         }
     }
 
@@ -944,6 +961,26 @@ impl PairedLayerHoldLayout {
         layer: MouseButtonLayer,
     ) -> Option<MouseButtonBinding> {
         use MouseBindingInput::{ProfileCycle, SensitivityDown, SensitivityUp};
+        if self == Self::BasiliskV3Pro {
+            let mut binding = input.basilisk_v3_default_button(layer)?;
+            if layer == MouseButtonLayer::Second
+                && matches!(
+                    input,
+                    MouseBindingInput::WheelLeft | MouseBindingInput::WheelRight
+                )
+            {
+                binding.action = Action::Scroll(if input == MouseBindingInput::WheelLeft {
+                    MouseScrollDirection::Left
+                } else {
+                    MouseScrollDirection::Right
+                });
+                binding.turbo = Some(MouseButtonTurbo {
+                    enabled: true,
+                    keys_per_second: NonZeroU32::new(7),
+                });
+            }
+            return Some(binding);
+        }
         use MouseButtonAction as Action;
         let action = match (self, input) {
             (Self::NagaV2HyperSpeed, MouseBindingInput::WheelLeft) => {

@@ -915,10 +915,11 @@ pub(crate) fn show(
         layout @ (PairedLayerHoldLayout::ViperV3Pro
         | PairedLayerHoldLayout::ViperV2Pro
         | PairedLayerHoldLayout::ViperUltimate
-        | PairedLayerHoldLayout::DeathAdderV2Pro),
+        | PairedLayerHoldLayout::DeathAdderV2Pro
+        | PairedLayerHoldLayout::BasiliskV3Pro),
     ) = draft.paired_layer_hold_layout
     {
-        show_viper_diagram(ui, stage, id.with("diagram"), &rows, layout);
+        show_standard_mouse_diagram(ui, stage, id.with("diagram"), &rows, layout);
     } else if fixed_sideplate {
         show_fixed_sideplate_diagram(ui, stage, id.with("diagram"), &rows);
     } else {
@@ -1247,7 +1248,7 @@ fn show_fixed_sideplate_diagram(
     }
 }
 
-fn show_viper_diagram(
+fn show_standard_mouse_diagram(
     ui: &Ui,
     stage: Rect,
     id: Id,
@@ -1256,11 +1257,14 @@ fn show_viper_diagram(
 ) {
     use MouseBindingInput::{
         PrimaryClick, ProfileCycle, RightSideBack, RightSideFront, SecondaryClick,
-        SensitivityCycle, SensitivityDown, SensitivityUp, SideBack, SideFront, WheelClick,
-        WheelDown, WheelUp,
+        SensitivityClutch, SensitivityCycle, SensitivityDown, SensitivityUp, SideBack, SideFront,
+        WheelClick, WheelDown, WheelLeft, WheelModeToggle, WheelRight, WheelUp,
     };
 
-    let underside_input = if layout == PairedLayerHoldLayout::DeathAdderV2Pro {
+    let underside_input = if matches!(
+        layout,
+        PairedLayerHoldLayout::DeathAdderV2Pro | PairedLayerHoldLayout::BasiliskV3Pro
+    ) {
         ProfileCycle
     } else {
         SensitivityCycle
@@ -1278,7 +1282,7 @@ fn show_viper_diagram(
         PairedLayerHoldLayout::ViperUltimate => {
             art::paint_ambidextrous_mouse(ui, art_id, art_bounds, theme::MUTED)
         }
-        PairedLayerHoldLayout::DeathAdderV2Pro => {
+        PairedLayerHoldLayout::DeathAdderV2Pro | PairedLayerHoldLayout::BasiliskV3Pro => {
             art::paint(ui, art_id, art_bounds, DeviceKind::Mouse, theme::MUTED)
         }
         _ => art::paint_mouse_without_top_button(ui, art_id, art_bounds, theme::MUTED),
@@ -1295,6 +1299,13 @@ fn show_viper_diagram(
                 SideBack => p::SIDE_BUTTON_CALLOUTS[1],
                 RightSideFront => p::RIGHT_SIDE_BUTTON_CALLOUTS[0],
                 RightSideBack => p::RIGHT_SIDE_BUTTON_CALLOUTS[1],
+                WheelLeft => p::WHEEL_CALLOUTS[0],
+                WheelRight => p::WHEEL_CALLOUTS[1],
+                WheelModeToggle => p::TOP_BUTTON_CALLOUTS[3],
+                SensitivityCycle if layout == PairedLayerHoldLayout::BasiliskV3Pro => {
+                    p::TOP_BUTTON_CALLOUTS[4]
+                }
+                SensitivityClutch => p::CLUTCH_CALLOUT,
                 SensitivityUp => p::TOP_BUTTON_CALLOUTS[3],
                 SensitivityDown => p::TOP_BUTTON_CALLOUTS[4],
                 _ => continue,
@@ -1551,7 +1562,21 @@ fn assignment_dropdown(
             choices.push((AssignmentChoice::Button(action.clone()), (*name).into()));
         }
     }
-    if draft.is_saved_basilisk_v3 && can_assign_button {
+    if can_assign_button
+        && draft.paired_layer_hold_layout == Some(PairedLayerHoldLayout::BasiliskV3Pro)
+        && draft
+            .paired_layer_hold_layout
+            .is_some_and(|layout| layout.supports(input))
+    {
+        choices.push((
+            AssignmentChoice::Button(MouseButtonAction::ToggleWheelMode),
+            "Toggle wheel mode".into(),
+        ));
+    }
+    if (draft.is_saved_basilisk_v3
+        || draft.paired_layer_hold_layout == Some(PairedLayerHoldLayout::BasiliskV3Pro))
+        && can_assign_button
+    {
         let stock = input.basilisk_v3_default_button(draft.layer);
         for action in button_action
             .into_iter()

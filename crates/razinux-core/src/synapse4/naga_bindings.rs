@@ -415,6 +415,27 @@ impl Layout {
                 "DKM_M_04",
                 "DKMInput",
             ) => Some(RightSideFront),
+            (
+                Self::PairedMouse(PairedLayerHoldLayout::BasiliskV3Pro),
+                None,
+                "DKM_SB_01",
+                "DKMInput",
+            ) => Some(ProfileCycle),
+            (
+                Self::PairedMouse(PairedLayerHoldLayout::BasiliskV3Pro),
+                None,
+                "ScrollLeft",
+                "MouseInput",
+            ) => Some(WheelLeft),
+            (
+                Self::PairedMouse(PairedLayerHoldLayout::BasiliskV3Pro),
+                None,
+                "ScrollRight",
+                "MouseInput",
+            ) => Some(WheelRight),
+            (Self::PairedMouse(PairedLayerHoldLayout::BasiliskV3Pro), None, id, kind) => {
+                Self::BasiliskV3.decode(None, id, kind)
+            }
             (Self::PairedMouse(_), None, "Button5", "MouseInput") => Some(SideFront),
             (Self::PairedMouse(_), None, "Button4", "MouseInput") => Some(SideBack),
             (
@@ -736,7 +757,10 @@ fn button_binding(
                 {
                     MouseButtonAction::MiddleClick
                 }
-                "ScrollModeSwitch" if layout == Layout::BasiliskV3 => {
+                "ScrollModeSwitch"
+                    if layout == Layout::BasiliskV3
+                        || layout.paired_layout() == Some(PairedLayerHoldLayout::BasiliskV3Pro) =>
+                {
                     MouseButtonAction::ToggleWheelMode
                 }
                 "DoubleClick" => MouseButtonAction::DoubleClick,
@@ -870,6 +894,7 @@ fn collect_rows(
                         | PairedLayerHoldLayout::ViperUltimate
                         | PairedLayerHoldLayout::DeathAdderV2Pro
                         | PairedLayerHoldLayout::ViperV2Pro
+                        | PairedLayerHoldLayout::BasiliskV3Pro
                 ) && row["outputType"] == "profileNavigationGroup")
                 && !matches!(
                     row["outputType"].as_str(),

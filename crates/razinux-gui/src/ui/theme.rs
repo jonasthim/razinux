@@ -601,6 +601,7 @@ pub mod mouse {
     ];
     pub const SIDE_BUTTON_CALLOUTS: [[[f32; 2]; 2]; 2] =
         [[[209., 486.], [313., 486.]], [[209., 586.], [313., 586.]]];
+    pub const CLUTCH_CALLOUT: [[f32; 2]; 2] = [[120., 390.], [313., 418.]];
     pub const RIGHT_SIDE_BUTTON_CALLOUTS: [[[f32; 2]; 2]; 2] =
         [[[791., 486.], [687., 486.]], [[791., 586.], [687., 586.]]];
     pub const CALL_OUT_RADIUS: f32 = 12.;

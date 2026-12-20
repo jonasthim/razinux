@@ -268,7 +268,9 @@ impl Workspace {
                             .paired_layer_hold_layout(*device)
                             .is_some_and(|layout| !layout.supports_stored_button(binding))
                         || (binding.action == super::MouseButtonAction::ToggleWheelMode
-                            && !profile.is_saved_basilisk_v3(*device))
+                            && !profile.is_saved_basilisk_v3(*device)
+                            && profile.paired_layer_hold_layout(*device)
+                                != Some(super::PairedLayerHoldLayout::BasiliskV3Pro))
                     {
                         return Err(bad("Invalid mouse button binding"));
                     }
