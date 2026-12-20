@@ -340,7 +340,7 @@ pub(super) enum Layout {
 }
 
 impl Layout {
-    fn paired_layout(self) -> Option<PairedLayerHoldLayout> {
+    pub(super) fn paired_layout(self) -> Option<PairedLayerHoldLayout> {
         match self {
             Self::PairedMouse(layout) => Some(layout),
             Self::StandardMacroMouse(layout) => Some(layout.paired_hold_layout()),
@@ -436,6 +436,24 @@ impl Layout {
             (Self::PairedMouse(PairedLayerHoldLayout::BasiliskV3Pro), None, id, kind) => {
                 Self::BasiliskV3.decode(None, id, kind)
             }
+            (
+                Self::PairedMouse(PairedLayerHoldLayout::BasiliskV3XHyperSpeed),
+                None,
+                "DKM_FN",
+                "DKMInput",
+            ) => Some(FunctionButton),
+            (
+                Self::PairedMouse(PairedLayerHoldLayout::BasiliskV3XHyperSpeed),
+                None,
+                "DKM_M_03",
+                "DKMInput",
+            ) => Some(SideBack),
+            (
+                Self::PairedMouse(PairedLayerHoldLayout::BasiliskV3XHyperSpeed),
+                None,
+                "DKM_M_04",
+                "DKMInput",
+            ) => Some(SideFront),
             (Self::PairedMouse(_), None, "Button5", "MouseInput") => Some(SideFront),
             (Self::PairedMouse(_), None, "Button4", "MouseInput") => Some(SideBack),
             (
@@ -443,6 +461,7 @@ impl Layout {
                     PairedLayerHoldLayout::StandardMouse
                     | PairedLayerHoldLayout::DeathAdderV3HyperSpeed
                     | PairedLayerHoldLayout::OrochiV2
+                    | PairedLayerHoldLayout::BasiliskV3XHyperSpeed
                     | PairedLayerHoldLayout::ViperUltimate
                     | PairedLayerHoldLayout::ViperV2Pro
                     | PairedLayerHoldLayout::ViperV3Pro,
@@ -868,6 +887,21 @@ fn collect_rows(
             continue;
         }
         if row["outputType"] == "hyperShiftGroup" {
+            if layout.paired_layout() == Some(PairedLayerHoldLayout::BasiliskV3XHyperSpeed)
+                && row["inputID"] == "DKM_FN"
+                && row["inputType"] == "DKMInput"
+                && button_layer(row) == Some(MouseButtonLayer::Base)
+            {
+                let binding = PairedLayerHoldLayout::BasiliskV3XHyperSpeed
+                    .default_button(MouseBindingInput::FunctionButton, MouseButtonLayer::Base)
+                    .expect("function has a mapped factory assignment");
+                if bindings.contains(binding.input, binding.layer) {
+                    return Err(invalid("A mouse input has duplicate bindings on one layer"));
+                }
+                bindings
+                    .buttons
+                    .insert((binding.input, binding.layer), binding);
+            }
             if layout == Layout::Naga
                 && let Some(input) = layer_trigger(panel, row)
             {
@@ -889,6 +923,7 @@ fn collect_rows(
                         | PairedLayerHoldLayout::DeathAdderV2Pro
                         | PairedLayerHoldLayout::ViperV2Pro
                         | PairedLayerHoldLayout::BasiliskV3Pro
+                        | PairedLayerHoldLayout::BasiliskV3XHyperSpeed
                 ) && row["outputType"] == "profileNavigationGroup")
                 && !matches!(
                     row["outputType"].as_str(),
@@ -923,6 +958,12 @@ fn collect_rows(
         } else {
             MouseButtonLayer::Base
         };
+        if layout
+            .paired_layout()
+            .is_some_and(|layout| !layout.supports_stored_slot(input, layer))
+        {
+            continue;
+        }
         let Some(binding) = mapping.keyboard_group.binding(input, layer) else {
             continue;
         };

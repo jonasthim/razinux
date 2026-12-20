@@ -46,6 +46,7 @@ wired plates and the twelve-button plate through the linked receiver.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.11](docs/releases/v0.1.11.md) | Import and edit saved assignments for Basilisk V3 Pro and Basilisk V3 X HyperSpeed, including the dedicated wheel or layer button controls. | These saved profiles remain unassigned. |
 | [0.1.10](docs/releases/v0.1.10.md) | Import saved playback EQ presets for BlackShark V2 HyperSpeed, Kraken V3 Pro and Kraken V4. Edit both saved button layers for Viper Ultimate, DeathAdder V2 Pro and Viper V2 Pro. | The headset and mouse profiles remain unassigned to local hardware. |
 | [0.1.9](docs/releases/v0.1.9.md) | Import and edit saved keys and Game mode for BlackWidow V3, V3 Mini HyperSpeed, V3 Pro, V4 X, V4 75% and DeathStalker V2. Compact layouts include their measured ordinary keys. | Saved keyboard profiles remain unassigned to local hardware. |
 | [0.1.8](docs/releases/v0.1.8.md) | Saved Naga V2 HyperSpeed button editing on both layers, including the fixed twelve-button side layout. Import and edit saved performance for Naga Trinity, Viper Ultimate, DeathAdder V2 Pro, Viper V2 Pro, Basilisk V3 Pro and Basilisk V3 X HyperSpeed. | Receiver protocol research adds inert performance and power getter fixtures. |

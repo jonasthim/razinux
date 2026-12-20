@@ -198,6 +198,12 @@ pub(super) fn decode_macro_input(
     } else {
         MouseButtonLayer::Base
     };
+    if layout
+        .paired_layout()
+        .is_some_and(|layout| !layout.supports_stored_slot(input, layer))
+    {
+        return Err(invalid("Unsupported mouse macro input layer"));
+    }
     Ok((input, layer))
 }
 

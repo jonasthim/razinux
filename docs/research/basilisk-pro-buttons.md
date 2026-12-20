@@ -32,4 +32,19 @@ The original authoring replay generated 11 stored rows, including a paired hold,
 - `lazy-button-acquisition.json` · `80234119ed12442afdeceffbd9719237092e0c4df9ab37b16b0bdc7303d0942e`
 - `basilisk-profile-switch-acquisition.json` · `ec05b3e17d52e737a4d71b478d5e7ef7371a521f4aeb8e0d298cebeea4975431`
 
-The receipts also retain Basilisk V3 X HyperSpeed firmware-independent renderer observations. Its dedicated layer input and original default restoration need separate implementation and validation.
+## Basilisk V3 X HyperSpeed
+
+Product 185 uses middleware build `2611250617` and main SHA-256 `5ece97b943237a78b80b57af8d4187d2f0f986e8b3546b959033d5b811b6aa3f`. Its pinned renderer layout module 21368 is at `[77494,81461)` in SHA-256 `ee56eab671285511b3826c737175290499301c0bb0a65c5d86632ae99b191859`. The middleware mapping writer `Ht` is at `[1558921,1563279)` in chunk SHA-256 `ff8948de4757cb07b47747f49c7504d5807e24a83bab75d950a852074b552fe4`. REA `ev_aa6a965dc0ec47c5218f43c0c74d7c048e4090d66330e9df424fc1d4e1554722` covers the original mapping projections and dedicated default author.
+
+The original renderer author generated DKM_FN keyboard assignments for Base and Second independently. The original middleware admitted the Base key and discarded the Second key, and discarded a Second-layer `hyperShiftGroup` and a Second-layer `defaultGroup` row in separate trials. The Base `defaultGroup` row was admitted and retained by the original export. The reset method of `MapDefault.baca978e.chunk.js` (module 14311, range `[5297,5731)`, SHA-256 `a0f066337ded9245fa2b97554efd2c34fe1ffd592daf59f5289793f65d7c2560`) emitted both default rows when the subject was a Base-layer hold, or one row when resetting an ordinary assignment. These tests measured two isolated runs of each variant with device application blocked.
+
+The saved editor therefore exposes eight ordinary inputs on both layers and the dedicated layer-default button only on Base. The dedicated button can retain its original hold or be assigned supported mouse, keyboard, macro and relative-profile actions. The original stock profile stores two BossKey side assignments in the Second layer. They are reported as skipped, with their slots reserved until the reference contract is mapped. All saved profiles remain unassigned to local hardware. Physical firmware behaviour and the actual Windows reference process loading these assets remain unverified.
+
+Additional receipt SHA-256 values:
+
+- `basilisk-fn-options.json` · `1af21cc6a2e8001fbd0fdae9df3fa9cbb9687f4ae6d537746d39607230d4f92f`
+- `basilisk-fn-profile-exports-keys.json` · `9c589c1a3aeed1efd198b8c964d3d3c976cf6a78ee32b1aef4c99fbb846a3923`
+- `basilisk-fn-profile-exports-base-key.json` · `69fb45f2ab1721bdbcbe4e6b05f6a9e4177708fe4a6a1e27091604f1ea2e48bd`
+- `basilisk-fn-profile-exports-default-base.json` · `28c3360c94169ec749a6b3ef83971e18542cb6f10e7996d7a472ebef6cb75af8`
+- `basilisk-fn-profile-exports-default-second.json` · `e9c2c05db8c7eae823dbae11ac5f9c5ac4cc1c25dbc64549a155778550ef0788`
+- `basilisk-default-acquisition.json` · `b50be39924a3074debc39be24a7aa562ba421d9cb484375ffb435f8fa2378a12`
