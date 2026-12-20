@@ -487,3 +487,5 @@ The [verified 0.1.14 release](releases.md#verified-0114-release) records the six
 The [verified 0.1.15 release](releases.md#verified-0115-release) records the three exact packaged headset equaliser editor trials, AppImage upgrade, AUR rebuild and public asset verification. Physical headset endpoint application remains pending.
 
 The [verified 0.1.16 release](releases.md#verified-0116-release) records the three exact packaged headset enhancement editor trials, AppImage upgrade, AUR rebuild, public asset and product page verification. Physical headset endpoint application remains pending.
+
+The [verified 0.1.17 release](releases.md#verified-0117-release) records the ten packaged legacy wired mouse Performance desktop trials, AppImage upgrade, AUR rebuild, public downloads and product page. Physical application remains pending for these products.
