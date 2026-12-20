@@ -53,6 +53,48 @@ fn original_keyboard_exports_reopen_with_the_correct_family_and_assignments() {
             include_bytes!("fixtures/keyboard-family-stock-677.synapse4").as_slice(),
             include_bytes!("fixtures/keyboard-family-edited-677.synapse4").as_slice(),
         ),
+        (
+            619,
+            DigitalKeyboardModel::HuntsmanV2Tenkeyless,
+            85,
+            include_bytes!("fixtures/keyboard-family-stock-619.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-619.synapse4").as_slice(),
+        ),
+        (
+            620,
+            DigitalKeyboardModel::HuntsmanV2,
+            102,
+            include_bytes!("fixtures/keyboard-family-stock-620.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-620.synapse4").as_slice(),
+        ),
+        (
+            655,
+            DigitalKeyboardModel::OrnataV3,
+            102,
+            include_bytes!("fixtures/keyboard-family-stock-655.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-655.synapse4").as_slice(),
+        ),
+        (
+            658,
+            DigitalKeyboardModel::DeathStalkerV2Pro,
+            102,
+            include_bytes!("fixtures/keyboard-family-stock-658.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-658.synapse4").as_slice(),
+        ),
+        (
+            664,
+            DigitalKeyboardModel::DeathStalkerV2ProTenkeyless,
+            82,
+            include_bytes!("fixtures/keyboard-family-stock-664.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-664.synapse4").as_slice(),
+        ),
+        (
+            675,
+            DigitalKeyboardModel::OrnataV3Tenkeyless,
+            82,
+            include_bytes!("fixtures/keyboard-family-stock-675.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-675.synapse4").as_slice(),
+        ),
     ] {
         for (is_edited, bytes) in [(false, stock), (true, edited)] {
             let file = Synapse4File::from_bytes(bytes).unwrap();
@@ -64,6 +106,10 @@ fn original_keyboard_exports_reopen_with_the_correct_family_and_assignments() {
             assert_eq!(keyboard.digital_family(), Some(model));
             assert_eq!(model.input_usages().len(), input_count);
             assert!(bundle.profile.devices.is_empty());
+            if !model.supports_saved_lighting() {
+                assert!(keyboard.brightness().is_none());
+                assert!(keyboard.quick_effect().is_none());
+            }
             let mode = keyboard.game_mode().unwrap();
             assert_eq!(
                 mode.state,
@@ -87,8 +133,12 @@ fn original_keyboard_exports_reopen_with_the_correct_family_and_assignments() {
                 && row.action
                     == SavedKeyboardAction::Key {
                         usage: 6,
-                        modifiers: vec![224],
-                        repeat_per_second: Some(7)
+                        modifiers: if model.supports_saved_lighting() {
+                            vec![224]
+                        } else {
+                            vec![]
+                        },
+                        repeat_per_second: model.supports_saved_lighting().then_some(7)
                     }));
             assert!(original.iter().any(|row| row.input_id == "KEY_D"
                 && row.action

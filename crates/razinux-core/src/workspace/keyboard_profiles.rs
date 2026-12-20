@@ -53,6 +53,12 @@ pub enum DigitalKeyboardModel {
     BlackWidowV4X,
     DeathStalkerV2,
     BlackWidowV475,
+    HuntsmanV2Tenkeyless,
+    HuntsmanV2,
+    OrnataV3,
+    DeathStalkerV2Pro,
+    DeathStalkerV2ProTenkeyless,
+    OrnataV3Tenkeyless,
 }
 
 impl DigitalKeyboardModel {
@@ -64,6 +70,12 @@ impl DigitalKeyboardModel {
             659 => Some(Self::BlackWidowV4X),
             661 => Some(Self::DeathStalkerV2),
             677 => Some(Self::BlackWidowV475),
+            619 => Some(Self::HuntsmanV2Tenkeyless),
+            620 => Some(Self::HuntsmanV2),
+            655 => Some(Self::OrnataV3),
+            658 => Some(Self::DeathStalkerV2Pro),
+            664 => Some(Self::DeathStalkerV2ProTenkeyless),
+            675 => Some(Self::OrnataV3Tenkeyless),
             _ => None,
         }
     }
@@ -76,7 +88,26 @@ impl DigitalKeyboardModel {
             Self::BlackWidowV4X => "Razer BlackWidow V4 X",
             Self::DeathStalkerV2 => "Razer DeathStalker V2",
             Self::BlackWidowV475 => "Razer BlackWidow V4 75%",
+            Self::HuntsmanV2Tenkeyless => "Razer Huntsman V2 Tenkeyless",
+            Self::HuntsmanV2 => "Razer Huntsman V2",
+            Self::OrnataV3 => "Razer Ornata V3",
+            Self::DeathStalkerV2Pro => "Razer DeathStalker V2 Pro",
+            Self::DeathStalkerV2ProTenkeyless => "Razer DeathStalker V2 Pro Tenkeyless",
+            Self::OrnataV3Tenkeyless => "Razer Ornata V3 Tenkeyless",
         }
+    }
+
+    /// Lighting editor availability is based on the verified original control and writer.
+    pub fn supports_saved_lighting(self) -> bool {
+        matches!(
+            self,
+            Self::BlackWidowV3
+                | Self::BlackWidowV3MiniHyperSpeed
+                | Self::BlackWidowV3Pro
+                | Self::BlackWidowV4X
+                | Self::DeathStalkerV2
+                | Self::BlackWidowV475
+        )
     }
 
     pub fn input_usages(self) -> &'static [u8] {
@@ -84,7 +115,14 @@ impl DigitalKeyboardModel {
             Self::BlackWidowV3
             | Self::BlackWidowV3Pro
             | Self::BlackWidowV4X
-            | Self::DeathStalkerV2 => FULL_SIZE_DIGITAL_INPUTS,
+            | Self::DeathStalkerV2
+            | Self::HuntsmanV2
+            | Self::OrnataV3
+            | Self::DeathStalkerV2Pro => FULL_SIZE_DIGITAL_INPUTS,
+            Self::HuntsmanV2Tenkeyless => TENKEYLESS_DIGITAL_INPUTS,
+            Self::DeathStalkerV2ProTenkeyless | Self::OrnataV3Tenkeyless => {
+                TENKEYLESS_WITHOUT_SYSTEM_KEYS_INPUTS
+            }
             Self::BlackWidowV3MiniHyperSpeed => MINI_DIGITAL_INPUTS,
             Self::BlackWidowV475 => COMPACT_DIGITAL_INPUTS,
         }
@@ -97,6 +135,18 @@ const FULL_SIZE_DIGITAL_INPUTS: &[u8] = &[
     54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77,
     78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 101,
     224, 225, 226, 228, 229, 230,
+];
+const TENKEYLESS_DIGITAL_INPUTS: &[u8] = &[
+    4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
+    29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 51, 52, 53,
+    54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77,
+    78, 79, 80, 81, 82, 101, 224, 225, 226, 228, 229, 230,
+];
+const TENKEYLESS_WITHOUT_SYSTEM_KEYS_INPUTS: &[u8] = &[
+    4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
+    29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 51, 52, 53,
+    54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 73, 74, 75, 76, 77, 78, 79, 80,
+    81, 82, 101, 224, 225, 226, 228, 229, 230,
 ];
 const MINI_DIGITAL_INPUTS: &[u8] = &[
     4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
@@ -318,6 +368,15 @@ impl ImportedKeyboardProfile {
     }
 
     pub(super) fn validate(&self) -> Result<(), WorkspaceError> {
+        if self
+            .digital_family()
+            .is_some_and(|family| !family.supports_saved_lighting())
+            && (self.brightness().is_some() || self.quick_effect().is_some())
+        {
+            return Err(WorkspaceError::Invalid(
+                "Saved keyboard lighting is unavailable for this model".into(),
+            ));
+        }
         if self.brightness().is_some_and(|brightness| {
             !SAVED_BRIGHTNESS_RANGE.contains(u16::from(brightness.percent))
         }) {

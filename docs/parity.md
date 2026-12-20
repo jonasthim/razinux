@@ -503,3 +503,5 @@ The [BlackWidow V4 and Huntsman V3 Pro saved lighting investigation](research/ex
 The [saved microphone investigation](research/headset-saved-microphone.md) adds saved sidetone, microphone volume normalisation, voice clarity and ambient noise reduction for Kraken V3 Pro, Kraken V4 and BlackShark V2 HyperSpeed. Input volume, sensitivity, equaliser, live monitoring and physical DSP application remain pending.
 
 The [saved microphone equaliser investigation](research/headset-saved-microphone-eq.md) adds the measured preset choices and custom band behaviour for Kraken V3 Pro, Kraken V4 and BlackShark V2 HyperSpeed. Kraken V4 has preset-only microphone EQ. The original renderer and middleware expose different frequency tables, so physical DSP equivalence remains pending.
+
+The [additional digital keyboard family investigation](research/expanded-digital-keyboard-family.md) adds saved key assignment and Game mode editing for six Huntsman, Ornata and DeathStalker variants, including model-specific tenkeyless key layouts and linked macros. Physical device application, lighting and wireless integration remain pending.
