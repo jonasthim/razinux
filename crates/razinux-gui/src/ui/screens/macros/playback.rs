@@ -286,6 +286,7 @@ fn mouse_input_label(input: MouseBindingInput) -> String {
         SensitivityCycle => "Sensitivity cycle",
         SensitivityClutch => "Sensitivity clutch",
         WheelModeToggle => "Wheel mode button",
+        FunctionButton => "Second layer button",
         Side { plate, position } => {
             return format!("{}-button · Button {position}", plate.button_count());
         }

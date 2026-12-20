@@ -229,9 +229,12 @@ impl Workspace {
                     {
                         return Err(bad("Unsupported saved Basilisk V3 macro assignment"));
                     }
-                    if standard_macro_layout
-                        .is_some_and(|layout| !layout.supports(binding.input, binding.playback))
-                    {
+                    if standard_macro_layout.is_some_and(|layout| {
+                        !layout.supports(binding.input, binding.playback)
+                            || !layout
+                                .paired_hold_layout()
+                                .supports_stored_slot(binding.input, binding.layer)
+                    }) {
                         return Err(bad(
                             "Unsupported macro assignment for this saved mouse model",
                         ));
@@ -249,7 +252,9 @@ impl Workspace {
                     if !binding.is_valid()
                         || profile
                             .paired_layer_hold_layout(*device)
-                            .is_some_and(|layout| !layout.supports_stored_input(binding.input))
+                            .is_some_and(|layout| {
+                                !layout.supports_stored_slot(binding.input, binding.layer)
+                            })
                     {
                         return Err(bad("Invalid mouse key binding"));
                     }
@@ -267,8 +272,13 @@ impl Workspace {
                         || profile
                             .paired_layer_hold_layout(*device)
                             .is_some_and(|layout| !layout.supports_stored_button(binding))
+                        || (binding.action == super::MouseButtonAction::DefaultLayerHold
+                            && profile.paired_layer_hold_layout(*device)
+                                != Some(super::PairedLayerHoldLayout::BasiliskV3XHyperSpeed))
                         || (binding.action == super::MouseButtonAction::ToggleWheelMode
-                            && !profile.is_saved_basilisk_v3(*device))
+                            && !profile.is_saved_basilisk_v3(*device)
+                            && profile.paired_layer_hold_layout(*device)
+                                != Some(super::PairedLayerHoldLayout::BasiliskV3Pro))
                     {
                         return Err(bad("Invalid mouse button binding"));
                     }

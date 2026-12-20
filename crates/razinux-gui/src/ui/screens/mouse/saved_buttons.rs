@@ -915,10 +915,12 @@ pub(crate) fn show(
         layout @ (PairedLayerHoldLayout::ViperV3Pro
         | PairedLayerHoldLayout::ViperV2Pro
         | PairedLayerHoldLayout::ViperUltimate
-        | PairedLayerHoldLayout::DeathAdderV2Pro),
+        | PairedLayerHoldLayout::DeathAdderV2Pro
+        | PairedLayerHoldLayout::BasiliskV3Pro
+        | PairedLayerHoldLayout::BasiliskV3XHyperSpeed),
     ) = draft.paired_layer_hold_layout
     {
-        show_viper_diagram(ui, stage, id.with("diagram"), &rows, layout);
+        show_standard_mouse_diagram(ui, stage, id.with("diagram"), &rows, layout);
     } else if fixed_sideplate {
         show_fixed_sideplate_diagram(ui, stage, id.with("diagram"), &rows);
     } else {
@@ -1247,7 +1249,7 @@ fn show_fixed_sideplate_diagram(
     }
 }
 
-fn show_viper_diagram(
+fn show_standard_mouse_diagram(
     ui: &Ui,
     stage: Rect,
     id: Id,
@@ -1255,19 +1257,25 @@ fn show_viper_diagram(
     layout: PairedLayerHoldLayout,
 ) {
     use MouseBindingInput::{
-        PrimaryClick, ProfileCycle, RightSideBack, RightSideFront, SecondaryClick,
-        SensitivityCycle, SensitivityDown, SensitivityUp, SideBack, SideFront, WheelClick,
-        WheelDown, WheelUp,
+        FunctionButton, PrimaryClick, ProfileCycle, RightSideBack, RightSideFront, SecondaryClick,
+        SensitivityClutch, SensitivityCycle, SensitivityDown, SensitivityUp, SideBack, SideFront,
+        WheelClick, WheelDown, WheelLeft, WheelModeToggle, WheelRight, WheelUp,
     };
 
-    let underside_input = if layout == PairedLayerHoldLayout::DeathAdderV2Pro {
+    let underside_input = if matches!(
+        layout,
+        PairedLayerHoldLayout::DeathAdderV2Pro | PairedLayerHoldLayout::BasiliskV3Pro
+    ) {
         ProfileCycle
     } else {
         SensitivityCycle
     };
-    let underside = rows
-        .iter()
-        .position(|&(_, input, _)| input == underside_input);
+    let underside = if layout == PairedLayerHoldLayout::BasiliskV3XHyperSpeed {
+        None
+    } else {
+        rows.iter()
+            .position(|&(_, input, _)| input == underside_input)
+    };
     let footer = underside.map_or(s::ZERO, |_| {
         p::BUTTON_GRID_PITCH + m::CARD_PADDING + m::CARD_GAP
     });
@@ -1278,7 +1286,9 @@ fn show_viper_diagram(
         PairedLayerHoldLayout::ViperUltimate => {
             art::paint_ambidextrous_mouse(ui, art_id, art_bounds, theme::MUTED)
         }
-        PairedLayerHoldLayout::DeathAdderV2Pro => {
+        PairedLayerHoldLayout::DeathAdderV2Pro
+        | PairedLayerHoldLayout::BasiliskV3Pro
+        | PairedLayerHoldLayout::BasiliskV3XHyperSpeed => {
             art::paint(ui, art_id, art_bounds, DeviceKind::Mouse, theme::MUTED)
         }
         _ => art::paint_mouse_without_top_button(ui, art_id, art_bounds, theme::MUTED),
@@ -1295,6 +1305,16 @@ fn show_viper_diagram(
                 SideBack => p::SIDE_BUTTON_CALLOUTS[1],
                 RightSideFront => p::RIGHT_SIDE_BUTTON_CALLOUTS[0],
                 RightSideBack => p::RIGHT_SIDE_BUTTON_CALLOUTS[1],
+                WheelLeft => p::WHEEL_CALLOUTS[0],
+                WheelRight => p::WHEEL_CALLOUTS[1],
+                WheelModeToggle => p::TOP_BUTTON_CALLOUTS[3],
+                SensitivityCycle if layout == PairedLayerHoldLayout::BasiliskV3Pro => {
+                    p::TOP_BUTTON_CALLOUTS[4]
+                }
+                SensitivityClutch | FunctionButton => p::CLUTCH_CALLOUT,
+                SensitivityCycle if layout == PairedLayerHoldLayout::BasiliskV3XHyperSpeed => {
+                    p::TOP_BUTTON_CALLOUTS[3]
+                }
                 SensitivityUp => p::TOP_BUTTON_CALLOUTS[3],
                 SensitivityDown => p::TOP_BUTTON_CALLOUTS[4],
                 _ => continue,
@@ -1508,6 +1528,15 @@ fn assignment_dropdown(
     if !macro_row && can_assign_button && supports_macro_assignment {
         choices.extend(macro_choices());
     }
+    if can_assign_button
+        && input == MouseBindingInput::FunctionButton
+        && draft.paired_layer_hold_layout == Some(PairedLayerHoldLayout::BasiliskV3XHyperSpeed)
+    {
+        choices.push((
+            AssignmentChoice::Button(MouseButtonAction::DefaultLayerHold),
+            HOLD_SECOND_LAYER.into(),
+        ));
+    }
     if can_assign_button && let Some(layout) = draft.paired_layer_hold_layout {
         for target in layout.profile_navigation_choices(input) {
             let label = profile_switch_label(target, options.profiles);
@@ -1551,7 +1580,21 @@ fn assignment_dropdown(
             choices.push((AssignmentChoice::Button(action.clone()), (*name).into()));
         }
     }
-    if draft.is_saved_basilisk_v3 && can_assign_button {
+    if can_assign_button
+        && draft.paired_layer_hold_layout == Some(PairedLayerHoldLayout::BasiliskV3Pro)
+        && draft
+            .paired_layer_hold_layout
+            .is_some_and(|layout| layout.supports(input))
+    {
+        choices.push((
+            AssignmentChoice::Button(MouseButtonAction::ToggleWheelMode),
+            "Toggle wheel mode".into(),
+        ));
+    }
+    if (draft.is_saved_basilisk_v3
+        || draft.paired_layer_hold_layout == Some(PairedLayerHoldLayout::BasiliskV3Pro))
+        && can_assign_button
+    {
         let stock = input.basilisk_v3_default_button(draft.layer);
         for action in button_action
             .into_iter()
@@ -2022,6 +2065,7 @@ fn input_name(input: MouseBindingInput) -> String {
         MouseBindingInput::SensitivityCycle => "Sensitivity cycle",
         MouseBindingInput::SensitivityClutch => "Sensitivity clutch",
         MouseBindingInput::WheelModeToggle => "Wheel mode button",
+        MouseBindingInput::FunctionButton => "Second layer button",
         MouseBindingInput::Side { plate, position } => {
             let plate = match plate {
                 MouseSideplate::TwoButtons => "2-button plate",

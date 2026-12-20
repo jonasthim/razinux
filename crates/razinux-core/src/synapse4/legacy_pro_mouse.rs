@@ -46,6 +46,10 @@ impl Synapse4File {
             SavedMouseModel::ViperUltimate => Some(StandardMouseMacroLayout::ViperUltimate),
             SavedMouseModel::DeathAdderV2Pro => Some(StandardMouseMacroLayout::DeathAdderV2Pro),
             SavedMouseModel::ViperV2Pro => Some(StandardMouseMacroLayout::ViperV2Pro),
+            SavedMouseModel::BasiliskV3Pro => Some(StandardMouseMacroLayout::BasiliskV3Pro),
+            SavedMouseModel::BasiliskV3XHyperSpeed => {
+                Some(StandardMouseMacroLayout::BasiliskV3XHyperSpeed)
+            }
             _ => None,
         };
         let (skipped_button_assignments, skipped_macro_assignments) =
