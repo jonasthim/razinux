@@ -77,7 +77,7 @@ fn vendor_stock_and_changed_exports_round_trip() {
                 }
             );
             assert_eq!(
-                (mouse.polling_hz, performance.wireless_polling_hz),
+                (mouse.polling_hz, performance.wireless_polling_hz.unwrap()),
                 if changed { (500, 125) } else { (1000, 1000) }
             );
             assert!(settings.valid_for(limits));

@@ -476,7 +476,7 @@ impl DesktopApp {
                 draft.stage_dual_rate(limits, |settings| settings.dpi_stages_enabled = enabled);
             }
             if let Some(rate) = edits.wireless_polling {
-                draft.stage_dual_rate(limits, |settings| settings.wireless_polling_hz = rate);
+                draft.stage_dual_rate(limits, |settings| settings.wireless_polling_hz = Some(rate));
             }
             if let Some(game) = edits.in_game_polling {
                 draft.stage_dual_rate(limits, |settings| settings.in_game_polling = Some(game));

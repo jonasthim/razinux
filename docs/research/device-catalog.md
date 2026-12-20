@@ -728,3 +728,7 @@ processing and runtime outputs remain open.
 - EQ array `ev_779221593791c27b64ec184e136ff35c10e71b56985f1ea2f06f5c732bd19db8`
 - EQ vector `ev_c8a2a69ca50553775aa975161a8ab47d5a67cab7e274264d43003f288cb9b4fd`
 - Processing mode `ev_167ae2b5f918e9b6157af46215631984050f0f48b6a0b380999684eb981fe1c2`
+
+The [legacy and Pro mouse configuration study](legacy-pro-mouse-configurations.md)
+records the six additional product configurations, their original saved export
+handlers and native driver entrypoints.

@@ -41,6 +41,12 @@ pub(crate) enum SavedMouseModel {
     NagaV2Pro,
     NagaV2HyperSpeed,
     OrochiV2,
+    NagaTrinity,
+    ViperUltimate,
+    DeathAdderV2Pro,
+    ViperV2Pro,
+    BasiliskV3Pro,
+    BasiliskV3XHyperSpeed,
     ViperV3Pro,
 }
 
@@ -54,6 +60,12 @@ impl SavedMouseModel {
             Self::NagaV2Pro,
             Self::NagaV2HyperSpeed,
             Self::OrochiV2,
+            Self::NagaTrinity,
+            Self::ViperUltimate,
+            Self::DeathAdderV2Pro,
+            Self::ViperV2Pro,
+            Self::BasiliskV3Pro,
+            Self::BasiliskV3XHyperSpeed,
             Self::ViperV3Pro,
         ]
         .into_iter()
@@ -69,6 +81,12 @@ impl SavedMouseModel {
             Self::NagaV2Pro => "Razer Naga V2 Pro",
             Self::NagaV2HyperSpeed => "Razer Naga V2 HyperSpeed",
             Self::OrochiV2 => "Razer Orochi V2",
+            Self::NagaTrinity => "Razer Naga Trinity",
+            Self::ViperUltimate => "Razer Viper Ultimate",
+            Self::DeathAdderV2Pro => "Razer DeathAdder V2 Pro",
+            Self::ViperV2Pro => "Razer Viper V2 Pro",
+            Self::BasiliskV3Pro => "Razer Basilisk V3 Pro",
+            Self::BasiliskV3XHyperSpeed => "Razer Basilisk V3 X HyperSpeed",
             Self::ViperV3Pro => "Razer Viper V3 Pro",
         }
     }
@@ -80,7 +98,17 @@ impl SavedMouseModel {
                 max: 26_000,
                 step: 50,
             },
-            Self::OrochiV2 => Range {
+            Self::NagaTrinity => Range {
+                min: 100,
+                max: 16_000,
+                step: 50,
+            },
+            Self::ViperUltimate | Self::DeathAdderV2Pro => Range {
+                min: 100,
+                max: 20_000,
+                step: 50,
+            },
+            Self::OrochiV2 | Self::BasiliskV3XHyperSpeed => Range {
                 min: 100,
                 max: 18_000,
                 step: 50,
@@ -100,7 +128,14 @@ impl SavedMouseModel {
                 Some(PairedLayerHoldLayout::StandardMouse)
             }
             Self::CobraPro => Some(PairedLayerHoldLayout::CobraPro),
-            Self::NagaV2Pro | Self::NagaV2HyperSpeed => None,
+            Self::NagaV2Pro
+            | Self::NagaV2HyperSpeed
+            | Self::NagaTrinity
+            | Self::ViperUltimate
+            | Self::DeathAdderV2Pro
+            | Self::ViperV2Pro
+            | Self::BasiliskV3Pro
+            | Self::BasiliskV3XHyperSpeed => None,
             Self::OrochiV2 => Some(PairedLayerHoldLayout::OrochiV2),
             Self::ViperV3Pro => Some(PairedLayerHoldLayout::ViperV3Pro),
             Self::DeathAdderV3HyperSpeed => Some(PairedLayerHoldLayout::DeathAdderV3HyperSpeed),
@@ -109,9 +144,16 @@ impl SavedMouseModel {
 
     pub(crate) fn wireless_profile_rates(self) -> &'static [u16] {
         match self {
-            Self::DeathAdderV3Pro | Self::NagaV2Pro | Self::NagaV2HyperSpeed | Self::OrochiV2 => {
-                &MOUSE_STANDARD_POLLING_HZ
-            }
+            Self::NagaTrinity => &[],
+            Self::DeathAdderV3Pro
+            | Self::NagaV2Pro
+            | Self::NagaV2HyperSpeed
+            | Self::OrochiV2
+            | Self::ViperUltimate
+            | Self::DeathAdderV2Pro
+            | Self::ViperV2Pro
+            | Self::BasiliskV3Pro
+            | Self::BasiliskV3XHyperSpeed => &MOUSE_STANDARD_POLLING_HZ,
             Self::DeathAdderV3ProHyperPolling
             | Self::DeathAdderV3HyperSpeed
             | Self::CobraPro
@@ -119,17 +161,26 @@ impl SavedMouseModel {
         }
     }
 
-    pub(crate) fn accepts_wireless_rate(self, hertz: u16) -> bool {
-        self.wireless_profile_rates().contains(&hertz)
+    pub(crate) fn accepts_wireless_rate(self, hertz: Option<u16>) -> bool {
+        let rates = self.wireless_profile_rates();
+        hertz.map_or_else(|| rates.is_empty(), |rate| rates.contains(&rate))
     }
 
     pub(crate) fn supports_separate_xy(self) -> bool {
-        !matches!(self, Self::OrochiV2)
+        !matches!(self, Self::OrochiV2 | Self::BasiliskV3XHyperSpeed)
     }
 
     pub(crate) fn supports_per_stage_axes(self) -> bool {
-        matches!(self, Self::NagaV2Pro | Self::NagaV2HyperSpeed)
-            || self.supports_saved_advanced_performance()
+        matches!(
+            self,
+            Self::NagaV2Pro
+                | Self::NagaV2HyperSpeed
+                | Self::NagaTrinity
+                | Self::ViperUltimate
+                | Self::DeathAdderV2Pro
+                | Self::ViperV2Pro
+                | Self::BasiliskV3Pro
+        ) || self.supports_saved_advanced_performance()
     }
 
     pub(crate) fn supports_saved_advanced_performance(self) -> bool {
@@ -221,7 +272,8 @@ pub struct ImportedMouseProfile {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SavedMousePerformance {
-    pub wireless_polling_hz: u16,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub wireless_polling_hz: Option<u16>,
     pub dpi: [u16; 2],
     pub dpi_stages_enabled: bool,
     pub visible_dpi_stages: Vec<bool>,
@@ -505,7 +557,13 @@ impl SavedProfile {
             SavedMouseModel::OrochiV2 => Some(StandardMouseMacroLayout::OrochiV2),
             SavedMouseModel::CobraPro
             | SavedMouseModel::NagaV2Pro
-            | SavedMouseModel::NagaV2HyperSpeed => None,
+            | SavedMouseModel::NagaV2HyperSpeed
+            | SavedMouseModel::NagaTrinity
+            | SavedMouseModel::ViperUltimate
+            | SavedMouseModel::DeathAdderV2Pro
+            | SavedMouseModel::ViperV2Pro
+            | SavedMouseModel::BasiliskV3Pro
+            | SavedMouseModel::BasiliskV3XHyperSpeed => None,
         }
     }
 

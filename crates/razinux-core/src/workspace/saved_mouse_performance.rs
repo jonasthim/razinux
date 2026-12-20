@@ -102,9 +102,10 @@ impl SavedMousePerformanceSettings {
                 None => limits.wireless_polling_hz.is_empty(),
                 Some(settings) => {
                     (limits.separate_xy || settings.dpi[0] == settings.dpi[1])
-                        && limits
-                            .wireless_polling_hz
-                            .contains(&settings.wireless_polling_hz)
+                        && settings.wireless_polling_hz.map_or_else(
+                            || limits.wireless_polling_hz.is_empty(),
+                            |rate| limits.wireless_polling_hz.contains(&rate),
+                        )
                         && settings
                             .rotation
                             .is_none_or(|rotation| limits.rotation && rotation.is_valid())

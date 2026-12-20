@@ -35,7 +35,12 @@ fn naga_v2_wheel_matches_reference_and_survives_workspace_edits() {
         assert_eq!(mouse.displayed_dpi(), Some([1600, 1600]));
         assert_eq!(mouse.polling_hz, 1000);
         assert_eq!(
-            mouse.performance.as_ref().unwrap().wireless_polling_hz,
+            mouse
+                .performance
+                .as_ref()
+                .unwrap()
+                .wireless_polling_hz
+                .unwrap(),
             1000
         );
         assert_eq!(mouse.brightness.unwrap().percent, 33);

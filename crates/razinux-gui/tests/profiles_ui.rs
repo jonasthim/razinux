@@ -480,7 +480,7 @@ fn saved_dual_rate_profile_edits_wireless_and_wired_choices_independently() {
         .get_mut(&device)
         .unwrap();
     mouse.polling_hz = 500;
-    mouse.performance.as_mut().unwrap().wireless_polling_hz = 4000;
+    mouse.performance.as_mut().unwrap().wireless_polling_hz = Some(4000);
     assert_eq!(app.workspace, wanted);
 }
 

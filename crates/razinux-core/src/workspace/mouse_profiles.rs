@@ -201,7 +201,7 @@ fn dual_rate_mouse_default_profile(model: SavedMouseModel, name: String) -> Prof
     let (mut bundle, entry) = mouse_profile_defaults(model.name(), name);
     let mouse = bundle.profile.imported_mice.get_mut(&entry).unwrap();
     mouse.performance = Some(SavedMousePerformance {
-        wireless_polling_hz: 1000,
+        wireless_polling_hz: Some(1000),
         dpi: [800; 2],
         dpi_stages_enabled: true,
         visible_dpi_stages: vec![true; mouse.sensitivity.stages.len()],

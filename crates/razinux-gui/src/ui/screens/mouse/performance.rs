@@ -641,7 +641,7 @@ pub(crate) fn saved_performance(
             ui,
             polling,
             id,
-            if stored.is_some() {
+            if !limits.wireless_polling_hz.is_empty() {
                 "Wired polling rate"
             } else {
                 "Polling rate"
@@ -654,12 +654,13 @@ pub(crate) fn saved_performance(
     );
     let right = polling.translate(Vec2::new(polling.width() + theme::GAP, s::ZERO));
     let wireless_polling = stored.and_then(|settings| {
+        let rate = settings.wireless_polling_hz?;
         polling_panel(
             ui,
             right,
             id.with("wireless"),
             "Wireless polling rate",
-            settings.wireless_polling_hz,
+            rate,
             limits.wireless_polling_hz,
             !limits.in_game_polling,
         )

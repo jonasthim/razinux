@@ -203,6 +203,25 @@ pub(super) fn prepare_naga_v2_pro(args: &[OsString]) -> ExitCode {
     )
 }
 
+pub(super) fn prepare_legacy_pro_mouse(args: &[OsString]) -> ExitCode {
+    prepare_profile(
+        args,
+        "legacy-pro-mouse",
+        "Naga Trinity, Viper Ultimate, DeathAdder V2 Pro, Viper V2 Pro, Basilisk V3 Pro or Basilisk V3 X HyperSpeed",
+        |file, index| {
+            let import = file.draft_legacy_pro_mouse_profile(index)?;
+            if import.skipped_button_assignments > 0 {
+                eprintln!(
+                    "Skipped {} button assignments",
+                    import.skipped_button_assignments
+                );
+            }
+            Ok(import.bundle)
+        },
+        None,
+    )
+}
+
 pub(super) fn prepare_hyperspeed_mouse(args: &[OsString]) -> ExitCode {
     prepare_profile(
         args,
