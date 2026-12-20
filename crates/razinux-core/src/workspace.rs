@@ -702,7 +702,11 @@ impl SavedProfile {
             return Some(PairedLayerHoldLayout::StandardMouse);
         }
         let mouse = self.imported_mice.get(&device)?;
-        SavedMouseModel::from_profile(mouse)?.paired_layer_hold_layout()
+        let model = SavedMouseModel::from_profile(mouse)?;
+        if let Some(product) = mouse.source_product_id {
+            return Some(PairedLayerHoldLayout::LegacyWired(product));
+        }
+        model.paired_layer_hold_layout()
     }
 
     pub fn standard_mouse_macro_layout(
@@ -713,7 +717,11 @@ impl SavedProfile {
             return Some(StandardMouseMacroLayout::ViperMini);
         }
         let mouse = self.imported_mice.get(&device)?;
-        match SavedMouseModel::from_profile(mouse)? {
+        let model = SavedMouseModel::from_profile(mouse)?;
+        if let Some(product) = mouse.source_product_id {
+            return Some(StandardMouseMacroLayout::LegacyWired(product));
+        }
+        match model {
             SavedMouseModel::DeathAdderV3Pro => Some(StandardMouseMacroLayout::DeathAdderV3Pro),
             SavedMouseModel::DeathAdderV3ProHyperPolling => {
                 Some(StandardMouseMacroLayout::DeathAdderV3ProHyperPolling)

@@ -848,11 +848,17 @@ pub enum StandardMouseMacroLayout {
     ViperV3HyperSpeed,
     DeathAdderV4Pro,
     ViperV4Pro,
+    LegacyWired(u32),
 }
 
 impl StandardMouseMacroLayout {
     pub fn supports(self, input: MouseBindingInput, playback: MacroBindingPlayback) -> bool {
         self.paired_hold_layout().inputs().contains(&input)
+            && !(self == Self::LegacyWired(70)
+                && matches!(
+                    input,
+                    MouseBindingInput::WheelUp | MouseBindingInput::WheelDown
+                ))
             && input.supports_standard_macro_playback(playback)
             && !(matches!(
                 self,
@@ -867,6 +873,7 @@ impl StandardMouseMacroLayout {
 
     pub(crate) fn paired_hold_layout(self) -> PairedLayerHoldLayout {
         match self {
+            Self::LegacyWired(product) => PairedLayerHoldLayout::LegacyWired(product),
             Self::ViperV3Pro => PairedLayerHoldLayout::ViperV3Pro,
             Self::Viper8Khz => PairedLayerHoldLayout::Viper8Khz,
             Self::Cobra => PairedLayerHoldLayout::Cobra,
@@ -909,10 +916,11 @@ pub enum PairedLayerHoldLayout {
     ViperV3HyperSpeed,
     DeathAdderV4Pro,
     ViperV4Pro,
+    LegacyWired(u32),
 }
 
 impl PairedLayerHoldLayout {
-    fn modern_model(self) -> Option<super::SavedMouseModel> {
+    fn saved_button_model(self) -> Option<super::SavedMouseModel> {
         use super::SavedMouseModel;
         Some(match self {
             Self::Viper8Khz => SavedMouseModel::Viper8Khz,
@@ -921,12 +929,13 @@ impl PairedLayerHoldLayout {
             Self::ViperV3HyperSpeed => SavedMouseModel::ViperV3HyperSpeed,
             Self::DeathAdderV4Pro => SavedMouseModel::DeathAdderV4Pro,
             Self::ViperV4Pro => SavedMouseModel::ViperV4Pro,
+            Self::LegacyWired(product) => return SavedMouseModel::legacy_wired_product(product),
             _ => return None,
         })
     }
 
     pub(crate) fn supports_relative_profile_navigation(self) -> bool {
-        self.modern_model().is_some()
+        self.saved_button_model().is_some()
             || matches!(
                 self,
                 Self::CobraPro
@@ -941,7 +950,7 @@ impl PairedLayerHoldLayout {
 
     pub fn supports(self, input: MouseBindingInput) -> bool {
         use MouseBindingInput::*;
-        if self.modern_model().is_some()
+        if self.saved_button_model().is_some()
             || matches!(
                 self,
                 Self::NagaV2HyperSpeed
@@ -977,6 +986,9 @@ impl PairedLayerHoldLayout {
     pub fn supports_mouse_turbo(self, input: MouseBindingInput) -> bool {
         use MouseBindingInput::*;
         match self {
+            Self::LegacyWired(product) => {
+                self.supports(input) && !(matches!(product, 120 | 150) && input == SensitivityCycle)
+            }
             Self::NagaV2HyperSpeed | Self::DeathAdderV2Pro | Self::NagaTrinity => {
                 self.supports(input)
             }
@@ -1005,7 +1017,7 @@ impl PairedLayerHoldLayout {
     }
 
     pub fn supports_sensitivity(self, input: MouseBindingInput) -> bool {
-        !(self.modern_model().is_some()
+        !(self.saved_button_model().is_some()
             || matches!(
                 self,
                 Self::DeathAdderV3HyperSpeed
@@ -1025,7 +1037,7 @@ impl PairedLayerHoldLayout {
     }
 
     pub(crate) fn supports_stored_input(self, input: MouseBindingInput) -> bool {
-        !(self.modern_model().is_some()
+        !(self.saved_button_model().is_some()
             || matches!(
                 self,
                 Self::OrochiV2
@@ -1061,7 +1073,7 @@ impl PairedLayerHoldLayout {
             Self::ViperV2Pro => super::SavedMouseModel::ViperV2Pro,
             Self::BasiliskV3Pro => super::SavedMouseModel::BasiliskV3Pro,
             Self::BasiliskV3XHyperSpeed => super::SavedMouseModel::BasiliskV3XHyperSpeed,
-            _ => match self.modern_model() {
+            _ => match self.saved_button_model() {
                 Some(model) => model,
                 None => return true,
             },
@@ -1085,7 +1097,7 @@ impl PairedLayerHoldLayout {
                 && model.dpi_range().contains(settings.x)
                 && model.dpi_range().contains(settings.y);
         }
-        if self.modern_model().is_some()
+        if self.saved_button_model().is_some()
             || matches!(
                 self,
                 Self::ViperUltimate
@@ -1143,13 +1155,14 @@ impl PairedLayerHoldLayout {
             | Self::DeathAdderV3
             | Self::ViperV3HyperSpeed
             | Self::DeathAdderV4Pro
-            | Self::ViperV4Pro => &[Next, Previous, CycleUp, CycleDown],
+            | Self::ViperV4Pro
+            | Self::LegacyWired(_) => &[Next, Previous, CycleUp, CycleDown],
             _ => &[],
         }
     }
 
     pub fn sensitivity_editor_range(self) -> Range {
-        if let Some(model) = self.modern_model() {
+        if let Some(model) = self.saved_button_model() {
             return model.dpi_range();
         }
         match self {
@@ -1167,6 +1180,7 @@ impl PairedLayerHoldLayout {
 
     pub(crate) fn inputs(self) -> &'static [MouseBindingInput] {
         match self {
+            Self::LegacyWired(product) => legacy_wired_inputs(product),
             Self::StandardMouse
             | Self::DeathAdderV3HyperSpeed
             | Self::ViperV3Pro
@@ -1196,7 +1210,7 @@ impl PairedLayerHoldLayout {
         if !self.supports_stored_slot(input, layer) {
             return None;
         }
-        if self == Self::NagaTrinity
+        if matches!(self, Self::NagaTrinity | Self::LegacyWired(150))
             && let MouseBindingInput::Side { plate, position } = input
             && plate != MouseSideplate::TwoButtons
         {
@@ -1248,6 +1262,9 @@ impl PairedLayerHoldLayout {
         }
         use MouseButtonAction as Action;
         let action = match (self, input) {
+            (Self::LegacyWired(product), _) => {
+                return legacy_wired_default_button(product, input, layer);
+            }
             (Self::BasiliskV3XHyperSpeed, MouseBindingInput::FunctionButton)
                 if layer == MouseButtonLayer::Base =>
             {
@@ -1309,4 +1326,177 @@ impl PairedLayerHoldLayout {
             turbo: None,
         })
     }
+}
+
+fn legacy_wired_inputs(product: u32) -> &'static [MouseBindingInput] {
+    use MouseBindingInput::*;
+    const BASIC: [MouseBindingInput; 7] = [
+        PrimaryClick,
+        SecondaryClick,
+        WheelClick,
+        WheelUp,
+        WheelDown,
+        SideBack,
+        SideFront,
+    ];
+    const DPI: [MouseBindingInput; 9] = [
+        PrimaryClick,
+        SecondaryClick,
+        WheelClick,
+        WheelUp,
+        WheelDown,
+        SideBack,
+        SideFront,
+        SensitivityUp,
+        SensitivityDown,
+    ];
+    const MAMBA: [MouseBindingInput; 11] = [
+        PrimaryClick,
+        SecondaryClick,
+        WheelClick,
+        WheelUp,
+        WheelDown,
+        WheelLeft,
+        WheelRight,
+        SideBack,
+        SideFront,
+        SensitivityUp,
+        SensitivityDown,
+    ];
+    const MAMBA_PROFILE: [MouseBindingInput; 12] = [
+        PrimaryClick,
+        SecondaryClick,
+        WheelClick,
+        WheelUp,
+        WheelDown,
+        WheelLeft,
+        WheelRight,
+        SideBack,
+        SideFront,
+        SensitivityUp,
+        SensitivityDown,
+        ProfileCycle,
+    ];
+    const BASILISK: [MouseBindingInput; 13] = [
+        PrimaryClick,
+        SecondaryClick,
+        WheelClick,
+        WheelUp,
+        WheelDown,
+        WheelLeft,
+        WheelRight,
+        SideBack,
+        SideFront,
+        SensitivityUp,
+        SensitivityDown,
+        ProfileCycle,
+        SensitivityClutch,
+    ];
+    const NAGA: [MouseBindingInput; 18] = [
+        PrimaryClick,
+        SecondaryClick,
+        WheelClick,
+        WheelUp,
+        WheelDown,
+        SensitivityCycle,
+        Side {
+            plate: MouseSideplate::TwelveButtons,
+            position: 1,
+        },
+        Side {
+            plate: MouseSideplate::TwelveButtons,
+            position: 2,
+        },
+        Side {
+            plate: MouseSideplate::TwelveButtons,
+            position: 3,
+        },
+        Side {
+            plate: MouseSideplate::TwelveButtons,
+            position: 4,
+        },
+        Side {
+            plate: MouseSideplate::TwelveButtons,
+            position: 5,
+        },
+        Side {
+            plate: MouseSideplate::TwelveButtons,
+            position: 6,
+        },
+        Side {
+            plate: MouseSideplate::TwelveButtons,
+            position: 7,
+        },
+        Side {
+            plate: MouseSideplate::TwelveButtons,
+            position: 8,
+        },
+        Side {
+            plate: MouseSideplate::TwelveButtons,
+            position: 9,
+        },
+        Side {
+            plate: MouseSideplate::TwelveButtons,
+            position: 10,
+        },
+        Side {
+            plate: MouseSideplate::TwelveButtons,
+            position: 11,
+        },
+        Side {
+            plate: MouseSideplate::TwelveButtons,
+            position: 12,
+        },
+    ];
+    match product {
+        70 => &MAMBA,
+        92 => &DPI,
+        108 => &MAMBA_PROFILE,
+        110 | 113 | 152 => &BASIC,
+        120 => &MouseBindingInput::VIPER_ULTIMATE_PROFILE_INPUTS,
+        132 => &MouseBindingInput::COBRA_PRO_PROFILE_INPUTS,
+        133 => &BASILISK,
+        150 => &NAGA,
+        _ => &[],
+    }
+}
+
+fn legacy_wired_default_button(
+    product: u32,
+    input: MouseBindingInput,
+    layer: MouseButtonLayer,
+) -> Option<MouseButtonBinding> {
+    use MouseBindingInput::*;
+    use MouseButtonAction as Action;
+    if !legacy_wired_inputs(product).contains(&input) {
+        return None;
+    }
+    let action = match (product, input) {
+        (70 | 133, WheelLeft) | (108, WheelRight) => Action::RepeatScroll(MouseScrollDirection::Up),
+        (70 | 133, WheelRight) | (108, WheelLeft) => {
+            Action::RepeatScroll(MouseScrollDirection::Down)
+        }
+        (_, SensitivityUp | SensitivityDown | SensitivityCycle | SensitivityClutch) => {
+            let action = match input {
+                SensitivityUp => MouseSensitivityAction::StageUp,
+                SensitivityDown => MouseSensitivityAction::StageDown,
+                SensitivityClutch => MouseSensitivityAction::Clutch,
+                _ => MouseSensitivityAction::CycleUp,
+            };
+            Action::Sensitivity(MouseSensitivityBinding {
+                action,
+                x: 800,
+                y: 800,
+                independent: false,
+            })
+        }
+        (_, ProfileCycle) => Action::SwitchProfile(MouseProfileNavigation::CycleUp),
+        _ => return input.standard_mouse_default_button(layer),
+    };
+    Some(MouseButtonBinding {
+        input,
+        layer,
+        action,
+        turbo: None,
+    })
 }

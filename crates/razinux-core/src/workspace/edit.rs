@@ -562,8 +562,13 @@ impl Workspace {
                     .mouse_buttons
                     .get(&device)
                     .map_or(&[][..], Vec::as_slice);
-                let interchangeable_sideplates = saved.paired_layer_hold_layout(device)
-                    != Some(PairedLayerHoldLayout::NagaV2HyperSpeed);
+                let interchangeable_sideplates = !matches!(
+                    saved.paired_layer_hold_layout(device),
+                    Some(
+                        PairedLayerHoldLayout::NagaV2HyperSpeed
+                            | PairedLayerHoldLayout::LegacyWired(150)
+                    )
+                );
                 preserve_saved_left_clicks(
                     buttons,
                     removed_left_clicks,

@@ -352,7 +352,11 @@ impl Layout {
         self == Self::Naga
             || matches!(
                 self.paired_layout(),
-                Some(PairedLayerHoldLayout::NagaV2HyperSpeed | PairedLayerHoldLayout::NagaTrinity)
+                Some(
+                    PairedLayerHoldLayout::NagaV2HyperSpeed
+                        | PairedLayerHoldLayout::NagaTrinity
+                        | PairedLayerHoldLayout::LegacyWired(150)
+                )
             )
     }
 
@@ -417,6 +421,43 @@ impl Layout {
                     ) => decode_input(None, id, kind),
                     _ => None,
                 }
+            }
+            (
+                Self::PairedMouse(layout @ PairedLayerHoldLayout::LegacyWired(product)),
+                panel,
+                id,
+                kind,
+            ) => {
+                let input = match (product, panel, id, kind) {
+                    (150, Some("12ButtonSide"), _, "KeyInput") => {
+                        let position = match named_usage(id)? {
+                            usage @ 30..=39 => usage - 29,
+                            45 => 11,
+                            46 => 12,
+                            _ => return None,
+                        };
+                        Some(Side {
+                            plate: crate::workspace::MouseSideplate::TwelveButtons,
+                            position,
+                        })
+                    }
+                    (70, None, "DKM_M_04", "DKMInput") => Some(WheelLeft),
+                    (70, None, "DKM_M_03", "DKMInput") => Some(WheelRight),
+                    (120, None, "DKM_M_03", "DKMInput") => Some(RightSideBack),
+                    (120, None, "DKM_M_04", "DKMInput") => Some(RightSideFront),
+                    (_, None, "DKM_M_01", "DKMInput") => Some(SensitivityUp),
+                    (_, None, "DKM_M_02", "DKMInput") => Some(SensitivityDown),
+                    (_, None, "DKM_SB_01", "DKMInput") => Some(ProfileCycle),
+                    (_, None, "DKM_SB_02", "DKMInput") => Some(SensitivityClutch),
+                    (_, None, "DKM_SB_03", "DKMInput") => Some(SensitivityCycle),
+                    (_, None, "RepeatScrollLeft", "MouseInput") => Some(WheelLeft),
+                    (_, None, "RepeatScrollRight", "MouseInput") => Some(WheelRight),
+                    (_, None, "Button5", "MouseInput") => Some(SideFront),
+                    (_, None, "Button4", "MouseInput") => Some(SideBack),
+                    (_, None, _, _) => decode_input(None, id, kind),
+                    _ => None,
+                }?;
+                layout.inputs().contains(&input).then_some(input)
             }
             (Self::PairedMouse(PairedLayerHoldLayout::NagaV2HyperSpeed), panel, id, kind) => {
                 match (panel, id, kind) {

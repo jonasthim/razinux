@@ -130,7 +130,7 @@ fn saved_wired_mouse_variants_keep_measured_renderer_limits_and_profile_edits() 
         assert!(before.target.is_none() && after.target.is_none());
         assert!(original.bundle.profile.devices.is_empty());
         assert_eq!(original.skipped_button_assignments, 0);
-        assert!(original.bundle.profile.mouse_buttons.is_empty());
+        assert!(!original.bundle.profile.mouse_buttons.is_empty());
         let (limits, baseline) = before.editable_performance().unwrap();
         assert_eq!(
             (limits.dpi.min, limits.dpi.max, limits.dpi.step),
