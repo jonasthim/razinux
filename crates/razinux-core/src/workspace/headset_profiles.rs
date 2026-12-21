@@ -34,6 +34,9 @@ pub enum SavedHeadsetModel {
     BarracudaPro1411,
     Barracuda24Variant1412,
     BarracudaXChroma,
+    NommoV2Pro,
+    NommoV2,
+    NommoV2X,
 }
 
 impl SavedHeadsetModel {
@@ -60,6 +63,9 @@ impl SavedHeadsetModel {
             1411 => Some(Self::BarracudaPro1411),
             1412 => Some(Self::Barracuda24Variant1412),
             1396 => Some(Self::BarracudaXChroma),
+            1370 => Some(Self::NommoV2Pro),
+            1372 => Some(Self::NommoV2),
+            1374 => Some(Self::NommoV2X),
             _ => None,
         }
     }
@@ -87,7 +93,14 @@ impl SavedHeadsetModel {
             Self::BarracudaPro1411 => "Razer Barracuda Pro (1411)",
             Self::Barracuda24Variant1412 => "Razer Barracuda 2.4 (1412)",
             Self::BarracudaXChroma => "Razer Barracuda X Chroma",
+            Self::NommoV2Pro => "Razer Nommo V2 Pro",
+            Self::NommoV2 => "Razer Nommo V2",
+            Self::NommoV2X => "Razer Nommo V2 X",
         }
+    }
+
+    pub const fn uses_compact_playback_equalizer(self) -> bool {
+        matches!(self, Self::NommoV2Pro | Self::NommoV2 | Self::NommoV2X)
     }
 
     pub fn playback_eq_gain_db(self) -> std::ops::RangeInclusive<i8> {
@@ -122,11 +135,15 @@ impl SavedHeadsetModel {
                 | Self::BarracudaV2Pro
                 | Self::BarracudaPro1411
                 | Self::Barracuda24Variant1412
+                | Self::NommoV2Pro
+                | Self::NommoV2
+                | Self::NommoV2X
         )
     }
 
     pub const fn supports_saved_playback_enhancements(self) -> bool {
-        !matches!(self, Self::BarracudaV2X | Self::BarracudaXChroma)
+        !self.uses_compact_playback_equalizer()
+            && !matches!(self, Self::BarracudaV2X | Self::BarracudaXChroma)
     }
 
     pub const fn may_omit_saved_voice_clarity(self) -> bool {
@@ -134,7 +151,7 @@ impl SavedHeadsetModel {
     }
 
     pub const fn supports_saved_microphone_enhancements(self) -> bool {
-        !matches!(self, Self::BarracudaV2X)
+        !self.uses_compact_playback_equalizer() && !matches!(self, Self::BarracudaV2X)
     }
 
     pub const fn supports_saved_microphone_volume(self) -> bool {
@@ -163,6 +180,9 @@ impl SavedHeadsetModel {
                 | Self::BarracudaPro1411
                 | Self::Barracuda24
                 | Self::Barracuda24Variant1412
+                | Self::NommoV2Pro
+                | Self::NommoV2
+                | Self::NommoV2X
         )
     }
 
@@ -189,7 +209,8 @@ impl SavedHeadsetModel {
     }
 
     pub const fn supports_saved_sidetone(self) -> bool {
-        matches!(self, Self::BarracudaV2Pro) || !self.microphone_enhancements_exclusive()
+        !self.uses_compact_playback_equalizer()
+            && (matches!(self, Self::BarracudaV2Pro) || !self.microphone_enhancements_exclusive())
     }
 
     pub fn enhancements_exclusive(self) -> bool {
@@ -204,6 +225,9 @@ impl SavedHeadsetModel {
     fn standard_presets(self) -> &'static [&'static str] {
         match self {
             Self::BarracudaV2X | Self::BarracudaV2Pro => &["default", "game", "movie", "music"],
+            Self::NommoV2Pro | Self::NommoV2 | Self::NommoV2X => {
+                &["default", "game", "movie", "music", "custom"]
+            }
             _ => &STANDARD_PRESETS,
         }
     }
@@ -217,7 +241,9 @@ impl SavedHeadsetModel {
             | Self::BarracudaPro
             | Self::Barracuda24
             | Self::BarracudaPro1411
-            | Self::Barracuda24Variant1412 => "fortnite",
+            | Self::Barracuda24Variant1412
+            | Self::NommoV2
+            | Self::NommoV2X => "fortnite",
             Self::KrakenV3Pro | Self::KrakenV3HyperSense | Self::KrakenV3 => "fornite",
             _ => return None,
         };
@@ -327,6 +353,9 @@ impl SavedHeadsetEqualizer {
 
     /// The reference selection author sends the selected preset's current curve.
     pub fn select_mode(&mut self, model: SavedHeadsetModel, mode: SavedHeadsetEqMode) -> bool {
+        if model.uses_compact_playback_equalizer() {
+            return false;
+        }
         let bank = match mode {
             SavedHeadsetEqMode::Standard => &self.standard,
             SavedHeadsetEqMode::Esports => match &self.esports {
@@ -346,12 +375,18 @@ impl SavedHeadsetEqualizer {
     }
 
     pub fn select_preset(&mut self, model: SavedHeadsetModel, name: &str) -> bool {
+        if !self.can_edit_playback(model) {
+            return false;
+        }
         let Some(bank) = self.selected_bank_mut() else {
             return false;
         };
-        let Some(preset) = bank.presets.iter().find(|preset| preset.name == name) else {
+        let Some(preset) = bank.presets.iter_mut().find(|preset| preset.name == name) else {
             return false;
         };
+        if model == SavedHeadsetModel::NommoV2X && name != "custom" {
+            preset.current_db = preset.default_db;
+        }
         let gains = preset.current_db;
         bank.selected = name.to_owned();
         if model.updates_saved_current_frequency_data() {
@@ -361,27 +396,57 @@ impl SavedHeadsetEqualizer {
     }
 
     pub fn set_current_gains(&mut self, model: SavedHeadsetModel, gains: [i8; 10]) -> bool {
-        if !valid_playback_gains(model, &gains) {
+        if !self.can_edit_playback(model) || !valid_playback_gains(model, &gains) {
             return false;
         }
         let Some(bank) = self.selected_bank_mut() else {
             return false;
         };
+        let selected = if model.uses_compact_playback_equalizer() {
+            "custom"
+        } else {
+            bank.selected.as_str()
+        };
         let Some(preset) = bank
             .presets
             .iter_mut()
-            .find(|preset| preset.name == bank.selected)
+            .find(|preset| preset.name == selected)
         else {
             return false;
         };
         preset.current_db = gains;
+        if model.uses_compact_playback_equalizer() {
+            bank.selected = "custom".into();
+        }
         if model.updates_saved_current_frequency_data() {
             self.current_frequency_data_db = Some(gains);
         }
         true
     }
 
+    fn reapply_standard_preset(&mut self, model: SavedHeadsetModel) -> bool {
+        if self.standard.selected_preset().is_none() {
+            return false;
+        }
+        self.selected_mode = SavedHeadsetEqMode::Standard;
+        let selected = self.standard.selected.clone();
+        self.select_preset(model, &selected)
+    }
+
+    pub fn can_edit_playback(&self, model: SavedHeadsetModel) -> bool {
+        !model.uses_compact_playback_equalizer()
+            || self.selected_mode == SavedHeadsetEqMode::Standard
+    }
+
+    pub fn can_restore_selected_defaults(&self, model: SavedHeadsetModel) -> bool {
+        !model.uses_compact_playback_equalizer()
+            || (model == SavedHeadsetModel::NommoV2 && self.standard.selected == "custom")
+    }
+
     pub fn restore_selected_defaults(&mut self, model: SavedHeadsetModel) -> bool {
+        if !self.can_restore_selected_defaults(model) {
+            return false;
+        }
         let Some(preset) = self.selected_preset() else {
             return false;
         };
@@ -406,7 +471,23 @@ impl SavedHeadsetEqualizer {
                         original.name == edited.name && original.default_db == edited.default_db
                     })
         }
-        edited.validate(model)
+        let compact_edit_allowed = !model.uses_compact_playback_equalizer()
+            || (self.selected_mode == edited.selected_mode
+                && self.esports == edited.esports
+                && (self.selected_mode == SavedHeadsetEqMode::Standard || self == edited)
+                && self
+                    .standard
+                    .presets
+                    .iter()
+                    .zip(&edited.standard.presets)
+                    .all(|(before, after)| {
+                        before.name == "custom"
+                            || before.current_db == after.current_db
+                            || (model == SavedHeadsetModel::NommoV2X
+                                && after.current_db == after.default_db)
+                    }));
+        compact_edit_allowed
+            && edited.validate(model)
             && same_defaults(&self.standard, &edited.standard)
             && match (&self.esports, &edited.esports) {
                 (Some(original), Some(edited)) => same_defaults(original, edited),
@@ -1003,6 +1084,48 @@ pub struct ImportedHeadsetProfile {
 }
 
 impl ImportedHeadsetProfile {
+    /// Enabling spatial output on Nommo V2 X also reapplies the standard EQ.
+    pub fn set_spatial_audio(&mut self, enabled: bool) -> bool {
+        let Some(previous) = self.spatial_audio else {
+            return false;
+        };
+        if previous == enabled {
+            return true;
+        }
+        if self.model == SavedHeadsetModel::NommoV2X && enabled {
+            let Some(equalizer) = self.playback_equalizer.as_mut() else {
+                return false;
+            };
+            if !equalizer.reapply_standard_preset(self.model) {
+                return false;
+            }
+        }
+        self.spatial_audio = Some(enabled);
+        true
+    }
+
+    fn permits_playback_edit(&self, edited: &Self) -> bool {
+        match (&self.playback_equalizer, &edited.playback_equalizer) {
+            (Some(before), Some(after)) => {
+                let direct_edit = before.permits_edit(after, self.model);
+                if self.model != SavedHeadsetModel::NommoV2X || self.spatial_audio.is_none() {
+                    return direct_edit;
+                }
+                let mut reapplied = before.clone();
+                let standard_mode = reapplied.reapply_standard_preset(self.model)
+                    && reapplied.permits_edit(after, self.model);
+                if self.spatial_audio == Some(false) && edited.spatial_audio == Some(true) {
+                    standard_mode
+                } else {
+                    // A draft can contain an enable and disable cycle before saving.
+                    direct_edit || standard_mode
+                }
+            }
+            (None, None) => true,
+            _ => false,
+        }
+    }
+
     pub(super) fn validate(&self) -> Result<(), WorkspaceError> {
         if self.game_chat_balance.is_some_and(|balance| {
             !self.model.supports_saved_game_chat_balance()
@@ -1101,11 +1224,7 @@ impl ImportedHeadsetProfile {
                 (None, None) => true,
                 _ => false,
             }
-            && match (&self.playback_equalizer, &edited.playback_equalizer) {
-                (Some(before), Some(after)) => before.permits_edit(after, self.model),
-                (None, None) => true,
-                _ => false,
-            }
+            && self.permits_playback_edit(edited)
             && edited.validate().is_ok()
     }
 }
