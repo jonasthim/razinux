@@ -404,8 +404,16 @@ pub(super) fn show(
                 .imported_headsets
                 .iter()
                 .map(|(id, headset)| (id, headset.model.name().to_owned(), "Not assigned", false));
-            for (id, name, state, connected) in
-                bound.chain(unbound).chain(keyboards).chain(headsets)
+            let mats = bundle
+                .profile
+                .imported_mats
+                .iter()
+                .map(|(id, mat)| (id, mat.model.name().to_owned(), "Not assigned", false));
+            for (id, name, state, connected) in bound
+                .chain(unbound)
+                .chain(keyboards)
+                .chain(headsets)
+                .chain(mats)
             {
                 let (row, _) = ui.allocate_exact_size(
                     Vec2::new(ui.available_width(), p::FORM_ROW),

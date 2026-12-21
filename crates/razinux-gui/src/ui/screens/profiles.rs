@@ -115,6 +115,7 @@ pub enum ProfileSource {
     KeyboardDefaults(u32),
     MouseDefaults(u32),
     AudioDefaults(SavedHeadsetModel),
+    MatDefaults(SavedMatModel),
 }
 
 #[derive(Debug, Clone)]
@@ -187,6 +188,7 @@ pub enum Action {
     EditSavedMouse(razinux_core::ProfileId, DeviceId),
     EditSavedKeyboard(razinux_core::ProfileId, DeviceId),
     EditSavedHeadset(razinux_core::ProfileId, DeviceId),
+    EditSavedMat(razinux_core::ProfileId, DeviceId),
     AssignNaga(
         razinux_core::ProfileId,
         DeviceId,

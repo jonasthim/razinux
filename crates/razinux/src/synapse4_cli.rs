@@ -307,6 +307,16 @@ pub(super) fn prepare_blackwidow_v4(args: &[OsString]) -> ExitCode {
     )
 }
 
+pub(super) fn prepare_mousemat(args: &[OsString]) -> ExitCode {
+    prepare_profile(
+        args,
+        "mousemat",
+        "Mouse mat",
+        Synapse4File::draft_mat_profile,
+        None,
+    )
+}
+
 pub(super) fn prepare_headset(args: &[OsString]) -> ExitCode {
     prepare_profile(
         args,

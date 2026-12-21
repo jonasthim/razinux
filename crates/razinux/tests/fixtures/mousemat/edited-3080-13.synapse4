@@ -1,0 +1,13 @@
+{
+  "productId": 3080,
+  "deviceName": "Razer Firefly V2 Pro",
+  "category": "MOUSEMAT",
+  "profiles": [
+    {
+      "name": "Stock 3080",
+      "payload": "eyJndWlkIjoiZml4dHVyZS0zMDgwIiwibmFtZSI6IlN0b2NrIDMwODAiLCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInN3aXRjaE9mZkxpZ2h0aW5nIjp7ImlzRGlzcGxheU9uIjpmYWxzZSwiaXNJZGxlRW5hYmxlZCI6ZmFsc2UsImlkbGVNaW51dGVzIjoxfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjQsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJkaXJlY3Rpb24iOjJ9LCJyZWdpb25JZCI6MH0sIm1hcHBpbmdzIjpbXX0=",
+      "hash": "e7b78de245f43ef6a84bb36ff11b8825"
+    }
+  ],
+  "macros": []
+}

@@ -75,6 +75,7 @@ fn profile(id: ProfileId, name: &str) -> SavedProfile {
         device_names: Default::default(),
         imported_keyboards: Default::default(),
         imported_headsets: Default::default(),
+        imported_mats: Default::default(),
         imported_mice: Default::default(),
         mouse_macros: Default::default(),
         mouse_keys: Default::default(),

@@ -1,0 +1,13 @@
+{
+  "productId": 3078,
+  "deviceName": "Razer Goliathus Chroma 3XL",
+  "category": "MOUSEMAT",
+  "profiles": [
+    {
+      "name": "Stock 3078",
+      "payload": "eyJndWlkIjoiZml4dHVyZS0zMDc4IiwibmFtZSI6IlN0b2NrIDMwNzgiLCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInN3aXRjaE9mZkxpZ2h0aW5nIjp7ImlzRGlzcGxheU9uIjpmYWxzZSwiaXNJZGxlRW5hYmxlZCI6ZmFsc2UsImlkbGVNaW51dGVzIjoxfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjN9LCJtYXBwaW5ncyI6W119",
+      "hash": "27cef77943c090dda40cd4da8c753b8e"
+    }
+  ],
+  "macros": []
+}

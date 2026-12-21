@@ -248,6 +248,10 @@ fn builds_extractable_packages_with_access_licences_and_honest_provenance() {
         "Gear saved profiles for seventy recovered mouse catalogue products",
         "Offline measured stock defaults for eleven additional analogue keyboards",
         "Gear saved profiles for twelve recovered analogue keyboard models",
+        "Saved lighting profile import and editing for seven mouse mats",
+        "Desktop saved lighting editor and stock profiles for seven mouse mats",
+        "Gear saved lighting profile selection for seven mouse mat USB identities",
+        "Saved mouse mat display-triggered lighting switch-off preferences",
     ] {
         assert!(
             implemented.iter().any(|entry| entry == workflow),

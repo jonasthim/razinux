@@ -767,6 +767,12 @@ pub struct SavedProfile {
         deserialize_with = "unique_map::deserialize",
         skip_serializing_if = "BTreeMap::is_empty"
     )]
+    pub imported_mats: BTreeMap<DeviceId, ImportedMatProfile>,
+    #[serde(
+        default,
+        deserialize_with = "unique_map::deserialize",
+        skip_serializing_if = "BTreeMap::is_empty"
+    )]
     pub mouse_macros: BTreeMap<DeviceId, Vec<MouseMacroBinding>>,
     #[serde(
         default,
@@ -1584,6 +1590,7 @@ pub enum WorkspaceEdit {
         imported_mice: BTreeMap<DeviceId, ImportedMouseProfile>,
         imported_keyboards: BTreeMap<DeviceId, ImportedKeyboardProfile>,
         imported_headsets: BTreeMap<DeviceId, ImportedHeadsetProfile>,
+        imported_mats: BTreeMap<DeviceId, ImportedMatProfile>,
         mouse_macros: BTreeMap<DeviceId, Vec<MouseMacroBinding>>,
         mouse_keys: BTreeMap<DeviceId, Vec<MouseKeyBinding>>,
         mouse_buttons: BTreeMap<DeviceId, Vec<MouseButtonBinding>>,
@@ -1627,6 +1634,12 @@ pub enum WorkspaceEdit {
         device: DeviceId,
         expected: ImportedHeadsetProfile,
         edited: ImportedHeadsetProfile,
+    },
+    EditSavedMatLighting {
+        profile: uuid::Uuid,
+        device: DeviceId,
+        expected: ImportedMatProfile,
+        edited: ImportedMatProfile,
     },
     EditSavedMouseLighting {
         profile: uuid::Uuid,
@@ -1714,6 +1727,7 @@ impl ProfileBundle {
                 imported_mice: BTreeMap::new(),
                 imported_keyboards: BTreeMap::new(),
                 imported_headsets: BTreeMap::new(),
+                imported_mats: BTreeMap::new(),
                 mouse_macros: BTreeMap::new(),
                 mouse_keys: BTreeMap::new(),
                 mouse_buttons: BTreeMap::new(),
@@ -1796,6 +1810,8 @@ pub use saved_lighting_effect::{
     SavedTidalDirection, SavedWaveDirection, SavedWheelDirection,
 };
 
+mod mousemat_profiles;
+pub use mousemat_profiles::{ImportedMatProfile, SavedMatEffect, SavedMatModel, SavedMatSwitchOff};
 mod headset_profiles;
 pub use headset_profiles::{
     BlackSharkEqualizerIntent, HEADSET_ENHANCEMENT_LEVEL, HEADSET_EQ_FREQUENCIES_HZ,

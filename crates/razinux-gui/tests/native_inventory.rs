@@ -2654,6 +2654,7 @@ fn exercise_side_button_edit_with_readback(
                 device_names: BTreeMap::new(),
                 imported_keyboards: Default::default(),
                 imported_headsets: Default::default(),
+                imported_mats: Default::default(),
                 imported_mice: BTreeMap::from([
                     (entry, mouse.clone()),
                     (
@@ -3795,6 +3796,7 @@ fn desktop_saved_performance_applies_each_draft_after_explicit_confirmation() {
             device_names: BTreeMap::new(),
             imported_keyboards: Default::default(),
             imported_headsets: Default::default(),
+            imported_mats: Default::default(),
             imported_mice: BTreeMap::from([(
                 DeviceId::new_v4(),
                 ImportedMouseProfile {

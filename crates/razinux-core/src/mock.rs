@@ -800,6 +800,7 @@ fn sample_profiles(entries: &[Entry]) -> Vec<SavedProfile> {
             devices,
             imported_keyboards: Default::default(),
             imported_headsets: Default::default(),
+            imported_mats: Default::default(),
             imported_mice: Default::default(),
             mouse_macros: Default::default(),
             mouse_keys: Default::default(),

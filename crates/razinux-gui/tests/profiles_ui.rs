@@ -3107,3 +3107,138 @@ fn new_profile_opens_measured_mouse_stock_defaults() {
         assert!(app.profile_pages.dialog.is_none());
     }
 }
+
+#[test]
+fn new_profile_opens_every_measured_mouse_mat_default() {
+    use razinux_core::workspace::{ProfileBundle, SavedMatModel};
+    use razinux_gui::ui::screens::profiles::ProfileSource;
+    let ctx = context();
+    let mut app = DesktopApp::demo();
+    for model in SavedMatModel::ALL {
+        app.navigate(Route::Page(RailPage::Profiles));
+        activate(&ctx, &mut app, Id::unique("profiles").with("new"));
+        let Some(Dialog::New {
+            name,
+            description,
+            source,
+        }) = &mut app.profile_pages.dialog
+        else {
+            panic!("expected a new profile dialog");
+        };
+        *name = format!("{} preset", model.name());
+        *description = "Measured stock lighting settings".into();
+        *source = ProfileSource::MatDefaults(model);
+        assert!(
+            warm(&ctx, &mut app)
+                .iter()
+                .any(|label| label == &format!("{} defaults", model.name()))
+        );
+        activate(&ctx, &mut app, Id::unique("profile-confirm"));
+        let saved = app.workspace.profiles.last().unwrap();
+        let (&device, mat) = saved.imported_mats.first_key_value().unwrap();
+        let expected = ProfileBundle::mat_default_profile("Expected".into(), model);
+        assert_eq!(mat, expected.profile.imported_mats.values().next().unwrap());
+        assert!(saved.devices.is_empty());
+        assert_eq!(app.route, Route::SavedMatLighting(saved.id, device));
+        assert!(app.profile_pages.dialog.is_none());
+    }
+}
+
+#[test]
+fn saved_strider_wave_and_brightness_keep_the_unconfigured_draft_until_save() {
+    use razinux_core::workspace::{
+        ImportConflict, ProfileBundle, SavedLightingEffect, SavedLightingEffectKind,
+        SavedMatEffect, SavedMatModel, SavedWaveDirection,
+    };
+    let ctx = context();
+    let mut app = app();
+    let bundle = ProfileBundle::mat_default_profile("Strider".into(), SavedMatModel::StriderChroma);
+    let device = *bundle.profile.imported_mats.keys().next().unwrap();
+    let profile = app
+        .workspace
+        .import_profile(bundle, ImportConflict::KeepBoth)
+        .unwrap();
+    let before = app.workspace.clone();
+    app.navigate(Route::SavedMatLighting(profile, device));
+    let labels = warm(&ctx, &mut app);
+    assert!(labels.iter().any(|label| label == "Brightness"));
+    assert!(
+        labels
+            .iter()
+            .any(|label| label.contains("Direction unspecified"))
+    );
+    let page = Id::unique(("saved-mat-lighting", profile, device));
+    assert!(
+        labels
+            .iter()
+            .any(|label| label == "Turn off lighting when display sleeps")
+    );
+    activate(&ctx, &mut app, page.with(SavedLightingEffectKind::Wave));
+    activate(&ctx, &mut app, page.with("brightness-enabled"));
+    activate(&ctx, &mut app, page.with("mat-display-off"));
+    assert_eq!(app.workspace, before);
+    activate(&ctx, &mut app, Id::unique(("dock", "Apply to device")));
+    assert_eq!(app.workspace, before);
+    assert!(app.profile_application.is_none());
+    activate(&ctx, &mut app, Id::unique(("dock", "Discard")));
+    assert_eq!(app.workspace, before);
+    assert!(
+        warm(&ctx, &mut app)
+            .iter()
+            .any(|label| label.contains("Direction unspecified"))
+    );
+    activate(&ctx, &mut app, page.with(SavedLightingEffectKind::Wave));
+    activate(&ctx, &mut app, page.with("mat-display-off"));
+    activate(&ctx, &mut app, page.with("brightness-enabled"));
+    activate(&ctx, &mut app, Id::unique(("dock", "Save to profile")));
+    let mut wanted = before;
+    let mat = wanted
+        .profiles
+        .iter_mut()
+        .find(|saved| saved.id == profile)
+        .unwrap()
+        .imported_mats
+        .get_mut(&device)
+        .unwrap();
+    mat.brightness.enabled = false;
+    mat.switch_off.display_off = true;
+    mat.quick_effect = SavedMatEffect::Configured(SavedLightingEffect::Wave {
+        direction: SavedWaveDirection::Anticlockwise,
+    });
+    assert_eq!(app.workspace, wanted);
+    assert!(app.profile_application.is_none());
+}
+
+#[test]
+fn synapse_mouse_mat_import_previews_the_profile_and_opens_saved_settings() {
+    use razinux_core::workspace::{SavedMatEffect, SavedMatModel};
+    let ctx = context();
+    let mut app = app();
+    let source = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../razinux/tests/fixtures/mousemat/stock-3077.synapse4");
+    let original = app.workspace.clone();
+    load_synapse_file(&ctx, &mut app, &source);
+    assert!(app.profile_pages.error.is_none());
+    assert!(
+        matches!(&app.profile_pages.dialog, Some(Dialog::Import { bundle: Some(bundle), .. }) if bundle.profile.imported_mats.len() == 1)
+    );
+    assert_eq!(app.workspace, original);
+    assert!(
+        warm(&ctx, &mut app)
+            .iter()
+            .any(|label| label == "Razer Strider Chroma")
+    );
+    activate(&ctx, &mut app, Id::unique("profile-confirm"));
+    let profile = app.workspace.profiles.last().unwrap();
+    let (&device, mat) = profile.imported_mats.first_key_value().unwrap();
+    assert_eq!(mat.model, SavedMatModel::StriderChroma);
+    assert_eq!(mat.brightness.percent, 66);
+    assert_eq!(mat.quick_effect, SavedMatEffect::UnconfiguredWave);
+    assert!(profile.devices.is_empty());
+    app.navigate(Route::SavedMatLighting(profile.id, device));
+    assert!(
+        warm(&ctx, &mut app)
+            .iter()
+            .any(|label| label.contains("Direction unspecified"))
+    );
+}

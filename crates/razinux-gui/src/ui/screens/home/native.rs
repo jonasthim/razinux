@@ -567,9 +567,11 @@ fn usb_device(
                     let product = connection.parent.product_id;
                     let action = if ProfileBundle::mouse_stock_for_usb(vendor, product).is_some() {
                         HomeAction::ConfigureSavedMouse(connection.handle)
-                    } else {
-                        ProfileBundle::keyboard_stock_for_usb(vendor, product)?;
+                    } else if ProfileBundle::keyboard_stock_for_usb(vendor, product).is_some() {
                         HomeAction::ConfigureSavedKeyboard(connection.handle)
+                    } else {
+                        razinux_core::workspace::SavedMatModel::from_usb(vendor, product)?;
+                        HomeAction::ConfigureSavedMat(connection.handle)
                     };
                     let caption = crate::ui::screens::profiles::EDIT_SAVED_SETTINGS;
                     let (rect, _) = ui.allocate_exact_size(

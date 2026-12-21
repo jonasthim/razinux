@@ -20,6 +20,7 @@ mod legacy_pro_mouse;
 mod macro_links;
 mod mouse_macro_links;
 mod mouse_performance;
+mod mousemat;
 mod naga;
 mod naga_bindings;
 mod naga_effect;

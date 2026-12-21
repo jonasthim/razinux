@@ -62,7 +62,7 @@ fn read_profile_bytes(path: &Path) -> Result<Vec<u8>, String> {
 }
 
 pub(crate) enum ImportDocument {
-    Razinux(ProfileBundle),
+    Razinux(Box<ProfileBundle>),
     Synapse(Synapse4File),
 }
 
@@ -165,7 +165,9 @@ fn read_import(path: &Path) -> Result<ImportDocument, String> {
         }
         return Ok(ImportDocument::Synapse(file));
     }
-    read_profile(path).map(ImportDocument::Razinux)
+    read_profile(path)
+        .map(Box::new)
+        .map(ImportDocument::Razinux)
 }
 pub(crate) struct ReadJob {
     path: String,

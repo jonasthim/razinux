@@ -5,8 +5,8 @@ use razinux_core::{
     workspace::{
         SavedAmbientScreen, SavedAudioGain, SavedCynosaColour, SavedCynosaEffectMode,
         SavedEffectColor, SavedEffectLimits, SavedLightingEffect as Effect,
-        SavedLightingEffectKind as Kind, SavedReactiveDuration, SavedTidalDirection,
-        SavedWheelDirection,
+        SavedLightingEffectKind as Kind, SavedMatEffect, SavedReactiveDuration,
+        SavedTidalDirection, SavedWheelDirection,
     },
 };
 use std::collections::BTreeMap;
@@ -25,31 +25,70 @@ impl SavedEffectControls {
         effect: &mut Effect,
         limits: SavedEffectLimits,
     ) {
+        if let Some(kind) = Self::effect_tiles(ui, id, effect.kind(), limits)
+            && effect.kind() != kind
+        {
+            self.select(effect, kind, limits);
+        }
+        self.show_fields(ui, id, effect, limits);
+    }
+
+    pub(super) fn show_mat(
+        &mut self,
+        ui: &mut Ui,
+        id: Id,
+        selection: &mut SavedMatEffect,
+        limits: SavedEffectLimits,
+    ) {
+        let kind = match *selection {
+            SavedMatEffect::Configured(effect) => effect.kind(),
+            SavedMatEffect::UnconfiguredWave => Kind::Wave,
+        };
+        if let Some(selected) = Self::effect_tiles(ui, id, kind, limits) {
+            match selection {
+                SavedMatEffect::Configured(effect) if selected != kind => {
+                    self.select(effect, selected, limits)
+                }
+                SavedMatEffect::UnconfiguredWave => {
+                    *selection = SavedMatEffect::Configured(limits.default_effect(selected));
+                }
+                _ => {}
+            }
+        }
+        match selection {
+            SavedMatEffect::Configured(effect) => self.show_fields(ui, id, effect, limits),
+            SavedMatEffect::UnconfiguredWave => {
+                ui.label(
+                    egui::RichText::new(
+                        "Direction unspecified. Select Wave to choose a direction.",
+                    )
+                    .font(theme::FontRole::Hint.id())
+                    .color(theme::MUTED),
+                );
+            }
+        }
+    }
+
+    fn effect_tiles(ui: &mut Ui, id: Id, active: Kind, limits: SavedEffectLimits) -> Option<Kind> {
         field_label(ui, id, "Effect");
         let gap = p::LIGHTING_EFFECT_GAP;
         let width = (ui.available_width() - gap * 2.) / 3.;
+        let mut selected = None;
         for row in limits.kinds.chunks(3) {
             ui.horizontal(|ui| {
                 ui.spacing_mut().item_spacing.x = gap;
                 for &kind in row {
-                    if w::effect_tile(
-                        ui,
-                        id.with(kind),
-                        kind.label(),
-                        effect.kind() == kind,
-                        width,
-                    )
-                    .clicked()
-                        && effect.kind() != kind
+                    if w::effect_tile(ui, id.with(kind), kind.label(), active == kind, width)
+                        .clicked()
                     {
-                        self.select(effect, kind, limits);
+                        selected = Some(kind);
                     }
                 }
             });
             ui.add_space(gap);
         }
         ui.add_space(theme::GAP);
-        self.show_fields(ui, id, effect, limits);
+        selected
     }
 
     pub(crate) fn show_dropdown(

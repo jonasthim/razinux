@@ -1,0 +1,13 @@
+{
+  "productId": 3077,
+  "deviceName": "Razer Strider Chroma",
+  "category": "MOUSEMAT",
+  "profiles": [
+    {
+      "name": "Stock 3077",
+      "payload": "eyJndWlkIjoiZml4dHVyZS0zMDc3IiwibmFtZSI6IlN0b2NrIDMwNzciLCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjY2fSwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOnRydWUsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo0fSwibWFwcGluZ3MiOltdfQ==",
+      "hash": "c283e2fb432031783585390ab8f17f58"
+    }
+  ],
+  "macros": []
+}

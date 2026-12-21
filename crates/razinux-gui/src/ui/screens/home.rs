@@ -38,6 +38,7 @@ pub enum HomeAction {
     ConfigureAudio(razinux_core::inventory::UsbParent),
     ConfigureSavedMouse(razinux_core::inventory::UsbConnectionId),
     ConfigureSavedKeyboard(razinux_core::inventory::UsbConnectionId),
+    ConfigureSavedMat(razinux_core::inventory::UsbConnectionId),
     OpenPerformance(razinux_core::inventory::UsbConnectionId),
     ReadSensitivity(razinux_core::inventory::UsbConnectionId),
     ReadAssignments(razinux_core::inventory::UsbConnectionId),

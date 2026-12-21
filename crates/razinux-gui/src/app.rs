@@ -44,6 +44,7 @@ pub struct DesktopApp {
     native_keyboard: crate::native_keyboard::SlotPage,
     native_buttons: crate::native_buttons::ButtonRead,
     gear_saved_mouse: Option<(razinux_core::ProfileId, DeviceId)>,
+    saved_mat_lighting: BTreeMap<(razinux_core::ProfileId, DeviceId), saved_mat_actions::Draft>,
     saved_headset_audio:
         BTreeMap<(razinux_core::ProfileId, DeviceId), saved_headset_actions::Draft>,
     saved_keyboard_keys:
@@ -142,6 +143,7 @@ impl DesktopApp {
             saved_mouse_buttons: BTreeMap::new(),
             saved_mouse_performance: BTreeMap::new(),
             saved_headset_audio: BTreeMap::new(),
+            saved_mat_lighting: BTreeMap::new(),
             saved_keyboard_keys: BTreeMap::new(),
             #[cfg(feature = "naga-side-button-editor")]
             saved_side_button_commit: None,
@@ -405,6 +407,7 @@ impl DesktopApp {
             HomeAction::ConfigureAudio(parent) => self.open_audio_from_gear(parent),
             HomeAction::ConfigureSavedMouse(handle) => self.open_mouse_from_gear(handle),
             HomeAction::ConfigureSavedKeyboard(handle) => self.open_keyboard_from_gear(handle),
+            HomeAction::ConfigureSavedMat(handle) => self.open_mat_from_gear(handle),
             HomeAction::OpenPerformance(id) => {
                 #[cfg(feature = "keyboard-onboard-key-write-lab")]
                 if self.keyboard_slot_connected(id) {
@@ -1109,6 +1112,7 @@ impl DesktopApp {
         } else if self.saved_mouse_side(ui, window)
             || self.saved_keyboard_side(ui, window)
             || self.saved_headset_side(ui, window)
+            || self.saved_mat_side(ui, window)
         {
             theme::SIDE_PANE
         } else if let (Some((_, active)), Some(device)) = (native_page, &native_mouse) {
@@ -1165,7 +1169,7 @@ impl DesktopApp {
             Route::Device(_, section) => section.label(),
             Route::SavedMouseButtons(..) => "Buttons",
             Route::SavedMousePerformance(..) => "Performance",
-            Route::SavedMouseLighting(..) => "Lighting",
+            Route::SavedMouseLighting(..) | Route::SavedMatLighting(..) => "Lighting",
             Route::SavedKeyboardKeys(..) => "Keys",
             Route::SavedKeyboardOverview(..) => "Overview",
             Route::SavedKeyboardLighting(..) => "Lighting",
@@ -1339,6 +1343,10 @@ impl DesktopApp {
             | Route::SavedKeyboardOverview(profile, device)
             | Route::SavedKeyboardLighting(profile, device) => {
                 self.show_saved_keyboard(ui, content, profile, device);
+                None
+            }
+            Route::SavedMatLighting(profile, device) => {
+                self.show_saved_mat_lighting(ui, content, profile, device);
                 None
             }
             Route::SavedHeadsetAudio(profile, device) => {
@@ -1565,6 +1573,9 @@ impl DesktopApp {
                 | Route::SavedKeyboardOverview(profile, device)
                 | Route::SavedKeyboardLighting(profile, device) => {
                     self.saved_keyboard_dock(ui, bounds, profile, device)
+                }
+                Route::SavedMatLighting(profile, device) => {
+                    self.saved_mat_dock(ui, bounds, profile, device)
                 }
                 Route::SavedHeadsetAudio(profile, device) => {
                     self.saved_headset_dock(ui, bounds, profile, device)
@@ -1992,6 +2003,7 @@ mod viper_button_actions;
 
 mod saved_headset_actions;
 mod saved_keyboard_actions;
+mod saved_mat_actions;
 mod saved_mouse_actions;
 mod workspace_actions;
 pub use workspace_actions::{CommitStatus, ProfileApplication, WorkspaceActionError};

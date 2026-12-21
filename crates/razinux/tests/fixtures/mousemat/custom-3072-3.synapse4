@@ -1,0 +1,13 @@
+{
+  "productId": 3072,
+  "deviceName": "Razer Firefly Hard Edition",
+  "category": "MOUSEMAT",
+  "profiles": [
+    {
+      "name": "Stock 3072",
+      "payload": "eyJndWlkIjoiZml4dHVyZS0zMDcyIiwibmFtZSI6IlN0b2NrIDMwNzIiLCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInN3aXRjaE9mZkxpZ2h0aW5nIjp7ImlzRGlzcGxheU9uIjpmYWxzZSwiaXNJZGxlRW5hYmxlZCI6ZmFsc2UsImlkbGVNaW51dGVzIjoxfSwibWFwcGluZ3MiOltdLCJxdWlja0VmZmVjdHMiOnsic2VsZWN0ZWRFZmZlY3RJZCI6Miwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7ImNvbG9yMSI6IiMyNDY4YWMiLCJjb2xvcjIiOiJuby1jb2xvciIsImlzUmFuZG9tIjpmYWxzZX0sInJlZ2lvbklkIjowfX0=",
+      "hash": "423210332187c80f3ff895f53817dd5f"
+    }
+  ],
+  "macros": []
+}

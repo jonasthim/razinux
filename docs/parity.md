@@ -749,3 +749,13 @@ The [measured mouse stock defaults](research/mouse-stock-defaults.md) expose 66 
 [Analogue keyboard stock defaults](research/analogue-keyboard-stock-defaults.md) expose eleven additional measured analogue presets in Profiles alongside the specialised Huntsman V3 Pro preset. They remain unbound to hardware.
 
 [Analogue Gear profile selection](research/analogue-keyboard-stock-defaults.md#gear-profile-selection) associates thirteen recovered USB IDs with twelve analogue keyboard models, including Reclusa Mini USB and receiver identities. The combined digital and analogue routing covers 80 USB IDs and 67 keyboard models. Profiles remain unbound to hardware.
+
+[Mouse mat saved lighting](research/mousemat-saved-lighting.md) maps brightness, toggle and model-scoped quick effects for seven original profile export formats. The Rust import and local workspace edit contracts preserve the Strider stock Wave selection with an unspecified direction. The device transport, firmware application and desktop lighting editor remain in development.
+
+[Mouse mat desktop Lighting](research/mousemat-saved-lighting.md#custom-effects-and-desktop-editing) exposes the seven measured stock presets, local profile imports and edits, including 105 original custom-effect exports. Physical application and direct Gear routing remain pending.
+
+[Mouse mat Gear selection](research/mousemat-saved-lighting.md#gear-profile-selection) associates seven recovered USB identities with the measured stock mat models and their saved Lighting editor. Physical settings remain unverified.
+
+[Mouse mat display-triggered switch-off](research/mousemat-saved-lighting.md#display-triggered-switch-off) recovers the display preference and preserves the latent idle settings for all seven models. The desktop edits the saved preference; native system-event handling and physical lighting require further validation.
+
+[Mouse mat native brightness investigation](research/mousemat-native-brightness.md) records the current original hardware-enabled task dispatch for seven products through the inert queue and the Firefly driver initialization decompilation. Physical firmware reports and Linux hardware application require further verification.

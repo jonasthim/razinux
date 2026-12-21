@@ -256,7 +256,8 @@ pub fn rail(ui: &Ui, window: Rect, route: Route) -> Option<Route> {
         | Route::SavedKeyboardKeys(..)
         | Route::SavedKeyboardOverview(..)
         | Route::SavedKeyboardLighting(..)
-        | Route::SavedHeadsetAudio(..) => RailPage::Profiles,
+        | Route::SavedHeadsetAudio(..)
+        | Route::SavedMatLighting(..) => RailPage::Profiles,
         Route::Device(..)
         | Route::NativePerformance(_)
         | Route::NativeButtons(_)
@@ -532,6 +533,24 @@ pub(crate) fn saved_headset_side(
         None,
         &[DeviceSection::Audio],
         |_| Route::SavedHeadsetAudio(profile.id, id),
+    )
+}
+
+pub(crate) fn saved_mat_side(
+    ui: &mut Ui,
+    window: Rect,
+    profile: &SavedProfile,
+    id: DeviceId,
+    model: razinux_core::workspace::SavedMatModel,
+) -> Option<Route> {
+    device_side(
+        ui,
+        window,
+        saved_side_device(profile, id, model.name(), DeviceKind::Mat),
+        DeviceSection::Lighting,
+        None,
+        &[DeviceSection::Lighting],
+        |_| Route::SavedMatLighting(profile.id, id),
     )
 }
 
