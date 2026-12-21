@@ -619,7 +619,11 @@ pub(crate) fn saved_performance(
         rect,
         id,
         "Performance",
-        "Editing saved performance settings.",
+        if limits.single_dpi_range.is_some() {
+            "Shared device defaults · Application polling"
+        } else {
+            "Editing saved performance settings."
+        },
         false,
     );
     let card = Rect::from_min_size(
@@ -663,7 +667,11 @@ pub(crate) fn saved_performance(
                     id,
                     device,
                     sensitivity: &draft.sensitivity,
-                    sensitivity_range: limits.dpi,
+                    sensitivity_range: if active_only {
+                        limits.single_dpi_range.unwrap_or(limits.dpi)
+                    } else {
+                        limits.dpi
+                    },
                     slider_step: limits.dpi_slider_step,
                     max_stages: limits.max_stages,
                     allow_separate_xy: limits.separate_xy

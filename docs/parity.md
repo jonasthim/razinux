@@ -561,3 +561,5 @@ The [Pro Click V2 application-profile lighting investigation](research/pro-click
 Both Pro Click V2 models now also expose [workspace-level device brightness defaults](research/pro-click-application-lighting.md#workspace-level-device-brightness) shared across application profiles for the same model. Physical identity pairing and live application remain pending.
 
 The regular [0.1.46 release](releases.md#verified-0146-release) passed 36 packaged desktop trials covering seven further saved Buttons editors and prior editor regressions. All ten public downloads, the AppImage upgrade and binary AUR recipe passed. The product page now lists 93 device cards.
+
+Both Pro Click V2 models now expose [device-level Performance defaults](research/pro-click-device-performance.md) with a shared local stage bank and original mode-specific bounds. Stored polling changes follow the original dual-scope writer. Physical identity, application switching and firmware operation remain pending.

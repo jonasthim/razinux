@@ -14,6 +14,8 @@ pub struct SavedMousePerformanceLimits {
     pub dpi: Range,
     /// A separate slider increment when the reference numeric field accepts finer values.
     pub dpi_slider_step: Option<u16>,
+    /// Measured range for models that have a separate single-stage mode.
+    pub single_dpi_range: Option<Range>,
     pub max_stages: usize,
     pub separate_xy: bool,
     pub polling_hz: &'static [u16],
@@ -37,6 +39,7 @@ pub(crate) const NAGA_WIRED_PROFILE_LIMITS: SavedMousePerformanceLimits =
             step: stages::DPI_STEP,
         },
         dpi_slider_step: None,
+        single_dpi_range: None,
         max_stages: 5,
         separate_xy: true,
         polling_hz: &MOUSE_STANDARD_POLLING_HZ,
@@ -73,6 +76,27 @@ pub(crate) const BASILISK_V3_WIRED_PROFILE_LIMITS: SavedMousePerformanceLimits =
         lift_off: &[],
         ..NAGA_WIRED_PROFILE_LIMITS
     };
+
+impl SavedMousePerformanceLimits {
+    pub(super) fn for_application_mouse(product: u32) -> Option<Self> {
+        let model = SavedMouseModel::application_profile_product(product)?;
+        Some(Self {
+            dpi: model.dpi_range(),
+            single_dpi_range: Some(Range {
+                min: 400,
+                max: 6400,
+                step: 50,
+            }),
+            polling_hz: model.wired_profile_rates(),
+            wireless_polling_hz: model.wireless_profile_rates(),
+            separate_xy: false,
+            switch_dpi_stages: true,
+            minimum_visible_stages: Some(2),
+            lift_off: &[],
+            ..NAGA_WIRED_PROFILE_LIMITS
+        })
+    }
+}
 
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SavedMousePerformanceSettings {
@@ -128,6 +152,15 @@ impl SavedMousePerformanceSettings {
                                 && game.valid_for(limits.polling_hz, limits.wireless_polling_hz)
                         })
                         && settings.valid_dpi_bank(&self.sensitivity, limits.dpi)
+                        && limits.single_dpi_range.is_none_or(|range| {
+                            settings.dpi_stages_enabled
+                                || self
+                                    .sensitivity
+                                    .stages
+                                    .iter()
+                                    .flatten()
+                                    .all(|&dpi| range.contains(dpi))
+                        })
                 }
             }
     }
@@ -176,6 +209,14 @@ impl SavedMousePerformanceSettings {
         match (&self.dual_rate, &edited.dual_rate) {
             (None, None) => true,
             (Some(saved), Some(next)) => {
+                if limits.single_dpi_range.is_some() {
+                    return saved.dpi == next.dpi
+                        && self.sensitivity.stages.len() == edited.sensitivity.stages.len()
+                        && next.visible_dpi_stages.iter().filter(|&&row| row).count() >= 2
+                        && next.visible_dpi_stages.get(edited.sensitivity.active) == Some(&true)
+                        && next.independent_dpi_stages.is_none()
+                        && next.wireless_polling_hz.is_some();
+                }
                 saved.dpi == next.dpi
                     && (saved.wireless_polling_hz.is_none() || next.wireless_polling_hz.is_some())
                     && (saved.in_game_polling.is_none() || next.in_game_polling.is_some())

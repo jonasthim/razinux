@@ -510,3 +510,182 @@ fn application_profile_effects_are_independent_of_device_brightness() {
         );
     }
 }
+
+#[test]
+fn device_performance_preserves_shared_stage_bank_and_selected_application_polling() {
+    use razinux_core::workspace::SavedMousePerformanceSettings;
+    for product in [199, 208] {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!(
+            "tests/fixtures/pro-click-device-performance-{product}.json"
+        ));
+        let evidence: serde_json::Value =
+            serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
+        let initial = &evidence["initial"];
+        let bundle = reference("buttons", product)
+            .draft_legacy_pro_mouse_profile(0)
+            .unwrap()
+            .bundle;
+        let (&device, original) = bundle.profile.imported_mice.first_key_value().unwrap();
+        assert!(original.editable_performance().is_none());
+        let mut workspace = Workspace::default();
+        let profile = workspace
+            .import_profile(bundle, ImportConflict::Reject)
+            .unwrap();
+        let other = workspace
+            .edit(WorkspaceEdit::DuplicateProfile {
+                id: profile,
+                name: "Other application".into(),
+            })
+            .unwrap()
+            .profile
+            .unwrap();
+        let other_device = *workspace
+            .export_profile(other)
+            .unwrap()
+            .profile
+            .imported_mice
+            .first_key_value()
+            .unwrap()
+            .0;
+        let (limits, initial_settings) = workspace
+            .editable_mouse_performance(profile, device)
+            .unwrap();
+        assert_eq!(limits.dpi.min, if product == 199 { 400 } else { 100 });
+        assert_eq!(limits.dpi.max, 30000);
+        assert_eq!(limits.single_dpi_range.unwrap().max, 6400);
+        assert_eq!(limits.polling_hz, &[125, 250, 500, 1000]);
+        assert_eq!(limits.wireless_polling_hz, limits.polling_hz);
+        assert!(workspace.mouse_device_defaults.is_empty());
+        let bank_values = |settings: &SavedMousePerformanceSettings, bank: &serde_json::Value| {
+            let rows = bank["stages"].as_array().unwrap();
+            assert_eq!(
+                settings.sensitivity.stages,
+                rows.iter()
+                    .map(|row| [
+                        row["x"].as_u64().unwrap() as u16,
+                        row["y"].as_u64().unwrap() as u16
+                    ])
+                    .collect::<Vec<_>>()
+            );
+            assert_eq!(
+                settings.sensitivity.active,
+                bank["active"].as_u64().unwrap() as usize - 1
+            );
+            let dual = settings.dual_rate.as_ref().unwrap();
+            assert_eq!(dual.dpi_stages_enabled, bank["enable"].as_bool().unwrap());
+            assert_eq!(
+                dual.visible_dpi_stages,
+                rows.iter()
+                    .map(|row| row["visible"].as_bool().unwrap())
+                    .collect::<Vec<_>>()
+            );
+            assert_eq!(dual.dpi, [1800, 1800]);
+        };
+        bank_values(&initial_settings, &initial["dpiStages"]);
+        assert_eq!(
+            initial_settings.polling_hz,
+            initial["pollingRate"].as_u64().unwrap() as u16
+        );
+        let mut current = initial_settings.clone();
+        let mut invalid = current.clone();
+        invalid.sensitivity.stages[0] = [6500, 6500];
+        assert!(!current.permits_edit(&invalid, limits));
+        for index in [0, 1, 2, 4] {
+            let bank = &evidence["states"][index];
+            let mut edited = current.clone();
+            let rows = bank["stages"].as_array().unwrap();
+            edited.sensitivity.stages = rows
+                .iter()
+                .map(|row| {
+                    [
+                        row["x"].as_u64().unwrap() as u16,
+                        row["y"].as_u64().unwrap() as u16,
+                    ]
+                })
+                .collect();
+            edited.sensitivity.active = bank["active"].as_u64().unwrap() as usize - 1;
+            let dual = edited.dual_rate.as_mut().unwrap();
+            dual.dpi_stages_enabled = bank["enable"].as_bool().unwrap();
+            dual.visible_dpi_stages = rows
+                .iter()
+                .map(|row| row["visible"].as_bool().unwrap())
+                .collect();
+            workspace
+                .edit(WorkspaceEdit::EditSavedMousePerformance {
+                    profile,
+                    device,
+                    expected: current,
+                    edited: edited.clone(),
+                })
+                .unwrap();
+            bank_values(
+                &workspace
+                    .editable_mouse_performance(other, other_device)
+                    .unwrap()
+                    .1,
+                bank,
+            );
+            current = edited;
+        }
+        let mut edited = current.clone();
+        edited.polling_hz = 1000;
+        edited.dual_rate.as_mut().unwrap().wireless_polling_hz = Some(125);
+        workspace
+            .edit(WorkspaceEdit::EditSavedMousePerformance {
+                profile,
+                device,
+                expected: current,
+                edited: edited.clone(),
+            })
+            .unwrap();
+        let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+        assert_eq!(
+            reopened
+                .editable_mouse_performance(other, other_device)
+                .unwrap()
+                .1,
+            edited
+        );
+        let app = reopened.export_profile(profile).unwrap();
+        let mouse = &app.profile.imported_mice[&device];
+        assert_eq!(mouse.polling_hz, Some(1000));
+        assert_eq!(
+            mouse
+                .application_profile
+                .as_ref()
+                .unwrap()
+                .wireless_polling_hz,
+            Some(125)
+        );
+        assert!(
+            mouse.sensitivity.is_none()
+                && mouse.performance.is_none()
+                && mouse.brightness.is_none()
+        );
+        let other = reopened.export_profile(other).unwrap();
+        let mouse = &other.profile.imported_mice[&other_device];
+        assert!(
+            mouse.polling_hz.is_none()
+                && mouse
+                    .application_profile
+                    .as_ref()
+                    .unwrap()
+                    .wireless_polling_hz
+                    .is_none()
+        );
+        let export250 = reference("polling-250", product)
+            .draft_legacy_pro_mouse_profile(0)
+            .unwrap()
+            .bundle;
+        let mouse250 = export250.profile.imported_mice.values().next().unwrap();
+        assert_eq!(mouse250.polling_hz, Some(250));
+        assert_eq!(
+            mouse250
+                .application_profile
+                .as_ref()
+                .unwrap()
+                .wireless_polling_hz,
+            Some(250)
+        );
+    }
+}

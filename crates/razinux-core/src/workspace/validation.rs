@@ -113,6 +113,10 @@ impl Workspace {
             .any(|(product, defaults)| {
                 SavedMouseModel::application_profile_product(*product).is_none()
                     || !SAVED_BRIGHTNESS_RANGE.contains(u16::from(defaults.brightness.percent))
+                    || defaults
+                        .performance
+                        .as_ref()
+                        .is_some_and(|settings| settings.editable(*product).is_none())
             })
         {
             return Err(bad("Invalid saved device-level defaults"));
