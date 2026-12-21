@@ -759,3 +759,5 @@ The [measured mouse stock defaults](research/mouse-stock-defaults.md) expose 66 
 [Mouse mat display-triggered switch-off](research/mousemat-saved-lighting.md#display-triggered-switch-off) recovers the display preference and preserves the latent idle settings for all seven models. The desktop edits the saved preference; native system-event handling and physical lighting require further validation.
 
 [Mouse mat native brightness investigation](research/mousemat-native-brightness.md) records the current original startup protocol choices, all 256 raw reads and 101 percentage writes per product through an inert bridge, and the independently reconstructed Rust report codec. Physical device delivery and system-event application remain unverified.
+
+[Mouse mat host lighting and frame investigation](research/mousemat-native-lighting-frames.md) records seven current original Lighting Engine layout manifests, 43 original host effect creation requests, and the recovered legacy Firefly frame path. Native frame replay, rendering equivalence and physical transport remain in development.
