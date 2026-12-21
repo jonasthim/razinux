@@ -1,0 +1,13 @@
+{
+  "productId": 593,
+  "deviceName": "Razer Pokémon Pikachu Limited Edition Backlit Keyboard",
+  "category": "KEYBOARD",
+  "profiles": [
+    {
+      "name": "Stock 593",
+      "payload": "eyJndWlkIjoiZml4dHVyZS01OTMiLCJuYW1lIjoiU3RvY2sgNTkzIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6ZmFsc2UsInZhbHVlIjoxMDB9LCJxdWlja0VmZmVjdHMiOnsic2VsZWN0ZWRFZmZlY3RJZCI6MX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfX0=",
+      "hash": "509d039ecd1eef4556e4db3ee0f1d952"
+    }
+  ],
+  "macros": []
+}

@@ -157,13 +157,16 @@ impl DigitalKeyboardModel {
         }
     }
 
-    pub fn supports_saved_lighting(self) -> bool {
+    pub fn supports_saved_brightness(self) -> bool {
+        !matches!(self, Self::HuntsmanElite)
+    }
+
+    pub fn supports_saved_effects(self) -> bool {
         !matches!(
             self,
             Self::HuntsmanElite
                 | Self::BlackWidowEssential
                 | Self::CynosaLite
-                | Self::BlackWidow
                 | Self::BlackWidowXTenkeyless
                 | Self::HuntsmanEssential
                 | Self::PokemonPikachuBacklit
@@ -456,11 +459,10 @@ impl ImportedKeyboardProfile {
     }
 
     pub(super) fn validate(&self) -> Result<(), WorkspaceError> {
-        if self
-            .digital_family()
-            .is_some_and(|family| !family.supports_saved_lighting())
-            && (self.brightness().is_some() || self.quick_effect().is_some())
-        {
+        if self.digital_family().is_some_and(|family| {
+            !family.supports_saved_brightness() && self.brightness().is_some()
+                || !family.supports_saved_effects() && self.quick_effect().is_some()
+        }) {
             return Err(WorkspaceError::Invalid(
                 "Saved keyboard lighting is unavailable for this model".into(),
             ));

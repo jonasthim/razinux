@@ -246,8 +246,10 @@ fn original_keyboard_exports_reopen_with_the_correct_family_and_assignments() {
             assert_eq!(keyboard.digital_family(), Some(model));
             assert_eq!(model.input_usages().len(), input_count);
             assert!(bundle.profile.devices.is_empty());
-            if !model.supports_saved_lighting() {
+            if !model.supports_saved_brightness() {
                 assert!(keyboard.brightness().is_none());
+            }
+            if !model.supports_saved_effects() {
                 assert!(keyboard.quick_effect().is_none());
             }
             let mode = keyboard.game_mode().unwrap();
@@ -358,8 +360,8 @@ fn saved_keyboard_brightness_preserves_other_saved_settings_and_rejects_stale_ed
         SavedBrightness, SavedBrightnessEdit, SavedBrightnessSlider, WorkspaceError,
     };
     for product in [
-        515, 521, 529, 534, 542, 545, 551, 552, 554, 556, 579, 590, 600, 602, 605, 606, 619, 620,
-        647, 655, 658, 659, 661, 664, 675, 677, 678,
+        515, 521, 529, 534, 542, 545, 551, 552, 554, 556, 567, 575, 577, 579, 591, 592, 593, 590,
+        600, 602, 605, 606, 619, 620, 647, 655, 658, 659, 661, 664, 675, 677, 678,
     ] {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!(
             "tests/fixtures/keyboard-family-brightness-{product}.synapse4"
@@ -521,8 +523,8 @@ fn saved_keyboard_effects_match_all_measured_original_exports() {
         tidal(second, false, Tidal::In),
     ]);
     for product in [
-        515, 521, 529, 534, 542, 545, 551, 552, 554, 556, 579, 590, 600, 602, 605, 606, 619, 620,
-        647, 655, 658, 659, 661, 664, 675, 677, 678,
+        515, 521, 529, 534, 542, 545, 551, 552, 554, 556, 577, 579, 590, 600, 602, 605, 606, 619,
+        620, 647, 655, 658, 659, 661, 664, 675, 677, 678,
     ] {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!(
             "tests/fixtures/keyboard-family-effects-{product}.json"

@@ -569,3 +569,5 @@ The [additional digital keyboard investigation](research/remaining-digital-keybo
 The [additional digital keyboard lighting investigation](research/remaining-digital-keyboards-i-lighting.md) extends saved brightness and twelve measured quick effects to the same six products. Physical application and per-key effect execution remain pending.
 
 The [further digital keyboard investigation](research/remaining-digital-keyboards-ii.md) adds saved ordinary-key assignments, both layers, linked macros and Game mode for six more keyboard products. Physical device application, special keys and Lighting remain pending.
+
+The [further digital keyboard lighting investigation](research/remaining-digital-keyboards-ii-lighting.md) extends saved brightness to the same six products and twelve quick effects to BlackWidow (577). Model-specific effect controls for the other five products and physical application remain pending.
