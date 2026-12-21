@@ -788,8 +788,8 @@ impl SavedMicrophoneSettings {
                 }
                 return false;
             };
-            if !(volume_support && control == SavedMicrophoneControl::NoiseReduction)
-                && !control.range(model).contains(setting.level)
+            if !(volume_support && control == SavedMicrophoneControl::NoiseReduction
+                || control.range(model).contains(setting.level))
             {
                 return false;
             }
