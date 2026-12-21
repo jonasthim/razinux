@@ -11,95 +11,15 @@ use crate::{
 };
 use std::{num::NonZeroU8, time::Duration};
 
+pub use crate::host_lighting::BreathingColours;
+use crate::host_lighting::{
+    StartupBlend, blend_rgb, colour_gradient, draw_colour, spectrum_palette,
+};
+
 /// The render interval measured for the wired Basic engine at 25 frames per second.
 pub const FRAME_INTERVAL: Duration = Duration::from_millis(40);
 
 type WiredRow = [[u8; 3]; 3];
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum BreathingColours {
-    Single([u8; 3]),
-    Dual([u8; 3], [u8; 3]),
-    Random { state: u32 },
-}
-
-impl BreathingColours {
-    /// Seed the native colour sequence from the effect's creation time.
-    pub const fn random_at(unix_seconds: u64) -> Self {
-        const SEED_INTERVAL_SECS: u64 = 1_800_000;
-        let interval_start = unix_seconds / SEED_INTERVAL_SECS * SEED_INTERVAL_SECS;
-        Self::Random {
-            state: interval_start as u32 | 31,
-        }
-    }
-
-    fn cycle(&mut self) -> Vec<[u8; 3]> {
-        const OFF: [u8; 3] = [0; 3];
-        let first = match self {
-            Self::Single(first) => *first,
-            Self::Random { state } => draw_colour(state),
-            Self::Dual(first, second) => {
-                return colour_gradient(
-                    350,
-                    &[
-                        (0, OFF),
-                        (12, OFF),
-                        (25, *first),
-                        (38, *first),
-                        (50, OFF),
-                        (62, OFF),
-                        (75, *second),
-                        (88, *second),
-                        (100, OFF),
-                    ],
-                );
-            }
-        };
-        colour_gradient(
-            175,
-            &[(0, OFF), (25, OFF), (50, first), (75, first), (100, OFF)],
-        )
-    }
-}
-
-fn draw_colour(state: &mut u32) -> [u8; 3] {
-    loop {
-        let colour = std::array::from_fn(|_| {
-            *state = state.wrapping_mul(214_013).wrapping_add(2_531_011);
-            match ((*state >> 16) ^ *state) % 255 {
-                0..=85 => 0,
-                86..=170 => 128,
-                _ => 255,
-            }
-        });
-        if colour[0] != colour[1] || colour[1] != colour[2] {
-            return colour;
-        }
-    }
-}
-
-fn colour_gradient(frame_count: usize, stops: &[(usize, [u8; 3])]) -> Vec<[u8; 3]> {
-    let mut frames = vec![[0; 3]; frame_count];
-    for (&(start, from), &(end, to)) in stops.iter().zip(stops.iter().skip(1)) {
-        let start = start * frame_count / 100;
-        let end = end * frame_count / 100 - 1;
-        frames[start] = from;
-        frames[end] = to;
-
-        let mut current = from.map(f32::from);
-        let width = (end - start) as f32;
-        let slopes: [f32; 3] =
-            std::array::from_fn(|channel| (f32::from(to[channel]) - current[channel]) / width);
-        // Accumulate at the observed precision before truncating to an RGB byte.
-        for pixel in &mut frames[start + 1..end] {
-            for ((value, slope), channel) in current.iter_mut().zip(slopes).zip(pixel) {
-                *value += slope;
-                *channel = *value as u8;
-            }
-        }
-    }
-    frames
-}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ReactiveDuration {
@@ -211,20 +131,7 @@ pub fn preview_spectrum_cycles<T: PreviewTransport>(
     transport: &mut T,
     count: NonZeroU8,
 ) -> Result<PreviewAttempt<T::Error>, PreviewError<T::Error>> {
-    const CYCLE_FRAMES: usize = 37_740 / FRAME_INTERVAL.as_millis() as usize;
-    const STOPS: [(usize, [u8; 3]); 10] = [
-        (0, [255, 24, 255]),
-        (18, [255, 16, 16]),
-        (28, [255, 128, 0]),
-        (35, [239, 255, 0]),
-        (42, [223, 255, 0]),
-        (49, [0, 255, 0]),
-        (52, [0, 255, 255]),
-        (64, [24, 88, 255]),
-        (77, [24, 88, 255]),
-        (100, [255, 24, 255]),
-    ];
-    let palette = colour_gradient(CYCLE_FRAMES, &STOPS);
+    let palette = spectrum_palette();
     let frames = (0..count.get()).flat_map(|_| palette.iter().copied());
     preview_started_colours(encoder, transport, frames)
 }
@@ -365,20 +272,10 @@ fn preview_started_rows<T: PreviewTransport>(
     transport: &mut T,
     rows: impl Iterator<Item = WiredRow>,
 ) -> Result<PreviewAttempt<T::Error>, PreviewError<T::Error>> {
-    const STARTUP_TICKS: usize = 75;
-    let mut opacity = 0.0_f32;
-    // The Basic engine sends a black frame before the first effect tick.
-    // It advances opacity before each subsequent render and snaps to full
-    // opacity on the last startup tick.
-    let frames = rows.enumerate().map(|(index, row)| {
-        if index < STARTUP_TICKS - 2 {
-            opacity += 1.0 / STARTUP_TICKS as f32;
-            // Match the native percentage scale before truncating the channels.
-            let alpha = (100.0 * opacity) / 100.0;
-            row.map(|colour| colour.map(|channel| (f32::from(channel) * alpha) as u8))
-        } else {
-            row
-        }
+    let mut startup = StartupBlend::default();
+    let frames = rows.map(|row| {
+        let opacity = startup.next_opacity();
+        row.map(|colour| blend_rgb(colour, opacity))
     });
     preview_rows(
         encoder,
