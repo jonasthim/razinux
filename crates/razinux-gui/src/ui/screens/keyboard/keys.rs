@@ -257,7 +257,8 @@ fn show_saved_stages(
             let names = points
                 .iter()
                 .map(|&point| {
-                    let value = format!("{}.{} mm", point / 10, point % 10);
+                    let display = analog.family.actuation_display_tenths(point);
+                    let value = format!("{}.{} mm", display / 10, display % 10);
                     if control.clears_deeper_at(point) {
                         format!("{value} · Clears Stage 2")
                     } else {
@@ -492,6 +493,7 @@ pub(super) fn show(
     );
     if let KeyScope::Saved(options) = mode
         && let Some(analog) = &options.analog
+        && analog.family.supports_continuous_rapid_trigger()
     {
         let label = "Continuous Rapid Trigger";
         let width = m::TOGGLE_WIDTH
@@ -606,6 +608,7 @@ pub(super) fn show(
         for (key, response) in responses {
             if response.clicked() && !snap_tap_open {
                 if let Some(analog) = analog
+                    && !analog.family.is_legacy_analog()
                     && ui.input(|input| input.modifiers.command)
                 {
                     if state.selected_key.as_deref() != Some(key.as_str())

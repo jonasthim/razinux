@@ -20,8 +20,9 @@ pub(super) fn show(
     };
     let current =
         input.and_then(|input| SavedKeyRapidTriggerEdit::settings(&analog.keys, input, layer));
-    let can_edit =
-        input.is_some_and(|input| SavedKeyRapidTriggerEdit::can_edit(&analog.keys, input, layer));
+    let can_edit = !analog.family.is_legacy_analog()
+        && input
+            .is_some_and(|input| SavedKeyRapidTriggerEdit::can_edit(&analog.keys, input, layer));
     let width = (bounds.width() - m::CARD_GAP) / 2.;
     let left = bounds.left();
     let right = left + width + m::CARD_GAP;
@@ -142,7 +143,11 @@ pub(super) fn show(
             ui,
             id.with("rapid-trigger-unavailable"),
             Pos2::new(left, footer),
-            "Rapid Trigger is unavailable for this key assignment.",
+            if analog.family.is_legacy_analog() {
+                "Rapid Trigger editing is not mapped for this model."
+            } else {
+                "Rapid Trigger is unavailable for this key assignment."
+            },
         );
         return None;
     }

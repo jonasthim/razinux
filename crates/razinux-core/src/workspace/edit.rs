@@ -202,6 +202,11 @@ impl Workspace {
                     return Err(WorkspaceError::Missing);
                 };
                 if let Some(change) = continuous_rapid_trigger {
+                    if !family.supports_continuous_rapid_trigger() {
+                        return Err(WorkspaceError::Invalid(
+                            "Continuous Rapid Trigger is unavailable for this model".into(),
+                        ));
+                    }
                     if actuation.continuous_rapid_trigger != change.expected {
                         return Err(WorkspaceError::Conflict);
                     }

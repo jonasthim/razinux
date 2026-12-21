@@ -8668,3 +8668,101 @@ fn low_profile_huntsman_preserves_measured_actuation_range() {
     assert_eq!(fresh[0].thresholds[1].as_ref().unwrap().release, 44226);
     bundle.validate().unwrap();
 }
+
+#[test]
+fn huntsman_v2_analog_preserves_one_byte_stage_thresholds_and_offset() {
+    use SavedKeyboardLayer::{Base, Second};
+    use razinux_core::workspace::{
+        AnalogKeyboardModel, ImportedKeyboardProfile, SavedKeyboardAction, SavedKeyboardLayer,
+        SavedStageEdit,
+    };
+    let file = Synapse4File::from_bytes(include_bytes!("fixtures/huntsman-v2-analog-614.synapse4"))
+        .unwrap();
+    let mut bundle = file.draft_huntsman_actuation_profile(0).unwrap();
+    let keyboard = bundle
+        .profile
+        .imported_keyboards
+        .values_mut()
+        .next()
+        .unwrap();
+    let family = AnalogKeyboardModel::HuntsmanV2Analog;
+    assert_eq!(keyboard.analog_family(), Some(family));
+    assert_eq!(family.input_usages().len(), 102);
+    assert!(!family.supports_continuous_rapid_trigger());
+    let ImportedKeyboardProfile::HuntsmanV3Pro {
+        actuation,
+        snap_tap,
+        ..
+    } = keyboard
+    else {
+        panic!("expected a Huntsman profile");
+    };
+    assert_eq!(actuation.keys.len(), 4);
+    assert_eq!(actuation.continuous_rapid_trigger, None);
+    assert!(snap_tap.as_ref().unwrap().enabled);
+    assert_eq!(
+        actuation.profile.as_ref().unwrap().actuation.as_u64(),
+        Some(105)
+    );
+    let original_rapid = actuation
+        .keys
+        .iter()
+        .filter(|row| row.input_id == "KEY_E")
+        .cloned()
+        .collect::<Vec<_>>();
+    let primary =
+        SavedStageEdit::actuation_control_for(family, &actuation.keys, "KEY_A", Base, 0).unwrap();
+    assert_eq!((primary.tenths, primary.min, primary.max), (11, 0, 21));
+    assert_eq!(family.actuation_display_tenths(primary.min), 15);
+    assert_eq!(family.actuation_display_tenths(primary.max), 36);
+    assert!(
+        SavedStageEdit::actuation_control_for(family, &actuation.keys, "KEY_A", Base, 1).is_none()
+    );
+    let edit =
+        SavedStageEdit::set_actuation_for(family, &actuation.keys, "KEY_A", Base, 0, 5).unwrap();
+    edit.apply_for(family, &mut actuation.keys).unwrap();
+    for layer in [Base, Second] {
+        let row = actuation
+            .keys
+            .iter()
+            .find(|row| row.input_id == "KEY_A" && row.layer == layer)
+            .unwrap();
+        assert_eq!(row.thresholds[0].as_ref().unwrap().actuation, 60);
+        assert_eq!(row.thresholds[0].as_ref().unwrap().release, 48);
+        assert_eq!(row.stage_assignments.iter().flatten().count(), 2);
+    }
+    let second =
+        SavedStageEdit::actuation_control_for(family, &actuation.keys, "KEY_A", Base, 1).unwrap();
+    assert_eq!((second.min, second.max), (11, 21));
+    assert!(
+        SavedStageEdit::set_actuation_for(family, &actuation.keys, "KEY_A", Base, 1, 10).is_none()
+    );
+    assert_eq!(
+        actuation
+            .keys
+            .iter()
+            .filter(|row| row.input_id == "KEY_E")
+            .cloned()
+            .collect::<Vec<_>>(),
+        original_rapid
+    );
+    let mut fresh = vec![];
+    let key = |usage| SavedKeyboardAction::Key {
+        usage,
+        modifiers: vec![],
+        repeat_per_second: None,
+    };
+    SavedStageEdit::assign_first(&fresh, "KEY_A", Base, key(5))
+        .unwrap()
+        .apply_for(family, &mut fresh)
+        .unwrap();
+    assert_eq!(fresh[0].thresholds[0].as_ref().unwrap().actuation, 4);
+    assert_eq!(fresh[0].thresholds[0].as_ref().unwrap().release, 0);
+    SavedStageEdit::assign_deeper_for(family, &fresh, "KEY_A", Base, key(6))
+        .unwrap()
+        .apply_for(family, &mut fresh)
+        .unwrap();
+    assert_eq!(fresh[0].thresholds[1].as_ref().unwrap().actuation, 144);
+    assert_eq!(fresh[0].thresholds[1].as_ref().unwrap().release, 132);
+    bundle.validate().unwrap();
+}

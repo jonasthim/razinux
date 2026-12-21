@@ -408,12 +408,13 @@ const RECLUSA_MINI_ANALOG_INPUTS: &[u8] = &[
     55, 56, 57, 75, 76, 78, 79, 80, 81, 82, 224, 225, 226, 228, 229, 230,
 ];
 
-/// Analogue keyboards with the measured 1638-unit actuation converter and two-stage profile.
+/// Analogue keyboards with measured two-stage saved-profile behaviour.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum AnalogKeyboardModel {
     #[default]
     HuntsmanV3Pro,
+    HuntsmanV2Analog,
     HuntsmanV3ProTenkeyless,
     HuntsmanV3Pro8Khz,
     HuntsmanSignatureEdition,
@@ -429,6 +430,7 @@ pub enum AnalogKeyboardModel {
 impl AnalogKeyboardModel {
     pub fn from_product(product: u32) -> Option<Self> {
         match product {
+            614 => Some(Self::HuntsmanV2Analog),
             678 => Some(Self::HuntsmanV3Pro),
             679 => Some(Self::HuntsmanV3ProTenkeyless),
             719 => Some(Self::HuntsmanV3Pro8Khz),
@@ -447,6 +449,7 @@ impl AnalogKeyboardModel {
     pub fn name(self) -> &'static str {
         match self {
             Self::HuntsmanV3Pro => "Razer Huntsman V3 Pro",
+            Self::HuntsmanV2Analog => "Razer Huntsman V2 Analog",
             Self::HuntsmanV3ProTenkeyless => "Razer Huntsman V3 Pro Tenkeyless",
             Self::HuntsmanV3Pro8Khz => "Razer Huntsman V3 Pro 8KHz",
             Self::HuntsmanSignatureEdition => "Razer Huntsman Signature Edition",
@@ -468,7 +471,9 @@ impl AnalogKeyboardModel {
 
     pub fn input_usages(self) -> &'static [u8] {
         match self {
-            Self::HuntsmanV3Pro | Self::HuntsmanV3Pro8Khz => FULL_SIZE_DIGITAL_INPUTS,
+            Self::HuntsmanV3Pro | Self::HuntsmanV2Analog | Self::HuntsmanV3Pro8Khz => {
+                FULL_SIZE_DIGITAL_INPUTS
+            }
             Self::HuntsmanSignatureEdition
             | Self::HuntsmanV3ProTenkeyless
             | Self::HuntsmanV3ProLowProfileTenkeyless8Khz
@@ -486,11 +491,41 @@ impl AnalogKeyboardModel {
         self == Self::HuntsmanV3ProLowProfileTenkeyless8Khz
     }
 
+    pub fn is_legacy_analog(self) -> bool {
+        self == Self::HuntsmanV2Analog
+    }
+
+    fn actuation_step(self) -> u16 {
+        if self.is_legacy_analog() {
+            12
+        } else {
+            HUNTSMAN_ACTUATION_STEP
+        }
+    }
+
+    fn minimum_actuation_step(self) -> u16 {
+        if self.is_legacy_analog() {
+            0
+        } else {
+            HUNTSMAN_MIN_STEP
+        }
+    }
+
     fn maximum_actuation_step(self) -> u16 {
-        if self.is_low_profile() {
+        if self.is_legacy_analog() {
+            21
+        } else if self.is_low_profile() {
             28
         } else {
             HUNTSMAN_MAX_STEP
+        }
+    }
+
+    fn maximum_first_step_for_secondary(self) -> u16 {
+        if self.is_legacy_analog() {
+            10
+        } else {
+            self.maximum_actuation_step() - HUNTSMAN_STAGE_GAP_STEPS
         }
     }
 
@@ -502,12 +537,52 @@ impl AnalogKeyboardModel {
         }
     }
 
+    fn maximum_raw_actuation(self) -> u16 {
+        if self.is_legacy_analog() {
+            255
+        } else {
+            self.maximum_actuation_step() * self.actuation_step()
+        }
+    }
+
+    pub fn actuation_display_tenths(self, step: u16) -> u16 {
+        step + if self.is_legacy_analog() { 15 } else { 0 }
+    }
+
+    fn slider_step(self, make: u16) -> u16 {
+        let step = u32::from(self.actuation_step());
+        ((u32::from(make) + step / 2) / step) as u16
+    }
+
+    fn default_threshold(self) -> ActuationPair<u16> {
+        if self.is_legacy_analog() {
+            self.saved_threshold(4)
+        } else {
+            HUNTSMAN_DEFAULT_THRESHOLD
+        }
+    }
+
     fn default_deeper_threshold(self) -> ActuationPair<u16> {
-        if self.is_low_profile() {
-            huntsman_saved_threshold(28 * HUNTSMAN_ACTUATION_STEP)
+        if self.is_legacy_analog() {
+            self.saved_threshold(12 * self.actuation_step())
+        } else if self.is_low_profile() {
+            self.saved_threshold(28 * self.actuation_step())
         } else {
             HUNTSMAN_DEFAULT_DEEPER_THRESHOLD
         }
+    }
+
+    fn saved_threshold(self, make: u16) -> ActuationPair<u16> {
+        ActuationPair {
+            actuation: make,
+            release: make
+                .saturating_sub(self.actuation_step())
+                .max(self.minimum_actuation_step() * self.actuation_step()),
+        }
+    }
+
+    pub fn supports_continuous_rapid_trigger(self) -> bool {
+        !self.is_legacy_analog()
     }
 
     pub fn supports_saved_lighting_and_game_mode(self) -> bool {
@@ -800,18 +875,18 @@ impl ImportedKeyboardProfile {
                         "Saved analogue key is unavailable for this model".into(),
                     ));
                 }
-                if family.is_low_profile()
+                if (family.is_low_profile() || family.is_legacy_analog())
                     && actuation
                         .keys
                         .iter()
                         .flat_map(|key| key.thresholds.iter().flatten())
                         .any(|pair| {
-                            let maximum = family.maximum_actuation_step() * HUNTSMAN_ACTUATION_STEP;
+                            let maximum = family.maximum_raw_actuation();
                             pair.actuation > maximum || pair.release > maximum
                         })
                 {
                     return Err(WorkspaceError::Invalid(
-                        "Saved low-profile actuation exceeds its measured range".into(),
+                        "Saved analogue actuation exceeds its measured range".into(),
                     ));
                 }
                 if snap_tap.as_ref().is_some_and(|settings| {
@@ -1179,8 +1254,11 @@ impl SavedHuntsmanKeyEdit {
     ) -> Result<(), WorkspaceError> {
         match self {
             Self::Stage(edit) => edit.apply_for(family, keys),
-            Self::RapidTrigger(edit) => edit.apply(keys),
-            Self::SyncRapidTrigger(edit) => edit.apply(keys),
+            Self::RapidTrigger(edit) if !family.is_legacy_analog() => edit.apply(keys),
+            Self::SyncRapidTrigger(edit) if !family.is_legacy_analog() => edit.apply(keys),
+            _ => Err(WorkspaceError::Invalid(
+                "This saved analogue edit is not mapped for the model".into(),
+            )),
         }
     }
 }
@@ -1431,19 +1509,21 @@ pub struct SavedActuationControl {
     first: u16,
     deeper: Option<u16>,
     implicit_primary: bool,
-    low_profile: bool,
+    family: AnalogKeyboardModel,
 }
 
 impl SavedActuationControl {
     fn makes_at(&self, tenths: u16) -> (u16, Option<u16>) {
-        let requested = tenths * HUNTSMAN_ACTUATION_STEP;
+        let requested = tenths * self.family.actuation_step();
         if self.stage == 0 {
             let deeper = self.deeper.map(|make| {
-                if huntsman_slider_step(make).saturating_sub(tenths) < HUNTSMAN_STAGE_GAP_STEPS {
-                    if self.low_profile && tenths + HUNTSMAN_STAGE_GAP_STEPS > self.max {
+                if self.family.slider_step(make).saturating_sub(tenths) < HUNTSMAN_STAGE_GAP_STEPS {
+                    if self.family.is_low_profile() && tenths + HUNTSMAN_STAGE_GAP_STEPS > self.max
+                    {
                         make
                     } else {
-                        (tenths + HUNTSMAN_STAGE_GAP_STEPS).min(self.max) * HUNTSMAN_ACTUATION_STEP
+                        (tenths + HUNTSMAN_STAGE_GAP_STEPS).min(self.max)
+                            * self.family.actuation_step()
                     }
                 } else {
                     make
@@ -1451,10 +1531,10 @@ impl SavedActuationControl {
             });
             (requested, deeper)
         } else {
-            let first = if tenths.saturating_sub(huntsman_slider_step(self.first))
+            let first = if tenths.saturating_sub(self.family.slider_step(self.first))
                 < HUNTSMAN_STAGE_GAP_STEPS
             {
-                (tenths - HUNTSMAN_STAGE_GAP_STEPS) * HUNTSMAN_ACTUATION_STEP
+                (tenths - HUNTSMAN_STAGE_GAP_STEPS) * self.family.actuation_step()
             } else {
                 self.first
             };
@@ -1463,7 +1543,7 @@ impl SavedActuationControl {
     }
 
     fn removes_row_at(&self, first: u16) -> bool {
-        self.implicit_primary && first == HUNTSMAN_DEFAULT_THRESHOLD.actuation
+        self.implicit_primary && first == self.family.default_threshold().actuation
     }
 
     pub fn clears_deeper_at(&self, tenths: u16) -> bool {
@@ -1509,20 +1589,20 @@ impl SavedStageEdit {
         let first = current
             .and_then(|row| row.thresholds.first())
             .and_then(Option::as_ref)
-            .unwrap_or(&HUNTSMAN_DEFAULT_THRESHOLD)
+            .unwrap_or(&family.default_threshold())
             .actuation;
         let deeper = current.and_then(|row| {
             row.stage_assignments.get(1)?.as_ref()?;
             Some(row.thresholds[1].as_ref()?.actuation)
         });
         let (raw, min) = match stage {
-            0 => (first, HUNTSMAN_MIN_STEP),
-            1 if huntsman_slider_step(first)
-                <= family.maximum_actuation_step() - HUNTSMAN_STAGE_GAP_STEPS =>
-            {
+            0 => (first, family.minimum_actuation_step()),
+            1 if family.slider_step(first) <= family.maximum_first_step_for_secondary() => {
                 let deeper = deeper?;
                 if family.is_low_profile()
-                    && huntsman_slider_step(deeper).saturating_sub(huntsman_slider_step(first))
+                    && family
+                        .slider_step(deeper)
+                        .saturating_sub(family.slider_step(first))
                         < HUNTSMAN_STAGE_GAP_STEPS
                 {
                     return None;
@@ -1532,11 +1612,11 @@ impl SavedStageEdit {
             _ => return None,
         };
         Some(SavedActuationControl {
-            tenths: huntsman_slider_step(raw),
+            tenths: family.slider_step(raw).min(family.maximum_actuation_step()),
             min,
             max: family.maximum_actuation_step(),
             stage,
-            low_profile: family.is_low_profile(),
+            family,
             first,
             deeper,
             implicit_primary: current.is_none_or(|row| {
@@ -1669,22 +1749,22 @@ impl SavedStageEdit {
         let [Some(first), Some(_)] = current.thresholds.as_slice() else {
             return None;
         };
-        let custom = first.actuation != HUNTSMAN_DEFAULT_THRESHOLD.actuation;
+        let custom = first.actuation != family.default_threshold().actuation;
         let explicit = current
             .stage_assignments
             .first()
             .is_some_and(Option::is_some);
         let rapid = current.rapid_trigger.is_some();
-        let first_step = huntsman_slider_step(first.actuation);
+        let first_step = family.slider_step(first.actuation);
         if crate::synapse4::saved_keyboard_usage(input).is_none()
             || !family.admits_input(input)
-            || first.actuation < HUNTSMAN_ACTUATION_STEP
+            || first.actuation < family.minimum_actuation_step() * family.actuation_step()
             || current
                 .stage_assignments
                 .get(1)
                 .is_some_and(Option::is_some)
             || !(explicit || custom || rapid)
-            || first_step > family.maximum_actuation_step() - HUNTSMAN_STAGE_GAP_STEPS
+            || first_step > family.maximum_first_step_for_secondary()
             || other.is_some_and(|row| !row.has_two_thresholds())
         {
             return None;
@@ -1783,14 +1863,14 @@ impl SavedStageEdit {
         }
         match &self.change {
             SavedStageChange::RestoreDefault(context) if self.stage == 0 => {
-                return self.apply_default(keys, context);
+                return self.apply_default(family, keys, context);
             }
             SavedStageChange::AssignFirst { action, context }
                 if self.stage == 0
                     && self.expected.is_none()
                     && !matches!(action, SavedKeyboardAction::Macro { .. }) =>
             {
-                return self.apply_first_assignment(keys, action, context);
+                return self.apply_first_assignment(family, keys, action, context);
             }
             SavedStageChange::AssignDeeper { action, context }
                 if self.stage == 1
@@ -1800,7 +1880,7 @@ impl SavedStageEdit {
                 return self.apply_deeper_assignment(family, keys, action, context);
             }
             SavedStageChange::RemoveImplicitDeeper(context) if self.stage == 1 => {
-                return self.apply_implicit_removal(keys, context);
+                return self.apply_implicit_removal(family, keys, context);
             }
             SavedStageChange::SetActuation { tenths, context } => {
                 return self.apply_actuation(family, keys, *tenths, context);
@@ -1831,7 +1911,7 @@ impl SavedStageEdit {
                     return Err(WorkspaceError::Conflict);
                 }
                 key.stage_assignments[1] = None;
-                key.thresholds[1] = Some(HUNTSMAN_DEFAULT_THRESHOLD);
+                key.thresholds[1] = Some(family.default_threshold());
             }
             _ => return Err(unsupported()),
         }
@@ -1863,14 +1943,14 @@ impl SavedStageEdit {
             return Err(unsupported());
         }
         let (make, deeper) = control.makes_at(tenths);
-        let first = huntsman_saved_threshold(make);
+        let first = family.saved_threshold(make);
         let pos = huntsman_row_index(keys, &self.input_id, self.layer);
         if control.removes_row_at(make) {
             if let Some(pos) = pos {
                 keys.remove(pos);
             }
         } else {
-            let mut row = default_huntsman_row(&self.input_id, self.layer, &first);
+            let mut row = default_analog_row(family, &self.input_id, self.layer, &first);
             if let Some(current) = &context.current {
                 row.stage_assignments.clone_from(&current.stage_assignments);
                 if deeper.is_none() {
@@ -1878,9 +1958,9 @@ impl SavedStageEdit {
                 }
             }
             if let Some(deeper) = deeper {
-                row.thresholds[1] = Some(huntsman_saved_threshold(deeper));
+                row.thresholds[1] = Some(family.saved_threshold(deeper));
             }
-            let mirror = context.other.is_none() && make != HUNTSMAN_DEFAULT_THRESHOLD.actuation;
+            let mirror = context.other.is_none() && make != family.default_threshold().actuation;
             let paired_deeper = deeper.and_then(|_| row.stage_assignments[1].clone());
             if let Some(pos) = pos {
                 keys[pos] = row;
@@ -1889,21 +1969,22 @@ impl SavedStageEdit {
             }
             if mirror {
                 let mut other =
-                    default_huntsman_row(&self.input_id, self.layer.other_layer(), &first);
+                    default_analog_row(family, &self.input_id, self.layer.other_layer(), &first);
                 if let (Some(deeper), Some(action)) = (deeper, paired_deeper) {
-                    other.thresholds[1] = Some(huntsman_saved_threshold(deeper));
+                    other.thresholds[1] = Some(family.saved_threshold(deeper));
                     other.stage_assignments = vec![None, Some(action)];
                 }
                 keys.push(other);
                 return Ok(());
             }
         }
-        share_huntsman_first_threshold(keys, &self.input_id, self.layer, &first);
+        share_analog_first_threshold(family, keys, &self.input_id, self.layer, &first);
         Ok(())
     }
 
     fn apply_default(
         &self,
+        family: AnalogKeyboardModel,
         keys: &mut Vec<SavedKeyActuation>,
         context: &SavedPrimaryContext,
     ) -> Result<(), WorkspaceError> {
@@ -1918,14 +1999,14 @@ impl SavedStageEdit {
                 "Unsupported saved default reset".into(),
             ));
         };
-        let share_custom_actuation = first.actuation != HUNTSMAN_DEFAULT_THRESHOLD.actuation;
+        let share_custom_actuation = first.actuation != family.default_threshold().actuation;
         let retain_row = share_custom_actuation || current.rapid_trigger.is_some();
         let layers = [self.layer, self.layer.other_layer()];
         let layer_count = if self.resets_both_layers() { 2 } else { 1 };
         for &layer in &layers[..layer_count] {
             let pos = huntsman_row_index(keys, &self.input_id, layer);
             if retain_row {
-                let mut row = default_huntsman_row(&self.input_id, layer, first);
+                let mut row = default_analog_row(family, &self.input_id, layer, first);
                 row.rapid_trigger = current
                     .rapid_trigger
                     .clone()
@@ -1938,13 +2019,14 @@ impl SavedStageEdit {
             } else if let Some(pos) = pos {
                 keys.remove(pos);
             }
-            share_huntsman_first_threshold(keys, &self.input_id, layer, first);
+            share_analog_first_threshold(family, keys, &self.input_id, layer, first);
         }
         Ok(())
     }
 
     fn apply_first_assignment(
         &self,
+        family: AnalogKeyboardModel,
         keys: &mut Vec<SavedKeyActuation>,
         action: &SavedKeyboardAction,
         context: &SavedPrimaryContext,
@@ -1957,13 +2039,14 @@ impl SavedStageEdit {
                 "Unsupported first saved assignment".into(),
             ));
         }
+        let default = family.default_threshold();
         let first = context
             .current
             .as_ref()
             .and_then(|row| row.thresholds.first())
             .and_then(Option::as_ref)
-            .unwrap_or(&HUNTSMAN_DEFAULT_THRESHOLD);
-        let mut row = default_huntsman_row(&self.input_id, self.layer, first);
+            .unwrap_or(&default);
+        let mut row = default_analog_row(family, &self.input_id, self.layer, first);
         row.stage_assignments = vec![Some(action.clone()), None];
         row.rapid_trigger = context
             .current
@@ -1974,7 +2057,7 @@ impl SavedStageEdit {
         } else {
             keys.push(row);
         }
-        share_huntsman_first_threshold(keys, &self.input_id, self.layer, first);
+        share_analog_first_threshold(family, keys, &self.input_id, self.layer, first);
         Ok(())
     }
 
@@ -1997,7 +2080,7 @@ impl SavedStageEdit {
                 "Unsupported deeper saved assignment".into(),
             ));
         };
-        let first = normalise_huntsman_release(saved_first);
+        let first = family.saved_threshold(saved_first.actuation);
         let row = &mut keys[pos];
         row.thresholds = vec![Some(first.clone()), Some(family.default_deeper_threshold())];
         row.stage_assignments.resize(2, None);
@@ -2009,13 +2092,14 @@ impl SavedStageEdit {
             other.stage_assignments[0] = None;
             keys.push(other);
         } else {
-            share_huntsman_first_threshold(keys, &self.input_id, self.layer, &first);
+            share_analog_first_threshold(family, keys, &self.input_id, self.layer, &first);
         }
         Ok(())
     }
 
     fn apply_implicit_removal(
         &self,
+        family: AnalogKeyboardModel,
         keys: &mut Vec<SavedKeyActuation>,
         context: &SavedPrimaryContext,
     ) -> Result<(), WorkspaceError> {
@@ -2038,35 +2122,17 @@ impl SavedStageEdit {
         if Some(action) != self.expected.as_ref() {
             return Err(WorkspaceError::Conflict);
         }
-        let first = normalise_huntsman_release(saved_first);
-        if first.actuation == HUNTSMAN_DEFAULT_THRESHOLD.actuation && row.rapid_trigger.is_none() {
+        let first = family.saved_threshold(saved_first.actuation);
+        if first.actuation == family.default_threshold().actuation && row.rapid_trigger.is_none() {
             keys.remove(pos);
         } else {
             let row = &mut keys[pos];
-            row.thresholds = vec![Some(first.clone()), Some(HUNTSMAN_DEFAULT_THRESHOLD)];
+            row.thresholds = vec![Some(first.clone()), Some(family.default_threshold())];
             row.stage_assignments.clear();
         }
-        share_huntsman_first_threshold(keys, &self.input_id, self.layer, &first);
+        share_analog_first_threshold(family, keys, &self.input_id, self.layer, &first);
         Ok(())
     }
-}
-
-fn huntsman_slider_step(make: u16) -> u16 {
-    let step = u32::from(HUNTSMAN_ACTUATION_STEP);
-    ((u32::from(make) + step / 2) / step) as u16
-}
-
-fn huntsman_saved_threshold(make: u16) -> ActuationPair<u16> {
-    ActuationPair {
-        actuation: make,
-        release: make
-            .saturating_sub(HUNTSMAN_ACTUATION_STEP)
-            .max(HUNTSMAN_ACTUATION_STEP),
-    }
-}
-
-fn normalise_huntsman_release(first: &ActuationPair<u16>) -> ActuationPair<u16> {
-    huntsman_saved_threshold(first.actuation)
 }
 
 impl SavedKeyboardLayer {
@@ -2087,7 +2153,8 @@ fn huntsman_row_index(
         .position(|row| row.input_id == input && row.layer == layer)
 }
 
-fn share_huntsman_first_threshold(
+fn share_analog_first_threshold(
+    family: AnalogKeyboardModel,
     keys: &mut Vec<SavedKeyActuation>,
     input: &str,
     layer: SavedKeyboardLayer,
@@ -2096,8 +2163,8 @@ fn share_huntsman_first_threshold(
     let other = layer.other_layer();
     if let Some(pos) = huntsman_row_index(keys, input, other) {
         keys[pos].thresholds[0] = Some(first.clone());
-    } else if first.actuation != HUNTSMAN_DEFAULT_THRESHOLD.actuation {
-        keys.push(default_huntsman_row(input, other, first));
+    } else if first.actuation != family.default_threshold().actuation {
+        keys.push(default_analog_row(family, input, other, first));
     }
 }
 
@@ -2106,10 +2173,19 @@ fn default_huntsman_row(
     layer: SavedKeyboardLayer,
     first: &ActuationPair<u16>,
 ) -> SavedKeyActuation {
+    default_analog_row(AnalogKeyboardModel::HuntsmanV3Pro, input, layer, first)
+}
+
+fn default_analog_row(
+    family: AnalogKeyboardModel,
+    input: &str,
+    layer: SavedKeyboardLayer,
+    first: &ActuationPair<u16>,
+) -> SavedKeyActuation {
     SavedKeyActuation {
         input_id: input.into(),
         layer,
-        thresholds: vec![Some(first.clone()), Some(HUNTSMAN_DEFAULT_THRESHOLD)],
+        thresholds: vec![Some(first.clone()), Some(family.default_threshold())],
         stage_assignments: Vec::new(),
         rapid_trigger: None,
     }
