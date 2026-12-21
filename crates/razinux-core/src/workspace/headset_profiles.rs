@@ -78,6 +78,10 @@ impl SavedHeadsetModel {
         )
     }
 
+    pub const fn microphone_enhancements_exclusive(self) -> bool {
+        !self.supports_saved_playback_equalizer()
+    }
+
     pub fn enhancements_exclusive(self) -> bool {
         self == Self::KrakenV4 || !self.supports_saved_playback_equalizer()
     }
@@ -397,15 +401,30 @@ pub enum SavedMicrophoneControl {
     VolumeNormalisation,
     VoiceClarity,
     NoiseReduction,
+    Sensitivity,
 }
 
 impl SavedMicrophoneControl {
-    pub const ALL: [Self; 4] = [
+    const INDEPENDENT: [Self; 4] = [
         Self::Sidetone,
         Self::VolumeNormalisation,
         Self::VoiceClarity,
         Self::NoiseReduction,
     ];
+    const EXCLUSIVE: [Self; 4] = [
+        Self::VolumeNormalisation,
+        Self::VoiceClarity,
+        Self::NoiseReduction,
+        Self::Sensitivity,
+    ];
+
+    pub const fn choices(model: SavedHeadsetModel) -> &'static [Self] {
+        if model.microphone_enhancements_exclusive() {
+            &Self::EXCLUSIVE
+        } else {
+            &Self::INDEPENDENT
+        }
+    }
 
     pub const fn label(self) -> &'static str {
         match self {
@@ -413,6 +432,7 @@ impl SavedMicrophoneControl {
             Self::VolumeNormalisation => "Volume normalisation",
             Self::VoiceClarity => "Voice clarity",
             Self::NoiseReduction => "Ambient noise reduction",
+            Self::Sensitivity => "Microphone sensitivity",
         }
     }
 
@@ -423,6 +443,11 @@ impl SavedMicrophoneControl {
                 max: 100,
                 step: 1,
             },
+            Self::Sensitivity => crate::device::Range {
+                min: 1,
+                max: 5,
+                step: 1,
+            },
             _ => HEADSET_ENHANCEMENT_LEVEL,
         }
     }
@@ -431,37 +456,62 @@ impl SavedMicrophoneControl {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SavedMicrophoneSettings {
-    pub sidetone: SavedAudioLevel,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sidetone: Option<SavedAudioLevel>,
     pub volume_normalisation: SavedAudioLevel,
     pub voice_clarity: SavedAudioLevel,
     pub noise_reduction: SavedAudioLevel,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sensitivity: Option<SavedAudioLevel>,
 }
 
 impl SavedMicrophoneSettings {
-    pub fn setting(&self, control: SavedMicrophoneControl) -> SavedAudioLevel {
+    pub fn setting(&self, control: SavedMicrophoneControl) -> Option<SavedAudioLevel> {
         match control {
             SavedMicrophoneControl::Sidetone => self.sidetone,
-            SavedMicrophoneControl::VolumeNormalisation => self.volume_normalisation,
-            SavedMicrophoneControl::VoiceClarity => self.voice_clarity,
-            SavedMicrophoneControl::NoiseReduction => self.noise_reduction,
+            SavedMicrophoneControl::VolumeNormalisation => Some(self.volume_normalisation),
+            SavedMicrophoneControl::VoiceClarity => Some(self.voice_clarity),
+            SavedMicrophoneControl::NoiseReduction => Some(self.noise_reduction),
+            SavedMicrophoneControl::Sensitivity => self.sensitivity,
         }
     }
 
-    fn setting_mut(&mut self, control: SavedMicrophoneControl) -> &mut SavedAudioLevel {
+    fn setting_mut(&mut self, control: SavedMicrophoneControl) -> Option<&mut SavedAudioLevel> {
         match control {
-            SavedMicrophoneControl::Sidetone => &mut self.sidetone,
-            SavedMicrophoneControl::VolumeNormalisation => &mut self.volume_normalisation,
-            SavedMicrophoneControl::VoiceClarity => &mut self.voice_clarity,
-            SavedMicrophoneControl::NoiseReduction => &mut self.noise_reduction,
+            SavedMicrophoneControl::Sidetone => self.sidetone.as_mut(),
+            SavedMicrophoneControl::VolumeNormalisation => Some(&mut self.volume_normalisation),
+            SavedMicrophoneControl::VoiceClarity => Some(&mut self.voice_clarity),
+            SavedMicrophoneControl::NoiseReduction => Some(&mut self.noise_reduction),
+            SavedMicrophoneControl::Sensitivity => self.sensitivity.as_mut(),
         }
     }
 
-    pub fn set_enabled(&mut self, control: SavedMicrophoneControl, enabled: bool) {
-        self.setting_mut(control).enabled = enabled;
+    pub fn set_enabled(
+        &mut self,
+        model: SavedHeadsetModel,
+        control: SavedMicrophoneControl,
+        enabled: bool,
+    ) {
+        if !SavedMicrophoneControl::choices(model).contains(&control)
+            || self.setting(control).is_none()
+        {
+            return;
+        }
+        if enabled && model.microphone_enhancements_exclusive() {
+            for &other in SavedMicrophoneControl::choices(model) {
+                if let Some(setting) = self.setting_mut(other) {
+                    setting.enabled = other == control;
+                }
+            }
+        } else if let Some(setting) = self.setting_mut(control) {
+            setting.enabled = enabled;
+        }
     }
 
     pub fn set_level(&mut self, control: SavedMicrophoneControl, level: u16) -> bool {
-        let setting = self.setting_mut(control);
+        let Some(setting) = self.setting_mut(control) else {
+            return false;
+        };
         if !setting.enabled || !control.range().contains(level) {
             return false;
         }
@@ -472,10 +522,22 @@ impl SavedMicrophoneSettings {
         true
     }
 
-    fn validate(&self) -> bool {
-        SavedMicrophoneControl::ALL
-            .into_iter()
-            .all(|control| control.range().contains(self.setting(control).level))
+    fn validate(&self, model: SavedHeadsetModel) -> bool {
+        let exclusive = model.microphone_enhancements_exclusive();
+        if self.sensitivity.is_some() != exclusive || self.sidetone.is_some() == exclusive {
+            return false;
+        }
+        let mut enabled = 0;
+        for &control in SavedMicrophoneControl::choices(model) {
+            let Some(setting) = self.setting(control) else {
+                return false;
+            };
+            if !control.range().contains(setting.level) {
+                return false;
+            }
+            enabled += usize::from(setting.enabled);
+        }
+        !exclusive || enabled <= 1
     }
 }
 
@@ -631,9 +693,7 @@ impl ImportedHeadsetProfile {
                 "Invalid imported headset equaliser".into(),
             ));
         }
-        if !self.model.supports_saved_playback_equalizer()
-            && (self.playback_enhancements.is_none() || self.microphone.is_some())
-        {
+        if !self.model.supports_saved_playback_equalizer() && self.playback_enhancements.is_none() {
             return Err(WorkspaceError::Invalid(
                 "Invalid saved headset capabilities".into(),
             ));
@@ -650,7 +710,7 @@ impl ImportedHeadsetProfile {
         if self
             .microphone
             .as_ref()
-            .is_some_and(|settings| !settings.validate())
+            .is_some_and(|settings| !settings.validate(self.model))
         {
             return Err(WorkspaceError::Invalid(
                 "Invalid imported headset microphone settings".into(),

@@ -284,7 +284,14 @@ pub(crate) fn show_saved_audio(
                 Pos2::new(rect.left(), top),
                 Vec2::new(rect.width(), h::MICROPHONE_CARD_HEIGHT),
             );
-            show_saved_microphone(ui, card, id.with("microphone"), settings, interactive);
+            show_saved_microphone(
+                ui,
+                card,
+                id.with("microphone"),
+                headset.model,
+                settings,
+                interactive,
+            );
             top = card.bottom() + m::CARD_GAP;
         }
         if let Some(equalizer) = headset.microphone_equalizer.as_mut() {
@@ -498,6 +505,7 @@ fn show_saved_microphone(
     ui: &mut Ui,
     card: Rect,
     id: Id,
+    model: razinux_core::workspace::SavedHeadsetModel,
     settings: &mut razinux_core::workspace::SavedMicrophoneSettings,
     interactive: bool,
 ) {
@@ -505,19 +513,31 @@ fn show_saved_microphone(
     panel(ui, card);
     scope(ui, card.shrink(m::CARD_PADDING), id, |ui| {
         ui.label(egui::RichText::new("Microphone").font(FontRole::SectionHeading.id()));
+        if model.microphone_enhancements_exclusive() {
+            ui.label(
+                egui::RichText::new("One enhancement at a time.")
+                    .font(FontRole::Hint.id())
+                    .color(theme::MUTED),
+            );
+        }
         ui.add_enabled_ui(interactive, |ui| {
-            for row in SavedMicrophoneControl::ALL.chunks(2) {
+            for row in SavedMicrophoneControl::choices(model).chunks(2) {
                 ui.add_space(m::CARD_GAP);
                 ui.columns(2, |columns| {
                     for (column, &control) in columns.iter_mut().zip(row) {
                         let label = control.label();
-                        let mut enabled = settings.setting(control).enabled;
+                        let Some(setting) = settings.setting(control) else {
+                            continue;
+                        };
+                        let mut enabled = setting.enabled;
                         if w::toggle(column, id.with((label, "enabled")), label, &mut enabled)
                             .changed()
                         {
-                            settings.set_enabled(control, enabled);
+                            settings.set_enabled(model, control, enabled);
                         }
-                        let setting = settings.setting(control);
+                        let Some(setting) = settings.setting(control) else {
+                            continue;
+                        };
                         let mut level = setting.level;
                         column.add_enabled_ui(setting.enabled, |ui| {
                             let width = ui.available_width();

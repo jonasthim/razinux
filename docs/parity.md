@@ -643,3 +643,5 @@ The [BlackShark V2 Pro saved microphone investigation](research/blackshark-v2-pr
 The [BlackShark V2 Pro saved microphone EQ investigation](research/blackshark-v2-pro-saved-microphone-eq.md) adds the five original renderer modes and editable ten-band custom settings for both generations. The 1320 middleware factory and renderer expose different band frequencies. Physical DSP equivalence remains pending.
 
 The [BlackShark V3 saved playback enhancement investigation](research/blackshark-v3-saved-playback-enhancements.md) adds six PC, Xbox and PlayStation product profiles with their measured mutually exclusive enhancement controls. Other audio controls and physical endpoint application remain pending.
+
+The [BlackShark V3 saved microphone enhancement investigation](research/blackshark-v3-saved-microphone-enhancements.md) adds four mutually exclusive saved microphone controls for the same six products. Sidetone, microphone EQ, live input and DSP equivalence remain pending.
