@@ -7,9 +7,9 @@ use super::{
     saved_game_mode,
 };
 use crate::workspace::{
-    ActuationPair, AnalogKeyboardModel, ImportedKeyboardProfile, ProfileBundle, SavedKeyActuation,
-    SavedKeyboardAction, SavedKeyboardActuation, SavedKeyboardLayer, SavedRapidTrigger,
-    SavedSnapTap, SavedSnapTapMode,
+    ActuationPair, AnalogKeyboardModel, ImportedKeyboardProfile, ProfileBundle, SavedGameModeCombo,
+    SavedKeyActuation, SavedKeyboardAction, SavedKeyboardActuation, SavedKeyboardLayer,
+    SavedRapidTrigger, SavedSnapTap, SavedSnapTapMode,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -164,6 +164,7 @@ impl Synapse4File {
                     if family.supports_saved_alt_space() {
                         mode.alt_space_disabled =
                             value.get("isAltSpaceDisabled").and_then(Value::as_bool);
+                        mode.custom_combinations = custom_game_mode_combos(value);
                     }
                     Some(mode)
                 })
@@ -400,4 +401,45 @@ fn read_pair<T>(
         actuation: read_number(actuation)?,
         release: read_number(release)?,
     })
+}
+
+fn custom_game_mode_combos(value: &Value) -> Option<[SavedGameModeCombo; 3]> {
+    let rows = value
+        .get("customGameMode")
+        .and_then(|mode| mode.get("combos"))
+        .or_else(|| value.get("combos"))?
+        .as_array()?;
+    if rows.len() != 3 {
+        return None;
+    }
+    rows.iter()
+        .enumerate()
+        .map(|(index, row)| {
+            if row.get("id")?.as_u64()? != index as u64 {
+                return None;
+            }
+            let key = |name| -> Option<Option<String>> {
+                let value = row.get(name)?.as_str()?;
+                if value.is_empty() {
+                    Some(None)
+                } else if SavedGameModeCombo::choices().contains(&value) {
+                    Some(Some(value.to_owned()))
+                } else {
+                    None
+                }
+            };
+            let first_key = key("key1")?;
+            let second_key = key("key2")?;
+            if first_key.is_none() && second_key.is_some() {
+                return None;
+            }
+            Some(SavedGameModeCombo {
+                enabled: row.get("enabled")?.as_bool()?,
+                first_key,
+                second_key,
+            })
+        })
+        .collect::<Option<Vec<_>>>()?
+        .try_into()
+        .ok()
 }

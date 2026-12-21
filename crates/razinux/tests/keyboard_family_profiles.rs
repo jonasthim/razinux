@@ -417,7 +417,7 @@ fn original_keyboard_exports_reopen_with_the_correct_family_and_assignments() {
             if [565, 585, 631].contains(&product) || !model.supports_saved_game_mode() {
                 assert!(mode.is_none());
             } else {
-                let mode = mode.unwrap();
+                let mode = mode.as_ref().unwrap();
                 assert_eq!(
                     mode.state,
                     if is_edited {
@@ -474,7 +474,7 @@ fn original_keyboard_exports_reopen_with_the_correct_family_and_assignments() {
                     device,
                     expected: original,
                     assignments: changed.clone(),
-                    game_mode: mode.map(|expected| SavedGameModeEdit {
+                    game_mode: mode.clone().map(|expected| SavedGameModeEdit {
                         expected,
                         changes: vec![SavedGameModeSetting::Enabled(false)],
                     }),

@@ -1,6 +1,8 @@
 use super::*;
 use crate::ui::icons::Icon;
-use razinux_core::workspace::{SavedGameMode, SavedGameModeSetting, SavedGameModeState};
+use razinux_core::workspace::{
+    SavedGameMode, SavedGameModeComboSetting, SavedGameModeSetting, SavedGameModeState,
+};
 pub(super) fn show(
     ui: &mut Ui,
     rect: Rect,
@@ -262,11 +264,16 @@ fn saved_game_mode(
         ));
     }
     let row_height = theme::CONTROL_HEIGHT + m::CARD_GAP;
+    let combo_rows = if mode.custom_combinations.is_some() {
+        4.
+    } else {
+        0.
+    };
     let r = Rect::from_min_size(
         origin,
         Vec2::new(
             p::OVERVIEW_RIGHT,
-            k::GAME_CARD_HEIGHT + options.len() as f32 * row_height,
+            k::GAME_CARD_HEIGHT + (options.len() as f32 + combo_rows) * row_height,
         ),
     );
     card(
@@ -322,6 +329,123 @@ fn saved_game_mode(
             actions.push(PageAction::SavedGameMode(setting(checked)));
         }
         y += row_height;
+    }
+    if let Some(combos) = &mode.custom_combinations {
+        hint(
+            ui,
+            id.with("combo-title"),
+            Pos2::new(x, y),
+            "Custom combinations",
+        );
+        y += row_height;
+        let width = r.width() - m::CARD_PADDING * 2.;
+        let key_width = (width - m::TOGGLE_WIDTH - m::ICON_BUTTON - m::CARD_GAP * 3.) / 2.;
+        for (index, combo) in combos.iter().enumerate() {
+            let row_id = id.with(("combo", index));
+            let label = format!("Combination {}", index + 1);
+            let mut enabled = combo.enabled;
+            let bounds = Rect::from_min_size(
+                Pos2::new(x, y),
+                Vec2::new(m::TOGGLE_WIDTH, theme::CONTROL_HEIGHT),
+            );
+            if scope(ui, bounds, row_id.with("enable-scope"), |ui| {
+                ui.add_enabled_ui(interactive, |ui| {
+                    w::compact_toggle(ui, row_id.with("enable"), &label, &mut enabled)
+                })
+                .inner
+            })
+            .changed()
+            {
+                actions.push(PageAction::SavedGameMode(SavedGameModeSetting::Combo {
+                    index,
+                    change: SavedGameModeComboSetting::Enabled(enabled),
+                }));
+            }
+            let first_x = bounds.right() + m::CARD_GAP;
+            for (first, key_x, selected_key, caption) in [
+                (true, first_x, &combo.first_key, "First key"),
+                (
+                    false,
+                    first_x + key_width + m::CARD_GAP,
+                    &combo.second_key,
+                    "Second key",
+                ),
+            ] {
+                let names = mode.combo_choices(index, first);
+                let labels = names
+                    .iter()
+                    .map(|name| match *name {
+                        "DKM_KBMK_01" => "Previous track".into(),
+                        "DKM_KBMK_02" => "Play / pause".into(),
+                        "DKM_KBMK_03" => "Next track".into(),
+                        "DKM_KBMK_04" => "Dial click".into(),
+                        "DKM_KB_SIDE2" => "Left button 2".into(),
+                        "KEY_LEFT_GUI" => "Left Super".into(),
+                        _ => name.trim_start_matches("KEY_").replace('_', " "),
+                    })
+                    .collect::<Vec<_>>();
+                let mut choices = names
+                    .iter()
+                    .copied()
+                    .zip(labels.iter().map(String::as_str))
+                    .collect::<Vec<_>>();
+                if selected_key.is_none() {
+                    choices.insert(0, ("", "—"));
+                }
+                let mut selected = selected_key.as_deref().unwrap_or_default();
+                let field = Rect::from_min_size(
+                    Pos2::new(key_x, y),
+                    Vec2::new(key_width, theme::CONTROL_HEIGHT),
+                );
+                let changed = scope(ui, field, row_id.with((caption, "scope")), |ui| {
+                    ui.add_enabled_ui(interactive && combo.enabled, |ui| {
+                        w::dropdown(
+                            ui,
+                            row_id.with(caption),
+                            caption,
+                            &mut selected,
+                            &choices,
+                            key_width,
+                        )
+                    })
+                    .inner
+                })
+                .changed();
+                if changed && !selected.is_empty() {
+                    let change = if first {
+                        SavedGameModeComboSetting::FirstKey(selected.to_owned())
+                    } else {
+                        SavedGameModeComboSetting::SecondKey(selected.to_owned())
+                    };
+                    actions.push(PageAction::SavedGameMode(SavedGameModeSetting::Combo {
+                        index,
+                        change,
+                    }));
+                }
+            }
+            let clear = Rect::from_min_size(
+                Pos2::new(r.right() - m::CARD_PADDING - m::ICON_BUTTON, y),
+                Vec2::splat(m::ICON_BUTTON),
+            );
+            if interactive
+                && (combo.enabled || combo.first_key.is_some())
+                && w::icon_button(
+                    ui,
+                    row_id.with("clear"),
+                    clear,
+                    "Clear combination",
+                    Icon::Trash,
+                    theme::metrics::ICON_BUTTON / 2.,
+                )
+                .clicked()
+            {
+                actions.push(PageAction::SavedGameMode(SavedGameModeSetting::Combo {
+                    index,
+                    change: SavedGameModeComboSetting::Clear,
+                }));
+            }
+            y += row_height;
+        }
     }
     actions
 }

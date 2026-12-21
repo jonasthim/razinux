@@ -48,6 +48,11 @@ The 0.1.84 release consolidates five milestones with saved lighting and Game mod
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.89](docs/releases/v0.1.89.md) | Saved sidetone and three independent microphone enhancements for both BlackShark V2 Pro generations. | Microphone EQ and physical endpoint application remain pending. |
+| [0.1.88](docs/releases/v0.1.88.md) | Saved bass boost, sound normalisation and voice clarity for both BlackShark V2 Pro generations. | Microphone controls and physical DSP application remain pending. |
+| [0.1.87](docs/releases/v0.1.87.md) | Saved playback equaliser for BlackShark V2 Pro 2020 and 2023 with measured ranges. | Additional saved audio controls and endpoint application remain pending. |
+| [0.1.86](docs/releases/v0.1.86.md) | Reconstructed Game mode and custom combination report encoder and decoder from current product 741 driver. | Linux transport and physical application remain pending. |
+| [0.1.85](docs/releases/v0.1.85.md) | Saved three custom Game mode combination slots on Huntsman V3 Tenkeyless 8KHz. | Global enable and physical application remain pending. |
 | [0.1.84](docs/releases/v0.1.84.md) | Saved Alt+Space blocking preference on Huntsman V3 Tenkeyless 8KHz. | Custom combinations, global enable switch and physical application remain pending. |
 | [0.1.83](docs/releases/v0.1.83.md) | Saved brightness and model-specific quick effects for Huntsman V2 Analog and Huntsman V3 Pro Tenkeyless. | Physical application, per-key Chroma layers and live host sampling remain pending. |
 | [0.1.82](docs/releases/v0.1.82.md) | Saved Game mode focus and shortcut preferences for nine current analogue keyboards. | Device-wide switch, model-specific additional combinations and physical application remain pending. |

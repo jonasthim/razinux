@@ -2983,9 +2983,11 @@ fn blackwidow_game_mode_import_and_edits_match_the_reference_profiles() {
         (3, 4, vec![Enabled(true)]),
         (4, 5, vec![FocusOnly(false)]),
     ] {
-        workspace.edit(change(modes[before], edits)).unwrap();
+        workspace
+            .edit(change(modes[before].clone(), edits))
+            .unwrap();
         let current = &workspace.profiles[0].imported_keyboards[&device];
-        assert_eq!(current.game_mode(), Some(modes[after]));
+        assert_eq!(current.game_mode(), Some(modes[after].clone()));
         assert!(current.assignments().is_empty());
         assert!(workspace.profiles[0].devices.is_empty());
         let decoded = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
@@ -2996,7 +2998,7 @@ fn blackwidow_game_mode_import_and_edits_match_the_reference_profiles() {
     let before = workspace.clone();
     assert_eq!(
         workspace
-            .edit(change(modes[0], vec![Enabled(true)]))
+            .edit(change(modes[0].clone(), vec![Enabled(true)]))
             .unwrap_err(),
         WorkspaceError::Conflict
     );
@@ -4078,7 +4080,7 @@ fn huntsman_import_preserves_saved_game_mode_and_disabled_shortcuts() {
             unreachable!();
         };
         assert_eq!(
-            *game_mode,
+            game_mode.clone(),
             Some(SavedGameMode {
                 state,
                 focus_only,
@@ -4086,6 +4088,7 @@ fn huntsman_import_preserves_saved_game_mode_and_disabled_shortcuts() {
                 alt_tab_disabled: Some(other_shortcuts),
                 alt_f4_disabled: Some(other_shortcuts),
                 alt_space_disabled: None,
+                custom_combinations: None,
             })
         );
         assert_eq!(
@@ -4111,7 +4114,7 @@ fn huntsman_import_preserves_saved_game_mode_and_disabled_shortcuts() {
         unreachable!();
     };
     assert!(actuation.profile.is_none());
-    assert_eq!(game_mode.unwrap().state, InGame);
+    assert_eq!(game_mode.as_ref().unwrap().state, InGame);
 
     let Record::Decoded { payload, .. } = &mut file.profiles[0] else {
         unreachable!();
@@ -4171,7 +4174,7 @@ fn saved_huntsman_game_mode_edits_match_synapse_after_reenabling() {
         game_mode: Some(SavedGameModeEdit { expected, changes }),
     };
     assert!(matches!(
-        workspace.edit(edit(*stock, vec![AltTab(true)])),
+        workspace.edit(edit(stock.clone(), vec![AltTab(true)])),
         Err(WorkspaceError::Invalid(_))
     ));
     assert_eq!(workspace.export_profile(profile).unwrap(), original);
@@ -4182,13 +4185,13 @@ fn saved_huntsman_game_mode_edits_match_synapse_after_reenabling() {
         FocusOnly(true),
         Enabled(false),
     ];
-    workspace.edit(edit(*stock, steps)).unwrap();
+    workspace.edit(edit(stock.clone(), steps)).unwrap();
 
     let off = workspace.export_profile(profile).unwrap();
     let off_reference = file.draft_huntsman_actuation_profile(3).unwrap();
     assert_huntsman_saved_matches_reference(&off, &off_reference);
     assert_eq!(
-        workspace.edit(edit(*stock, vec![Enabled(true)])),
+        workspace.edit(edit(stock.clone(), vec![Enabled(true)])),
         Err(WorkspaceError::Conflict)
     );
     let ImportedKeyboardProfile::HuntsmanV3Pro {
@@ -4199,7 +4202,7 @@ fn saved_huntsman_game_mode_edits_match_synapse_after_reenabling() {
         unreachable!()
     };
     workspace
-        .edit(edit(*saved_off, vec![Enabled(true)]))
+        .edit(edit(saved_off.clone(), vec![Enabled(true)]))
         .unwrap();
     let enabled = workspace.export_profile(profile).unwrap();
     assert_huntsman_saved_matches_reference(
@@ -4214,7 +4217,7 @@ fn saved_huntsman_game_mode_edits_match_synapse_after_reenabling() {
         unreachable!()
     };
     workspace
-        .edit(edit(*saved_on, vec![FocusOnly(false)]))
+        .edit(edit(saved_on.clone(), vec![FocusOnly(false)]))
         .unwrap();
     let actual = workspace.export_profile(profile).unwrap();
     assert_huntsman_saved_matches_reference(
@@ -8982,7 +8985,7 @@ fn modern_analogue_game_mode_import_edits_only_saved_profile_preferences() {
             continuous_rapid_trigger: None,
             snap_tap: None,
             game_mode: Some(SavedGameModeEdit {
-                expected: mode,
+                expected: mode.clone(),
                 changes,
             }),
             brightness: None,
@@ -9038,7 +9041,7 @@ fn huntsman_741_import_matches_original_alt_space_export() {
         disabled,
         razinux_core::workspace::SavedGameMode {
             alt_space_disabled: Some(false),
-            ..initial
+            ..initial.clone()
         }
     );
     assert!(keyboard.edit_game_mode(SavedGameModeSetting::AltSpace(true)));
@@ -9048,4 +9051,118 @@ fn huntsman_741_import_matches_original_alt_space_export() {
         decode_profile(&encode_profile(&bundle).unwrap()).unwrap(),
         bundle
     );
+}
+
+#[test]
+fn huntsman_741_custom_combinations_follow_original_nested_exports_and_recording_rules() {
+    use razinux_core::workspace::{
+        SavedGameModeComboSetting as Combo, SavedGameModeEdit, SavedGameModeSetting as Mode,
+        WorkspaceError,
+    };
+    let source = Synapse4File::from_bytes(include_bytes!(
+        "fixtures/huntsman-741-custom-combinations.synapse4"
+    ))
+    .unwrap();
+    let original = source.draft_huntsman_actuation_profile(0).unwrap();
+    let original_mode = original
+        .profile
+        .imported_keyboards
+        .values()
+        .next()
+        .unwrap()
+        .game_mode()
+        .unwrap();
+    let expected = original_mode.custom_combinations.as_ref().unwrap();
+    assert_eq!(expected[0].first_key.as_deref(), Some("KEY_E"));
+    assert_eq!(expected[0].second_key.as_deref(), Some("KEY_F"));
+    assert!(expected[0].enabled && !expected[1].enabled && expected[2].enabled);
+    assert_eq!(expected[1].first_key.as_deref(), Some("KEY_LEFT_ALT"));
+    assert_eq!(expected[1].second_key.as_deref(), Some("KEY_G"));
+    assert_eq!(expected[2].first_key.as_deref(), Some("KEY_LEFT_GUI"));
+    assert_eq!(expected[2].second_key.as_deref(), Some("KEY_H"));
+    let stock = Synapse4File::from_bytes(include_bytes!(
+        "fixtures/keyboard-family-game-mode-741.synapse4"
+    ))
+    .unwrap();
+    let bundle = stock.draft_huntsman_actuation_profile(0).unwrap();
+    let (&device, keyboard) = bundle.profile.imported_keyboards.first_key_value().unwrap();
+    let initial_mode = keyboard.game_mode().unwrap();
+    assert!(
+        initial_mode
+            .custom_combinations
+            .as_ref()
+            .unwrap()
+            .iter()
+            .all(|row| !row.enabled && row.first_key.is_none() && row.second_key.is_none())
+    );
+    let mut desired = keyboard.clone();
+    let combo = |index, change| Mode::Combo { index, change };
+    let first = |key: &str| Combo::FirstKey(key.to_owned());
+    let second = |key: &str| Combo::SecondKey(key.to_owned());
+    let changes = vec![
+        combo(0, Combo::Enabled(true)),
+        combo(0, first("KEY_E")),
+        combo(0, second("KEY_F")),
+        combo(1, Combo::Enabled(true)),
+        combo(1, first("KEY_F")),
+        combo(1, first("KEY_LEFT_ALT")),
+        combo(1, second("KEY_G")),
+        combo(2, Combo::Enabled(true)),
+        combo(2, first("KEY_LEFT_GUI")),
+        combo(2, second("KEY_H")),
+        combo(1, Combo::Enabled(false)),
+    ];
+    for (index, change) in changes.iter().cloned().enumerate() {
+        assert!(desired.edit_game_mode(change));
+        if index == 4 {
+            assert!(!desired.edit_game_mode(combo(1, second("KEY_E"))));
+        }
+        if index == 5 {
+            assert!(!desired.edit_game_mode(combo(1, second("KEY_TAB"))));
+        }
+        if index == 7 {
+            assert!(!desired.edit_game_mode(combo(2, first("KEY_APPLICATION"))));
+        }
+    }
+    assert_eq!(
+        desired.game_mode().unwrap().custom_combinations.as_ref(),
+        Some(expected)
+    );
+    let mut workspace = Workspace::default();
+    let profile = workspace
+        .import_profile(bundle, ImportConflict::Reject)
+        .unwrap();
+    let edit = |expected, changes| WorkspaceEdit::EditHuntsmanSettings {
+        profile,
+        device,
+        changes: vec![],
+        continuous_rapid_trigger: None,
+        snap_tap: None,
+        game_mode: Some(SavedGameModeEdit { expected, changes }),
+        brightness: None,
+        quick_effect: None,
+    };
+    workspace.edit(edit(initial_mode.clone(), changes)).unwrap();
+    assert_eq!(
+        workspace
+            .export_profile(profile)
+            .unwrap()
+            .profile
+            .imported_keyboards[&device],
+        desired
+    );
+    assert!(matches!(
+        workspace.edit(edit(initial_mode, vec![combo(0, Combo::Clear)])),
+        Err(WorkspaceError::Conflict)
+    ));
+    let saved = desired.game_mode().unwrap();
+    assert!(desired.edit_game_mode(combo(1, Combo::Clear)));
+    workspace
+        .edit(edit(saved, vec![combo(1, Combo::Clear)]))
+        .unwrap();
+    let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+    assert_eq!(reopened.profiles[0].imported_keyboards[&device], desired);
+    assert!(desired.edit_game_mode(Mode::FocusOnly(false)));
+    assert!(desired.edit_game_mode(combo(1, Combo::Enabled(true))));
+    assert!(!desired.edit_game_mode(combo(1, first("KEY_LEFT_GUI"))));
 }

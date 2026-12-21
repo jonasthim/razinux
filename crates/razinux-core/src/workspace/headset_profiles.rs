@@ -13,6 +13,8 @@ const STANDARD_PRESETS: [&str; 4] = ["game", "movie", "music", "custom"];
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
 pub enum SavedHeadsetModel {
+    BlackSharkV2Pro2020,
+    BlackSharkV2Pro2023,
     BlackSharkV2HyperSpeed,
     KrakenV3Pro,
     KrakenV4,
@@ -21,6 +23,8 @@ pub enum SavedHeadsetModel {
 impl SavedHeadsetModel {
     pub fn from_product(product: u32) -> Option<Self> {
         match product {
+            1320 => Some(Self::BlackSharkV2Pro2020),
+            1365 => Some(Self::BlackSharkV2Pro2023),
             1390 => Some(Self::BlackSharkV2HyperSpeed),
             1325 => Some(Self::KrakenV3Pro),
             1387 => Some(Self::KrakenV4),
@@ -30,10 +34,23 @@ impl SavedHeadsetModel {
 
     pub fn name(self) -> &'static str {
         match self {
+            Self::BlackSharkV2Pro2020 => "Razer BlackShark V2 Pro (2020)",
+            Self::BlackSharkV2Pro2023 => "Razer BlackShark V2 Pro (2023)",
             Self::BlackSharkV2HyperSpeed => "Razer BlackShark V2 HyperSpeed",
             Self::KrakenV3Pro => "Razer Kraken V3 Pro",
             Self::KrakenV4 => "Razer Kraken V4",
         }
+    }
+
+    pub fn playback_eq_gain_db(self) -> std::ops::RangeInclusive<i8> {
+        match self {
+            Self::BlackSharkV2Pro2023 => -5..=5,
+            _ => HEADSET_EQ_GAIN_DB,
+        }
+    }
+
+    pub fn supports_saved_microphone_equalizer(self) -> bool {
+        !matches!(self, Self::BlackSharkV2Pro2020 | Self::BlackSharkV2Pro2023)
     }
 
     pub fn enhancements_exclusive(self) -> bool {
@@ -42,7 +59,9 @@ impl SavedHeadsetModel {
 
     fn esports_presets(self) -> Option<[&'static str; 5]> {
         let fortnite = match self {
-            Self::BlackSharkV2HyperSpeed => "fortnite",
+            Self::BlackSharkV2Pro2020
+            | Self::BlackSharkV2Pro2023
+            | Self::BlackSharkV2HyperSpeed => "fortnite",
             Self::KrakenV3Pro => "fornite",
             Self::KrakenV4 => return None,
         };
@@ -90,7 +109,7 @@ pub struct SavedHeadsetEqBank {
 }
 
 impl SavedHeadsetEqBank {
-    fn validate(&self, expected: &[&str]) -> bool {
+    fn validate(&self, expected: &[&str], model: SavedHeadsetModel) -> bool {
         self.presets.len() == expected.len()
             && self
                 .presets
@@ -102,10 +121,10 @@ impl SavedHeadsetEqBank {
                 .presets
                 .iter()
                 .any(|preset| preset.name == self.selected)
-            && self
-                .presets
-                .iter()
-                .all(|preset| valid_gains(&preset.default_db) && valid_gains(&preset.current_db))
+            && self.presets.iter().all(|preset| {
+                valid_playback_gains(model, &preset.default_db)
+                    && valid_playback_gains(model, &preset.current_db)
+            })
     }
 
     fn selected_preset(&self) -> Option<&SavedHeadsetEqPreset> {
@@ -113,6 +132,11 @@ impl SavedHeadsetEqBank {
             .iter()
             .find(|preset| preset.name == self.selected)
     }
+}
+
+fn valid_playback_gains(model: SavedHeadsetModel, gains: &[i8; 10]) -> bool {
+    let range = model.playback_eq_gain_db();
+    gains.iter().all(|gain| range.contains(gain))
 }
 
 fn valid_gains(gains: &[i8; 10]) -> bool {
@@ -174,8 +198,8 @@ impl SavedHeadsetEqualizer {
         true
     }
 
-    pub fn set_current_gains(&mut self, gains: [i8; 10]) -> bool {
-        if !valid_gains(&gains) {
+    pub fn set_current_gains(&mut self, model: SavedHeadsetModel, gains: [i8; 10]) -> bool {
+        if !valid_playback_gains(model, &gains) {
             return false;
         }
         let Some(bank) = self.selected_bank_mut() else {
@@ -193,11 +217,11 @@ impl SavedHeadsetEqualizer {
         true
     }
 
-    pub fn restore_selected_defaults(&mut self) -> bool {
+    pub fn restore_selected_defaults(&mut self, model: SavedHeadsetModel) -> bool {
         let Some(preset) = self.selected_preset() else {
             return false;
         };
-        self.set_current_gains(preset.default_db)
+        self.set_current_gains(model, preset.default_db)
     }
 
     fn selected_bank_mut(&mut self) -> Option<&mut SavedHeadsetEqBank> {
@@ -232,9 +256,9 @@ impl SavedHeadsetEqualizer {
     }
 
     fn validate(&self, model: SavedHeadsetModel) -> bool {
-        self.standard.validate(&STANDARD_PRESETS)
+        self.standard.validate(&STANDARD_PRESETS, model)
             && match (&self.esports, model.esports_presets()) {
-                (Some(bank), Some(expected)) => bank.validate(&expected),
+                (Some(bank), Some(expected)) => bank.validate(&expected, model),
                 (None, None) => self.selected_mode == SavedHeadsetEqMode::Standard,
                 _ => false,
             }
@@ -242,7 +266,7 @@ impl SavedHeadsetEqualizer {
             && self
                 .current_frequency_data_db
                 .as_ref()
-                .is_none_or(valid_gains)
+                .is_none_or(|gains| valid_playback_gains(model, gains))
     }
 }
 
@@ -455,6 +479,7 @@ impl SavedMicrophoneEqMode {
     pub const fn choices(model: SavedHeadsetModel) -> &'static [Self] {
         match model {
             SavedHeadsetModel::KrakenV4 => &Self::PRESETS,
+            SavedHeadsetModel::BlackSharkV2Pro2020 | SavedHeadsetModel::BlackSharkV2Pro2023 => &[],
             _ => &Self::EDITABLE,
         }
     }
@@ -469,9 +494,12 @@ impl SavedMicrophoneEqMode {
         }
     }
 
-    fn preset(self, model: SavedHeadsetModel) -> [i8; 10] {
+    fn preset(self, model: SavedHeadsetModel) -> Option<[i8; 10]> {
         use SavedHeadsetModel::*;
-        match (model, self) {
+        if !Self::choices(model).contains(&self) {
+            return None;
+        }
+        Some(match (model, self) {
             (_, Self::Default | Self::Custom) => [0; 10],
             (BlackSharkV2HyperSpeed, Self::MicBoost) => [2, 4, 6, 7, 7, 7, 7, 6, 4, 2],
             (KrakenV3Pro, Self::MicBoost) => [0, 2, 3, 4, 5, 5, 5, 4, 3, 1],
@@ -483,7 +511,8 @@ impl SavedMicrophoneEqMode {
             (BlackSharkV2HyperSpeed, Self::Conference) => [-8, -6, -5, -3, -1, 1, 3, 2, 1, 0],
             (KrakenV3Pro, Self::Conference) => [-8, -7, -5, -3, -1, 1, 3, 2, 1, 0],
             (KrakenV4, Self::Conference) => [-6, -4, -2, 0, 1, 2, 2, 2, 2, 1],
-        }
+            (BlackSharkV2Pro2020 | BlackSharkV2Pro2023, _) => return None,
+        })
     }
 }
 
@@ -496,9 +525,12 @@ pub struct SavedMicrophoneEqualizer {
 }
 
 impl SavedMicrophoneEqualizer {
-    pub fn gains(&self, model: SavedHeadsetModel) -> [i8; 10] {
+    pub fn gains(&self, model: SavedHeadsetModel) -> Option<[i8; 10]> {
+        if !SavedMicrophoneEqMode::choices(model).contains(&self.selected_mode) {
+            return None;
+        }
         if self.selected_mode == SavedMicrophoneEqMode::Custom {
-            self.custom_db.unwrap_or([0; 10])
+            Some(self.custom_db.unwrap_or([0; 10]))
         } else {
             self.selected_mode.preset(model)
         }
@@ -516,7 +548,9 @@ impl SavedMicrophoneEqualizer {
     }
 
     pub fn set_gains(&mut self, model: SavedHeadsetModel, gains: [i8; 10]) -> bool {
-        if model == SavedHeadsetModel::KrakenV4 || !valid_gains(&gains) {
+        if !SavedMicrophoneEqMode::choices(model).contains(&SavedMicrophoneEqMode::Custom)
+            || !valid_gains(&gains)
+        {
             return false;
         }
         self.selected_mode = SavedMicrophoneEqMode::Custom;
@@ -559,6 +593,12 @@ impl ImportedHeadsetProfile {
         if !self.playback_equalizer.validate(self.model) {
             return Err(WorkspaceError::Invalid(
                 "Invalid imported headset equaliser".into(),
+            ));
+        }
+        if !self.model.supports_saved_microphone_equalizer() && self.microphone_equalizer.is_some()
+        {
+            return Err(WorkspaceError::Invalid(
+                "Saved microphone equaliser is unavailable for this model".into(),
             ));
         }
         if self

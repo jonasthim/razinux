@@ -65,8 +65,10 @@ impl Synapse4File {
             }
             _ => None,
         };
-        let microphone_equalizer = payload
-            .get("micEqualizer")
+        let microphone_equalizer = model
+            .supports_saved_microphone_equalizer()
+            .then(|| payload.get("micEqualizer"))
+            .flatten()
             .and_then(|value| MicrophoneEqualizer::deserialize(value).ok())
             .and_then(|eq| eq.into_saved(model));
         let bundle = ProfileBundle::unbound_headset(
