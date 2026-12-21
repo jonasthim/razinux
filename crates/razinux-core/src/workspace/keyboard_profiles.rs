@@ -84,6 +84,10 @@ pub enum DigitalKeyboardModel {
     OrnataV3XProduct674,
     HuntsmanV3XTenkeyless,
     BlackWidowV3Tenkeyless,
+    BlackWidowLite,
+    ProType,
+    TurretXboxOne,
+    TurretGearsOfWar5,
 }
 
 impl DigitalKeyboardModel {
@@ -126,6 +130,10 @@ impl DigitalKeyboardModel {
             674 => Some(Self::OrnataV3XProduct674),
             689 => Some(Self::HuntsmanV3XTenkeyless),
             2596 => Some(Self::BlackWidowV3Tenkeyless),
+            565 => Some(Self::BlackWidowLite),
+            585 => Some(Self::ProType),
+            574 => Some(Self::TurretXboxOne),
+            2595 => Some(Self::TurretGearsOfWar5),
             _ => None,
         }
     }
@@ -169,15 +177,33 @@ impl DigitalKeyboardModel {
             Self::OrnataV3XProduct674 => "Razer Ornata V3 X",
             Self::HuntsmanV3XTenkeyless => "Razer Huntsman V3 X Tenkeyless",
             Self::BlackWidowV3Tenkeyless => "RAZER BLACKWIDOW V3 TENKEYLESS",
+            Self::BlackWidowLite => "Razer BlackWidow Lite",
+            Self::ProType => "Razer Pro Type",
+            Self::TurretXboxOne => "Turret Keyboard Xbox One Edition",
+            Self::TurretGearsOfWar5 => "Turret Keyboard Gears Of War 5 Edition",
         }
     }
 
     pub fn supports_saved_brightness(self) -> bool {
-        !matches!(self, Self::HuntsmanElite)
+        !matches!(
+            self,
+            Self::HuntsmanElite
+                | Self::BlackWidowLite
+                | Self::ProType
+                | Self::TurretXboxOne
+                | Self::TurretGearsOfWar5
+        )
     }
 
     pub fn supports_saved_effects(self) -> bool {
-        !matches!(self, Self::HuntsmanElite)
+        !matches!(
+            self,
+            Self::HuntsmanElite
+                | Self::BlackWidowLite
+                | Self::ProType
+                | Self::TurretXboxOne
+                | Self::TurretGearsOfWar5
+        )
     }
 
     pub fn saved_effect_limits(self) -> SavedEffectLimits {
@@ -223,13 +249,16 @@ impl DigitalKeyboardModel {
             | Self::PokemonPikachuBacklit
             | Self::OrnataV3XProduct660
             | Self::OrnataV3Product673
-            | Self::OrnataV3XProduct674 => FULL_SIZE_DIGITAL_INPUTS,
+            | Self::OrnataV3XProduct674
+            | Self::ProType => FULL_SIZE_DIGITAL_INPUTS,
             Self::HuntsmanV2Tenkeyless
             | Self::BlackWidowTeChroma
             | Self::HuntsmanTournamentEdition
             | Self::BlackWidowXTenkeyless
             | Self::HuntsmanV3XTenkeyless
-            | Self::BlackWidowV3Tenkeyless => TENKEYLESS_DIGITAL_INPUTS,
+            | Self::BlackWidowV3Tenkeyless
+            | Self::BlackWidowLite => TENKEYLESS_DIGITAL_INPUTS,
+            Self::TurretXboxOne | Self::TurretGearsOfWar5 => TURRET_DIGITAL_INPUTS,
             Self::DeathStalkerV2ProTenkeyless | Self::OrnataV3Tenkeyless => {
                 TENKEYLESS_WITHOUT_SYSTEM_KEYS_INPUTS
             }
@@ -251,6 +280,12 @@ const TENKEYLESS_DIGITAL_INPUTS: &[u8] = &[
     29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 51, 52, 53,
     54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77,
     78, 79, 80, 81, 82, 101, 224, 225, 226, 228, 229, 230,
+];
+const TURRET_DIGITAL_INPUTS: &[u8] = &[
+    4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
+    29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 51, 52, 53,
+    54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77,
+    78, 79, 80, 81, 82, 101, 224, 225, 226, 229, 230,
 ];
 const TENKEYLESS_WITHOUT_SYSTEM_KEYS_INPUTS: &[u8] = &[
     4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,

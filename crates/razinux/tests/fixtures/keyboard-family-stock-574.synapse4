@@ -1,0 +1,13 @@
+{
+  "productId": 574,
+  "deviceName": "Turret Keyboard Xbox One Edition",
+  "category": "KEYBOARD",
+  "profiles": [
+    {
+      "name": "Stock 574",
+      "payload": "eyJndWlkIjoiZml4dHVyZS01NzQiLCJuYW1lIjoiU3RvY2sgNTc0Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjozfSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sImxlZFBvd2VyU2V0dGluZ3MiOnsiaWRsZVN0YXRlIjoxLCJpZGxlVmFsdWUiOjYwfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJzbGVlcE1vZGVJblNlY29uZHMiOjE1LCJsb3dQb3dlck1vZGUiOjMwLCJtYXBwaW5ncyI6W119",
+      "hash": "d706be156c73b78c3832ba79ab498847"
+    }
+  ],
+  "macros": []
+}

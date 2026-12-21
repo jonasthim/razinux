@@ -270,6 +270,34 @@ fn original_keyboard_exports_reopen_with_the_correct_family_and_assignments() {
             include_bytes!("fixtures/keyboard-family-stock-2596.synapse4").as_slice(),
             include_bytes!("fixtures/keyboard-family-edited-2596.synapse4").as_slice(),
         ),
+        (
+            565,
+            DigitalKeyboardModel::BlackWidowLite,
+            85,
+            include_bytes!("fixtures/keyboard-family-stock-565.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-565.synapse4").as_slice(),
+        ),
+        (
+            585,
+            DigitalKeyboardModel::ProType,
+            102,
+            include_bytes!("fixtures/keyboard-family-stock-585.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-585.synapse4").as_slice(),
+        ),
+        (
+            574,
+            DigitalKeyboardModel::TurretXboxOne,
+            84,
+            include_bytes!("fixtures/keyboard-family-stock-574.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-574.synapse4").as_slice(),
+        ),
+        (
+            2595,
+            DigitalKeyboardModel::TurretGearsOfWar5,
+            84,
+            include_bytes!("fixtures/keyboard-family-stock-2595.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-2595.synapse4").as_slice(),
+        ),
     ] {
         for (is_edited, bytes) in [(false, stock), (true, edited)] {
             let file = Synapse4File::from_bytes(bytes).unwrap();
@@ -287,17 +315,22 @@ fn original_keyboard_exports_reopen_with_the_correct_family_and_assignments() {
             if !model.supports_saved_effects() {
                 assert!(keyboard.quick_effect().is_none());
             }
-            let mode = keyboard.game_mode().unwrap();
-            assert_eq!(
-                mode.state,
-                if is_edited {
-                    SavedGameModeState::InGame
-                } else {
-                    SavedGameModeState::Off
-                }
-            );
-            assert_eq!(mode.alt_tab_disabled, Some(is_edited));
-            assert_eq!(mode.alt_f4_disabled, Some(is_edited));
+            let mode = keyboard.game_mode();
+            if [565, 585].contains(&product) {
+                assert!(mode.is_none());
+            } else {
+                let mode = mode.unwrap();
+                assert_eq!(
+                    mode.state,
+                    if is_edited {
+                        SavedGameModeState::InGame
+                    } else {
+                        SavedGameModeState::Off
+                    }
+                );
+                assert_eq!(mode.alt_tab_disabled, Some(is_edited));
+                assert_eq!(mode.alt_f4_disabled, Some(is_edited));
+            }
             if !is_edited {
                 assert!(keyboard.assignments().is_empty());
                 continue;
@@ -343,8 +376,8 @@ fn original_keyboard_exports_reopen_with_the_correct_family_and_assignments() {
                     device,
                     expected: original,
                     assignments: changed.clone(),
-                    game_mode: Some(SavedGameModeEdit {
-                        expected: mode,
+                    game_mode: mode.map(|expected| SavedGameModeEdit {
+                        expected,
                         changes: vec![SavedGameModeSetting::Enabled(false)],
                     }),
                     brightness: None,
@@ -355,7 +388,10 @@ fn original_keyboard_exports_reopen_with_the_correct_family_and_assignments() {
             assert_eq!(reopened, workspace);
             let keyboard = &reopened.profiles[0].imported_keyboards[&device];
             assert_eq!(keyboard.assignments(), changed);
-            assert_eq!(keyboard.game_mode().unwrap().state, SavedGameModeState::Off);
+            assert_eq!(
+                keyboard.game_mode().map(|mode| mode.state),
+                mode.map(|_| SavedGameModeState::Off)
+            );
         }
     }
 }

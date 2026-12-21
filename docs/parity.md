@@ -579,3 +579,5 @@ The regular [0.1.50 release](releases.md#verified-0150-release) passed 22 packag
 The [additional Ornata and Huntsman investigation](research/remaining-digital-keyboards-iii.md) adds saved ordinary-key assignments, both layers, linked macros and Game mode for five products, including same-name Ornata variants. Physical application, special keys, Lighting and Huntsman polling remain pending.
 
 The [additional Ornata, Huntsman and BlackWidow lighting investigation](research/remaining-digital-keyboards-iii-lighting.md) extends saved brightness and model-specific effect choices to the same five products. Physical application and per-key effect execution remain pending.
+
+The [additional BlackWidow Lite, Pro Type and Turret investigation](research/remaining-digital-keyboards-iv.md) adds saved ordinary-key assignments, both layers and linked macros for four products, including Game mode and measured compact tenkeyless geometry on the Turret models. Physical application, special keys and Lighting remain pending.
