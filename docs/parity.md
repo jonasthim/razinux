@@ -711,3 +711,7 @@ The [Nommo V2 subwoofer investigation](research/nommo-v2-saved-subwoofer.md) add
 The [Leviathan V2 playback equaliser investigation](research/leviathan-v2-saved-playback-eq.md) adds saved EQ for both products. Physical speaker application remains pending.
 
 The [Leviathan V2 spatial audio investigation](research/leviathan-v2-saved-spatial-audio.md) adds saved spatial audio and the measured Standard EQ reapplication. Physical spatial rendering remains pending.
+
+The [Leviathan V2 centre focus investigation](research/leviathan-v2-center-focus.md) adds saved centre focus using its reference toggle and stored level semantics. Physical rendering remains pending.
+
+The [Leviathan V2 dialogue filter investigation](research/leviathan-v2-dialogue-filter.md) validates the independent Rust variable dialogue filter for both driver builds at 44.1 and 48 kHz and six decoded native levels. Complete speaker signal-flow routing and physical audio application remain pending.
