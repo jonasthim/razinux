@@ -1029,3 +1029,65 @@ fn barracuda_profiles_admit_only_the_measured_playback_equalizer() {
         assert!(profile.game_chat_balance.is_none());
     }
 }
+
+#[test]
+fn barracuda_v2_x_matches_original_default_bank_and_six_db_range() {
+    let stock = Synapse4File::from_bytes(include_bytes!("fixtures/headset-stock-1459.synapse4"))
+        .unwrap()
+        .draft_headset_profile(0)
+        .unwrap();
+    let measured = Synapse4File::from_bytes(include_bytes!(
+        "fixtures/headset-editor-sequence-1459.synapse4"
+    ))
+    .unwrap()
+    .draft_headset_profile(0)
+    .unwrap();
+    let (&device, before) = stock.profile.imported_headsets.first_key_value().unwrap();
+    let before = before.clone();
+    let mut edited = before.clone();
+    let model = SavedHeadsetModel::BarracudaV2X;
+    assert_eq!(edited.model, model);
+    assert!(edited.playback_enhancements.is_none());
+    assert!(edited.microphone.is_none());
+    assert!(edited.microphone_equalizer.is_none());
+    let eq = edited.playback_equalizer.as_mut().unwrap();
+    assert_eq!(eq.selected_preset().unwrap().label(), "Default");
+    assert!(eq.esports.is_none());
+    assert!(!eq.select_preset("custom"));
+    assert!(!eq.select_mode(SavedHeadsetEqMode::Esports));
+    assert!(eq.select_preset("movie"));
+    let movie = eq.selected_preset().unwrap().default_db;
+    let mut gains = movie;
+    gains[0] = 6;
+    gains[9] = -6;
+    assert!(eq.set_current_gains(model, gains));
+    assert!(!eq.set_current_gains(model, [7; 10]));
+    assert!(eq.restore_selected_defaults(model));
+    assert_eq!(eq.selected_preset().unwrap().current_db, movie);
+    assert!(eq.set_current_gains(model, [0; 10]));
+    assert!(eq.select_preset("default"));
+    assert!(eq.set_current_gains(model, CHANGED));
+    assert_eq!(
+        &edited,
+        measured
+            .profile
+            .imported_headsets
+            .first_key_value()
+            .unwrap()
+            .1
+    );
+    let mut workspace = Workspace::default();
+    let profile = workspace
+        .import_profile(stock, ImportConflict::Reject)
+        .unwrap();
+    workspace
+        .edit(WorkspaceEdit::EditSavedHeadsetAudio {
+            profile,
+            device,
+            expected: before,
+            edited: edited.clone(),
+        })
+        .unwrap();
+    let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+    assert_eq!(reopened.profiles[0].imported_headsets[&device], edited);
+}

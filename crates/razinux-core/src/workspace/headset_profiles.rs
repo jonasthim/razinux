@@ -29,6 +29,7 @@ pub enum SavedHeadsetModel {
     KrakenV4,
     BarracudaPro,
     Barracuda24,
+    BarracudaV2X,
 }
 
 impl SavedHeadsetModel {
@@ -50,6 +51,7 @@ impl SavedHeadsetModel {
             1387 => Some(Self::KrakenV4),
             1337 => Some(Self::BarracudaPro),
             1339 => Some(Self::Barracuda24),
+            1459 => Some(Self::BarracudaV2X),
             _ => None,
         }
     }
@@ -72,12 +74,14 @@ impl SavedHeadsetModel {
             Self::KrakenV4 => "Razer Kraken V4",
             Self::BarracudaPro => "Razer Barracuda Pro",
             Self::Barracuda24 => "Razer Barracuda 2.4",
+            Self::BarracudaV2X => "Razer Barracuda V2 X",
         }
     }
 
     pub fn playback_eq_gain_db(self) -> std::ops::RangeInclusive<i8> {
         match self {
             Self::BlackSharkV2Pro2023 => -5..=5,
+            Self::BarracudaV2X => -6..=6,
             _ => HEADSET_EQ_GAIN_DB,
         }
     }
@@ -95,15 +99,22 @@ impl SavedHeadsetModel {
                 | Self::KrakenV4
                 | Self::BarracudaPro
                 | Self::Barracuda24
+                | Self::BarracudaV2X
         )
     }
 
     pub const fn supports_saved_playback_enhancements(self) -> bool {
-        !matches!(self, Self::BarracudaPro | Self::Barracuda24)
+        !matches!(
+            self,
+            Self::BarracudaPro | Self::Barracuda24 | Self::BarracudaV2X
+        )
     }
 
     pub const fn supports_saved_microphone_enhancements(self) -> bool {
-        !matches!(self, Self::BarracudaPro | Self::Barracuda24)
+        !matches!(
+            self,
+            Self::BarracudaPro | Self::Barracuda24 | Self::BarracudaV2X
+        )
     }
 
     pub const fn supports_saved_game_chat_balance(self) -> bool {
@@ -124,6 +135,13 @@ impl SavedHeadsetModel {
 
     pub fn enhancements_exclusive(self) -> bool {
         self == Self::KrakenV4 || !self.supports_saved_playback_equalizer()
+    }
+
+    fn standard_presets(self) -> &'static [&'static str] {
+        match self {
+            Self::BarracudaV2X => &["default", "game", "movie", "music"],
+            _ => &STANDARD_PRESETS,
+        }
     }
 
     fn esports_presets(self) -> Option<[&'static str; 5]> {
@@ -159,6 +177,7 @@ pub struct SavedHeadsetEqPreset {
 impl SavedHeadsetEqPreset {
     pub fn label(&self) -> &str {
         match self.name.as_str() {
+            "default" => "Default",
             "game" => "Game",
             "movie" => "Movie",
             "music" => "Music",
@@ -328,7 +347,7 @@ impl SavedHeadsetEqualizer {
     }
 
     fn validate(&self, model: SavedHeadsetModel) -> bool {
-        self.standard.validate(&STANDARD_PRESETS, model)
+        self.standard.validate(model.standard_presets(), model)
             && match (&self.esports, model.esports_presets()) {
                 (Some(bank), Some(expected)) => bank.validate(&expected, model),
                 (None, None) => self.selected_mode == SavedHeadsetEqMode::Standard,

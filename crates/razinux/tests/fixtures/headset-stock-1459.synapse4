@@ -1,0 +1,12 @@
+{
+  "productId": 1459,
+  "deviceName": "Razer Barracuda V2 X",
+  "category": "AUDIO",
+  "profiles": [
+    {
+      "name": "Stock 1459",
+      "payload": "eyJndWlkIjoiZml4dHVyZS0xNDU5IiwibmFtZSI6IlN0b2NrIDE0NTkiLCJhdWRpb0VxdWFsaXplciI6eyJzZWxlY3RlZE1vZGUiOiJzdGFuZGFyZCIsInByZXNldHMiOnsic2VsZWN0ZWRQcmVzZXQiOnsic3RhbmRhcmQiOiJkZWZhdWx0In0sInN0YW5kYXJkIjpbeyJuYW1lIjoiZGVmYXVsdCIsImRlZmF1bHQiOlswLDAsMCwwLDAsMCwwLDAsMCwwXSwiY3VycmVudCI6WzAsMCwwLDAsMCwwLDAsMCwwLDBdfSx7Im5hbWUiOiJnYW1lIiwiZGVmYXVsdCI6Wy0zLC0yLC0xLDEsMSwyLDIsMywzLDNdLCJjdXJyZW50IjpbLTMsLTIsLTEsMSwxLDIsMiwzLDMsM119LHsibmFtZSI6Im1vdmllIiwiZGVmYXVsdCI6WzMsNCwzLC0zLC00LC0yLDAsMSwxLDFdLCJjdXJyZW50IjpbMyw0LDMsLTMsLTQsLTIsMCwxLDEsMV19LHsibmFtZSI6Im11c2ljIiwiZGVmYXVsdCI6WzIsMiwtMiwtMiwwLDAsMCw0LDQsNF0sImN1cnJlbnQiOlsyLDIsLTIsLTIsMCwwLDAsNCw0LDRdfV19fX0=",
+      "hash": "d93ad8d6f8a567f13ada36c390b064c6"
+    }
+  ]
+}
