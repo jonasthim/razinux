@@ -601,3 +601,5 @@ The [Cynosa Pro colour investigation](research/cynosa-pro-saved-colours.md) adds
 The [additional BlackWidow V4 variants investigation](research/remaining-digital-keyboards-vi.md) adds saved ordinary-key assignments, both layers, linked macros and Game mode to the Pro, Pro 75%, Low-profile HyperSpeed, Low-profile Tenkeyless HyperSpeed and Tenkeyless HyperSpeed products. Special controls, Lighting and physical application remain pending.
 
 The [additional BlackWidow V4 lighting investigation](research/remaining-digital-keyboards-vi-lighting.md) verifies saved brightness and twelve model-specific quick effects for the Pro, Low-profile HyperSpeed, Low-profile Tenkeyless HyperSpeed and Tenkeyless HyperSpeed profiles. Pro 75% Lighting, per-key layers, live sampling and physical application remain pending.
+
+The [current SVG-based keyboard layout investigation](research/modern-svg-digital-keyboards.md) verifies saved ordinary-key editing for Pro Type Ergo, Reclusa X Mini and BlackWidow V4 75% Xbox. Global Game mode, Lighting, special controls and physical application remain pending.

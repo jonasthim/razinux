@@ -375,6 +375,27 @@ fn original_keyboard_exports_reopen_with_the_correct_family_and_assignments() {
             include_bytes!("fixtures/keyboard-family-stock-727.synapse4").as_slice(),
             include_bytes!("fixtures/keyboard-family-edited-727.synapse4").as_slice(),
         ),
+        (
+            708,
+            DigitalKeyboardModel::ProTypeErgo,
+            99,
+            include_bytes!("fixtures/keyboard-family-stock-708.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-708.synapse4").as_slice(),
+        ),
+        (
+            739,
+            DigitalKeyboardModel::ReclusaXMini,
+            66,
+            include_bytes!("fixtures/keyboard-family-stock-739.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-739.synapse4").as_slice(),
+        ),
+        (
+            752,
+            DigitalKeyboardModel::BlackWidowV475Xbox,
+            78,
+            include_bytes!("fixtures/keyboard-family-stock-752.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-752.synapse4").as_slice(),
+        ),
     ] {
         for (is_edited, bytes) in [(false, stock), (true, edited)] {
             let file = Synapse4File::from_bytes(bytes).unwrap();
@@ -393,7 +414,7 @@ fn original_keyboard_exports_reopen_with_the_correct_family_and_assignments() {
                 assert!(keyboard.quick_effect().is_none());
             }
             let mode = keyboard.game_mode();
-            if [565, 585, 631].contains(&product) {
+            if [565, 585, 631].contains(&product) || !model.supports_saved_game_mode() {
                 assert!(mode.is_none());
             } else {
                 let mode = mode.unwrap();

@@ -77,7 +77,7 @@ impl Synapse4File {
             Some(family) => ImportedKeyboardProfile::Digital {
                 family,
                 assignments,
-                game_mode,
+                game_mode: game_mode.filter(|_| family.supports_saved_game_mode()),
                 brightness: family
                     .supports_saved_brightness()
                     .then(|| profile_brightness(payload, "brightness"))

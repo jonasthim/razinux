@@ -99,6 +99,9 @@ pub enum DigitalKeyboardModel {
     BlackWidowV4LowProfileHyperSpeed,
     BlackWidowV4LowProfileTenkeylessHyperSpeed,
     BlackWidowV4TenkeylessHyperSpeed,
+    ProTypeErgo,
+    ReclusaXMini,
+    BlackWidowV475Xbox,
 }
 
 impl DigitalKeyboardModel {
@@ -156,6 +159,9 @@ impl DigitalKeyboardModel {
             716 => Some(Self::BlackWidowV4LowProfileHyperSpeed),
             724 => Some(Self::BlackWidowV4LowProfileTenkeylessHyperSpeed),
             727 => Some(Self::BlackWidowV4TenkeylessHyperSpeed),
+            708 => Some(Self::ProTypeErgo),
+            739 => Some(Self::ReclusaXMini),
+            752 => Some(Self::BlackWidowV475Xbox),
             _ => None,
         }
     }
@@ -216,15 +222,39 @@ impl DigitalKeyboardModel {
                 "Razer BlackWidow V4 Low-profile Tenkeyless HyperSpeed"
             }
             Self::BlackWidowV4TenkeylessHyperSpeed => "Razer BlackWidow V4 Tenkeyless Hyperspeed",
+            Self::ProTypeErgo => "Razer Pro Type Ergo",
+            Self::ReclusaXMini => "Razer Reclusa X Mini 65%",
+            Self::BlackWidowV475Xbox => "Razer BlackWidow V4 75% XBOX 25 Anniversary Edition",
         }
     }
 
+    pub fn supports_saved_game_mode(self) -> bool {
+        !matches!(
+            self,
+            Self::ProTypeErgo | Self::ReclusaXMini | Self::BlackWidowV475Xbox
+        )
+    }
+
     pub fn supports_saved_brightness(self) -> bool {
-        !matches!(self, Self::HuntsmanElite | Self::BlackWidowV4Pro75)
+        !matches!(
+            self,
+            Self::HuntsmanElite
+                | Self::BlackWidowV4Pro75
+                | Self::ProTypeErgo
+                | Self::ReclusaXMini
+                | Self::BlackWidowV475Xbox
+        )
     }
 
     pub fn supports_saved_effects(self) -> bool {
-        !matches!(self, Self::HuntsmanElite | Self::BlackWidowV4Pro75)
+        !matches!(
+            self,
+            Self::HuntsmanElite
+                | Self::BlackWidowV4Pro75
+                | Self::ProTypeErgo
+                | Self::ReclusaXMini
+                | Self::BlackWidowV475Xbox
+        )
     }
 
     pub fn saved_effect_limits(self) -> SavedEffectLimits {
@@ -299,10 +329,26 @@ impl DigitalKeyboardModel {
             Self::BlackWidowV4LowProfileTenkeylessHyperSpeed => LOW_PROFILE_TKL_INPUTS,
             Self::HuntsmanMini => HUNTSMAN_MINI_DIGITAL_INPUTS,
             Self::HuntsmanMiniJapanese => HUNTSMAN_MINI_JAPANESE_INPUTS,
+            Self::ProTypeErgo => PRO_TYPE_ERGO_INPUTS,
+            Self::ReclusaXMini => MINI_DIGITAL_INPUTS,
+            Self::BlackWidowV475Xbox => BLACKWIDOW_V4_75_XBOX_INPUTS,
         }
     }
 }
 
+const PRO_TYPE_ERGO_INPUTS: &[u8] = &[
+    4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
+    29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 51, 52, 53,
+    54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 73, 74, 75, 76, 77, 78, 79,
+    80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 224, 225, 226,
+    228, 229, 230,
+];
+const BLACKWIDOW_V4_75_XBOX_INPUTS: &[u8] = &[
+    4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
+    29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 51, 52, 53,
+    54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 73, 75, 76, 78, 79, 80, 81, 82,
+    224, 225, 226, 229, 230,
+];
 const LOW_PROFILE_FULL_INPUTS: &[u8] = &[
     4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
     29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 51, 52, 53,
@@ -578,6 +624,14 @@ impl ImportedKeyboardProfile {
     }
 
     pub(super) fn validate(&self) -> Result<(), WorkspaceError> {
+        if self
+            .digital_family()
+            .is_some_and(|family| !family.supports_saved_game_mode() && self.game_mode().is_some())
+        {
+            return Err(WorkspaceError::Invalid(
+                "Saved Game mode is unavailable for this model".into(),
+            ));
+        }
         if self.digital_family().is_some_and(|family| {
             !family.supports_saved_brightness() && self.brightness().is_some()
                 || !family.supports_saved_effects() && self.quick_effect().is_some()
