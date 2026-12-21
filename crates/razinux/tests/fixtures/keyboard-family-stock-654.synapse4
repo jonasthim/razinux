@@ -1,0 +1,13 @@
+{
+  "productId": 654,
+  "deviceName": "Razer Cynosa Pro",
+  "category": "KEYBOARD",
+  "profiles": [
+    {
+      "name": "Stock 654",
+      "payload": "eyJndWlkIjoiZml4dHVyZS02NTQiLCJuYW1lIjoiU3RvY2sgNjU0Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzAwZmYwMCJ9fSwiaW5BY3RpdmVRdWlja0VmZmVjdCI6eyJpbkFjdGl2ZUVmZmVjdElkIjoyLCJpbkFjdGl2ZUVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzAwZmYwMCIsImNvbG9yMiI6Im5vLWNvbG9yIiwiaXNSYW5kb20iOmZhbHNlfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXX0=",
+      "hash": "66e41e38bc07a013eb2e22ceb38b9983"
+    }
+  ],
+  "macros": []
+}

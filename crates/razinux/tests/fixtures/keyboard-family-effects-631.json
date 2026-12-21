@@ -1,0 +1,41 @@
+[
+  {
+    "productId": 631,
+    "deviceName": "Razer Pro Type Ultra",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 631",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MzEiLCJuYW1lIjoiU3RvY2sgNjMxIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjZmZmZmZmIn19LCJkaW1MaWdodGluZyI6eyJpc0VuYWJsZWQiOnRydWUsInZhbHVlIjoyfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJzbGVlcE1vZGVJblNlY29uZHMiOjE1LCJtYXBwaW5ncyI6W10sImZ1bmN0aW9uS2V5UHJpbWFyeSI6ImZ1bmMifQ==",
+        "hash": "f6a30fae6cb6e65bf22b806600f67a63"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 631,
+    "deviceName": "Razer Pro Type Ultra",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 631",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MzEiLCJuYW1lIjoiU3RvY2sgNjMxIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjIsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjZmZmZmZmIiwiY29sb3IyIjoiI2ZmZmZmZiIsImlzUmFuZG9tIjpmYWxzZX19LCJkaW1MaWdodGluZyI6eyJpc0VuYWJsZWQiOnRydWUsInZhbHVlIjoyfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJzbGVlcE1vZGVJblNlY29uZHMiOjE1LCJtYXBwaW5ncyI6W10sImZ1bmN0aW9uS2V5UHJpbWFyeSI6ImZ1bmMifQ==",
+        "hash": "bfb70d6c44cf723b05c7d7de75db9c55"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 631,
+    "deviceName": "Razer Pro Type Ultra",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 631",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02MzEiLCJuYW1lIjoiU3RvY2sgNjMxIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjZmZmZmZmIn19LCJkaW1MaWdodGluZyI6eyJpc0VuYWJsZWQiOnRydWUsInZhbHVlIjoyfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJzbGVlcE1vZGVJblNlY29uZHMiOjE1LCJtYXBwaW5ncyI6W10sImZ1bmN0aW9uS2V5UHJpbWFyeSI6ImZ1bmMifQ==",
+        "hash": "f6a30fae6cb6e65bf22b806600f67a63"
+      }
+    ],
+    "macros": []
+  }
+]

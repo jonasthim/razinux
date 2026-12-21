@@ -1,0 +1,13 @@
+{
+  "productId": 717,
+  "deviceName": "Razer Joro",
+  "category": "KEYBOARD",
+  "profiles": [
+    {
+      "name": "Stock 717",
+      "payload": "eyJndWlkIjoiZml4dHVyZS03MTciLCJuYW1lIjoiU3RvY2sgNzE3Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6ZmFsc2UsInZhbHVlIjoxMDB9LCJxdWlja0VmZmVjdHMiOnsic2VsZWN0ZWRFZmZlY3RJZCI6M30sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJsZWRQb3dlclNldHRpbmdzIjp7ImlkbGVTdGF0ZSI6MSwiaWRsZVZhbHVlIjo2MH0sIm1hY3JvIjp7fSwic2xlZXBNb2RlSW5TZWNvbmRzIjoxNSwibG93UG93ZXJNb2RlIjozMCwibWFwcGluZ3MiOltdLCJmdW5jdGlvbktleVByaW1hcnkiOiJtdWx0aSJ9",
+      "hash": "6f60c6f7bae468480aac07b583c2fe59"
+    }
+  ],
+  "macros": []
+}

@@ -1,0 +1,13 @@
+{
+  "productId": 631,
+  "deviceName": "Razer Pro Type Ultra",
+  "category": "KEYBOARD",
+  "profiles": [
+    {
+      "name": "Stock 631",
+      "payload": "eyJndWlkIjoiZml4dHVyZS02MzEiLCJuYW1lIjoiU3RvY2sgNjMxIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6ZmFsc2UsInZhbHVlIjoxMDB9LCJxdWlja0VmZmVjdHMiOnsic2VsZWN0ZWRFZmZlY3RJZCI6MSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7ImNvbG9yMSI6IiNmZmZmZmYifX0sImRpbUxpZ2h0aW5nIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjJ9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sInNsZWVwTW9kZUluU2Vjb25kcyI6MTUsIm1hcHBpbmdzIjpbXSwiZnVuY3Rpb25LZXlQcmltYXJ5IjoiZnVuYyJ9",
+      "hash": "0607343283cf2844896a4ccee8302fc4"
+    }
+  ],
+  "macros": []
+}

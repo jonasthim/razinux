@@ -591,3 +591,15 @@ The [Huntsman Mini lighting investigation](research/huntsman-mini-saved-lighting
 The [Japanese Huntsman Mini investigation](research/huntsman-mini-japanese-saved-keys.md) resolves the original Japanese layout selector and adds 63 editable ordinary usages, including the Japanese conversion keys. The profile remains unassigned, and physical application and lighting remain pending.
 
 The [Japanese Huntsman Mini lighting investigation](research/huntsman-mini-japanese-saved-lighting.md) extends product 617 with saved brightness and twelve measured quick effects. Physical application remains pending.
+
+The [additional Pro Type Ultra, Cynosa Pro, BlackWidow V4 Mini HyperSpeed and Joro investigation](research/remaining-digital-keyboards-v.md) adds saved ordinary-key assignments, both layers and macro links for four current products. Game mode is available where its original profile contains it. Special controls, Lighting and physical application remain pending.
+
+The [additional current keyboard lighting investigation](research/remaining-digital-keyboards-v-lighting.md) extends four products with saved brightness and the measured quick effects for Pro Type Ultra, BlackWidow V4 Mini HyperSpeed and Joro. Cynosa Pro has a distinct active/inactive effect contract and remains pending.
+
+The [Cynosa Pro colour investigation](research/cynosa-pro-saved-colours.md) adds its measured active and inactive colour selections, including the distinct three-colour Breathing gradient. Physical application remains pending.
+
+The [additional BlackWidow V4 variants investigation](research/remaining-digital-keyboards-vi.md) adds saved ordinary-key assignments, both layers, linked macros and Game mode to the Pro, Pro 75%, Low-profile HyperSpeed, Low-profile Tenkeyless HyperSpeed and Tenkeyless HyperSpeed products. Special controls, Lighting and physical application remain pending.
+
+The [additional BlackWidow V4 lighting investigation](research/remaining-digital-keyboards-vi-lighting.md) verifies saved brightness and twelve model-specific quick effects for the Pro, Low-profile HyperSpeed, Low-profile Tenkeyless HyperSpeed and Tenkeyless HyperSpeed profiles. Pro 75% Lighting, per-key layers, live sampling and physical application remain pending.
+
+The [current SVG-based keyboard layout investigation](research/modern-svg-digital-keyboards.md) verifies saved ordinary-key editing for Pro Type Ergo, Reclusa X Mini and BlackWidow V4 75% Xbox. Global Game mode, Lighting, special controls and physical application remain pending.

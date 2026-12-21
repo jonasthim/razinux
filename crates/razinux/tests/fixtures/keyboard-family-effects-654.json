@@ -1,0 +1,106 @@
+[
+  {
+    "productId": 654,
+    "deviceName": "Razer Cynosa Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 654",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NTQiLCJuYW1lIjoiU3RvY2sgNjU0Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzAwMDBmZiJ9fSwiaW5BY3RpdmVRdWlja0VmZmVjdCI6eyJpbkFjdGl2ZUVmZmVjdElkIjoyLCJpbkFjdGl2ZUVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzAwZmYwMCIsImNvbG9yMiI6Im5vLWNvbG9yIiwiaXNSYW5kb20iOmZhbHNlfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "afd9cc3751fd024c102da8de7513c56a"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 654,
+    "deviceName": "Razer Cynosa Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 654",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NTQiLCJuYW1lIjoiU3RvY2sgNjU0Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoyLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzAwZmYwMCIsImNvbG9yMiI6Im5vLWNvbG9yIiwiaXNSYW5kb20iOmZhbHNlfX0sImluQWN0aXZlUXVpY2tFZmZlY3QiOnsiaW5BY3RpdmVFZmZlY3RJZCI6MSwiaW5BY3RpdmVFZmZlY3RTZXR0aW5nIjp7ImNvbG9yMSI6IiMwMDAwZmYifX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "b41be3f019f32ab4a152d12daff91b67"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 654,
+    "deviceName": "Razer Cynosa Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 654",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NTQiLCJuYW1lIjoiU3RvY2sgNjU0Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoyLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzAwZmZmZiIsImNvbG9yMiI6Im5vLWNvbG9yIiwiaXNSYW5kb20iOmZhbHNlfX0sImluQWN0aXZlUXVpY2tFZmZlY3QiOnsiaW5BY3RpdmVFZmZlY3RJZCI6MSwiaW5BY3RpdmVFZmZlY3RTZXR0aW5nIjp7ImNvbG9yMSI6IiMwMDAwZmYifX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "785d86f295009599acbb17d6a6796e9d"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 654,
+    "deviceName": "Razer Cynosa Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 654",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NTQiLCJuYW1lIjoiU3RvY2sgNjU0Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxOTQsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiJsaW5lYXItZ3JhZGllbnQoOTBkZWcsIzAwZmYwMCwjMDAwMGZmLCMwMGZmZmYpIiwiY29sb3IyIjoibm8tY29sb3IiLCJpc1JhbmRvbSI6ZmFsc2V9fSwiaW5BY3RpdmVRdWlja0VmZmVjdCI6eyJpbkFjdGl2ZUVmZmVjdElkIjoxLCJpbkFjdGl2ZUVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzAwMDBmZiJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "e35afb9168844958040a5cd9186ace9f"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 654,
+    "deviceName": "Razer Cynosa Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 654",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NTQiLCJuYW1lIjoiU3RvY2sgNjU0Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzAwMDBmZiJ9fSwiaW5BY3RpdmVRdWlja0VmZmVjdCI6eyJpbkFjdGl2ZUVmZmVjdElkIjoxOTQsImluQWN0aXZlRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiJsaW5lYXItZ3JhZGllbnQoOTBkZWcsIzAwZmYwMCwjMDAwMGZmLCMwMGZmZmYpIiwiY29sb3IyIjoibm8tY29sb3IiLCJpc1JhbmRvbSI6ZmFsc2V9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "de13881632e74c6dcfe00d75faf78460"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 654,
+    "deviceName": "Razer Cynosa Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 654",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NTQiLCJuYW1lIjoiU3RvY2sgNjU0Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzAwZmYwMCJ9fSwiaW5BY3RpdmVRdWlja0VmZmVjdCI6eyJpbkFjdGl2ZUVmZmVjdElkIjoxOTQsImluQWN0aXZlRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiJsaW5lYXItZ3JhZGllbnQoOTBkZWcsIzAwZmYwMCwjMDAwMGZmLCMwMGZmZmYpIiwiY29sb3IyIjoibm8tY29sb3IiLCJpc1JhbmRvbSI6ZmFsc2V9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "813ea18da57cfa0c973a5ddb57cf636d"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 654,
+    "deviceName": "Razer Cynosa Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 654",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NTQiLCJuYW1lIjoiU3RvY2sgNjU0Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxOTQsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiJsaW5lYXItZ3JhZGllbnQoOTBkZWcsIzAwZmYwMCwjMDAwMGZmLCMwMGZmZmYpIiwiY29sb3IyIjoibm8tY29sb3IiLCJpc1JhbmRvbSI6ZmFsc2V9fSwiaW5BY3RpdmVRdWlja0VmZmVjdCI6eyJpbkFjdGl2ZUVmZmVjdElkIjoxLCJpbkFjdGl2ZUVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzAwZmYwMCJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "a9059fb85ede73562c07ac8d70fee434"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 654,
+    "deviceName": "Razer Cynosa Pro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 654",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NTQiLCJuYW1lIjoiU3RvY2sgNjU0Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoyLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzAwMDBmZiIsImNvbG9yMiI6Im5vLWNvbG9yIiwiaXNSYW5kb20iOmZhbHNlfX0sImluQWN0aXZlUXVpY2tFZmZlY3QiOnsiaW5BY3RpdmVFZmZlY3RJZCI6MSwiaW5BY3RpdmVFZmZlY3RTZXR0aW5nIjp7ImNvbG9yMSI6IiMwMGZmMDAifX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "3078e1cc940d0db638ea626df166587a"
+      }
+    ],
+    "macros": []
+  }
+]

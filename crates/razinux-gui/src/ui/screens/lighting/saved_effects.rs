@@ -3,9 +3,10 @@ use eframe::egui::{self, Id, Ui, Vec2};
 use razinux_core::{
     settings::Rgb,
     workspace::{
-        SavedAmbientScreen, SavedAudioGain, SavedEffectColor, SavedEffectLimits,
-        SavedLightingEffect as Effect, SavedLightingEffectKind as Kind, SavedReactiveDuration,
-        SavedTidalDirection, SavedWheelDirection,
+        SavedAmbientScreen, SavedAudioGain, SavedCynosaColour, SavedCynosaEffectMode,
+        SavedEffectColor, SavedEffectLimits, SavedLightingEffect as Effect,
+        SavedLightingEffectKind as Kind, SavedReactiveDuration, SavedTidalDirection,
+        SavedWheelDirection,
     },
 };
 use std::collections::BTreeMap;
@@ -58,6 +59,15 @@ impl SavedEffectControls {
         effect: &mut Effect,
         limits: SavedEffectLimits,
     ) {
+        if let Effect::CynosaPro {
+            active,
+            static_colour,
+            breathing_colour,
+        } = effect
+        {
+            show_cynosa_pro(ui, id, active, static_colour, breathing_colour);
+            return;
+        }
         field_label(ui, id, "Effect");
         let choices: Vec<_> = limits
             .kinds
@@ -133,6 +143,11 @@ impl SavedEffectControls {
         }
         let id = id.with(effect.kind());
         match effect {
+            Effect::CynosaPro {
+                active,
+                static_colour,
+                breathing_colour,
+            } => show_cynosa_pro(ui, id, active, static_colour, breathing_colour),
             Effect::Static { color } | Effect::Ripple { color } => {
                 self.colour[0].show_rgb(ui, id, color)
             }
@@ -335,6 +350,50 @@ impl ColourInput {
             *value = SavedEffectColor::Blank;
         }
     }
+}
+
+fn show_cynosa_pro(
+    ui: &mut Ui,
+    id: Id,
+    active: &mut SavedCynosaEffectMode,
+    static_colour: &mut SavedCynosaColour,
+    breathing_colour: &mut SavedCynosaColour,
+) {
+    field_label(ui, id, "Effect");
+    w::segmented(
+        ui,
+        id.with("active"),
+        active,
+        &SavedCynosaEffectMode::CHOICES,
+    );
+    ui.add_space(theme::GAP);
+    ui.columns(2, |columns| {
+        let static_column = &mut columns[0];
+        field_label(static_column, id, "Static colour");
+        static_column.add_enabled_ui(*active == SavedCynosaEffectMode::Static, |ui| {
+            w::dropdown(
+                ui,
+                id.with("static-colour"),
+                "Static colour",
+                static_colour,
+                &SavedCynosaColour::STATIC_CHOICES,
+                ui.available_width(),
+            );
+        });
+        let breathing_column = &mut columns[1];
+        field_label(breathing_column, id, "Breathing colour");
+        breathing_column.add_enabled_ui(*active == SavedCynosaEffectMode::Breathing, |ui| {
+            w::dropdown(
+                ui,
+                id.with("breathing-colour"),
+                "Breathing colour",
+                breathing_colour,
+                &SavedCynosaColour::BREATHING_CHOICES,
+                ui.available_width(),
+            );
+        });
+    });
+    ui.add_space(theme::GAP);
 }
 
 fn field_label(ui: &mut Ui, id: Id, label: &str) {

@@ -1791,9 +1791,9 @@ pub enum ImportConflict {
 }
 mod saved_lighting_effect;
 pub use saved_lighting_effect::{
-    SavedAmbientScreen, SavedAudioGain, SavedEffectColor, SavedEffectLimits, SavedLightingEffect,
-    SavedLightingEffectKind, SavedReactiveDuration, SavedTidalDirection, SavedWaveDirection,
-    SavedWheelDirection,
+    SavedAmbientScreen, SavedAudioGain, SavedCynosaColour, SavedCynosaEffectMode, SavedEffectColor,
+    SavedEffectLimits, SavedLightingEffect, SavedLightingEffectKind, SavedReactiveDuration,
+    SavedTidalDirection, SavedWaveDirection, SavedWheelDirection,
 };
 
 mod headset_profiles;

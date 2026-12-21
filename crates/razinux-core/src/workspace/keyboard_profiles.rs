@@ -90,6 +90,18 @@ pub enum DigitalKeyboardModel {
     TurretGearsOfWar5,
     HuntsmanMini,
     HuntsmanMiniJapanese,
+    ProTypeUltra,
+    CynosaPro,
+    BlackWidowV4MiniHyperSpeed,
+    Joro,
+    BlackWidowV4Pro,
+    BlackWidowV4Pro75,
+    BlackWidowV4LowProfileHyperSpeed,
+    BlackWidowV4LowProfileTenkeylessHyperSpeed,
+    BlackWidowV4TenkeylessHyperSpeed,
+    ProTypeErgo,
+    ReclusaXMini,
+    BlackWidowV475Xbox,
 }
 
 impl DigitalKeyboardModel {
@@ -138,6 +150,18 @@ impl DigitalKeyboardModel {
             2595 => Some(Self::TurretGearsOfWar5),
             599 => Some(Self::HuntsmanMini),
             617 => Some(Self::HuntsmanMiniJapanese),
+            631 => Some(Self::ProTypeUltra),
+            654 => Some(Self::CynosaPro),
+            697 => Some(Self::BlackWidowV4MiniHyperSpeed),
+            717 => Some(Self::Joro),
+            653 => Some(Self::BlackWidowV4Pro),
+            691 => Some(Self::BlackWidowV4Pro75),
+            716 => Some(Self::BlackWidowV4LowProfileHyperSpeed),
+            724 => Some(Self::BlackWidowV4LowProfileTenkeylessHyperSpeed),
+            727 => Some(Self::BlackWidowV4TenkeylessHyperSpeed),
+            708 => Some(Self::ProTypeErgo),
+            739 => Some(Self::ReclusaXMini),
+            752 => Some(Self::BlackWidowV475Xbox),
             _ => None,
         }
     }
@@ -187,15 +211,50 @@ impl DigitalKeyboardModel {
             Self::TurretGearsOfWar5 => "Turret Keyboard Gears Of War 5 Edition",
             Self::HuntsmanMini => "Razer Huntsman Mini",
             Self::HuntsmanMiniJapanese => "Razer Huntsman Mini (Japanese)",
+            Self::ProTypeUltra => "Razer Pro Type Ultra",
+            Self::CynosaPro => "Razer Cynosa Pro",
+            Self::BlackWidowV4MiniHyperSpeed => "Razer BlackWidow V4 Mini HyperSpeed",
+            Self::Joro => "Razer Joro",
+            Self::BlackWidowV4Pro => "Blackwidow V4 Pro",
+            Self::BlackWidowV4Pro75 => "Blackwidow V4 Pro 75%",
+            Self::BlackWidowV4LowProfileHyperSpeed => "Razer BlackWidow V4 Low-profile HyperSpeed",
+            Self::BlackWidowV4LowProfileTenkeylessHyperSpeed => {
+                "Razer BlackWidow V4 Low-profile Tenkeyless HyperSpeed"
+            }
+            Self::BlackWidowV4TenkeylessHyperSpeed => "Razer BlackWidow V4 Tenkeyless Hyperspeed",
+            Self::ProTypeErgo => "Razer Pro Type Ergo",
+            Self::ReclusaXMini => "Razer Reclusa X Mini 65%",
+            Self::BlackWidowV475Xbox => "Razer BlackWidow V4 75% XBOX 25 Anniversary Edition",
         }
     }
 
+    pub fn supports_saved_game_mode(self) -> bool {
+        !matches!(
+            self,
+            Self::ProTypeErgo | Self::ReclusaXMini | Self::BlackWidowV475Xbox
+        )
+    }
+
     pub fn supports_saved_brightness(self) -> bool {
-        !matches!(self, Self::HuntsmanElite)
+        !matches!(
+            self,
+            Self::HuntsmanElite
+                | Self::BlackWidowV4Pro75
+                | Self::ProTypeErgo
+                | Self::ReclusaXMini
+                | Self::BlackWidowV475Xbox
+        )
     }
 
     pub fn supports_saved_effects(self) -> bool {
-        !matches!(self, Self::HuntsmanElite)
+        !matches!(
+            self,
+            Self::HuntsmanElite
+                | Self::BlackWidowV4Pro75
+                | Self::ProTypeErgo
+                | Self::ReclusaXMini
+                | Self::BlackWidowV475Xbox
+        )
     }
 
     pub fn saved_effect_limits(self) -> SavedEffectLimits {
@@ -205,7 +264,9 @@ impl DigitalKeyboardModel {
             | Self::HuntsmanEssential
             | Self::PokemonPikachuBacklit
             | Self::BlackWidowLite => SavedEffectLimits::BASIC_KEYBOARD,
-            Self::ProType => SavedEffectLimits::BASIC_WHITE_KEYBOARD,
+            Self::ProType | Self::ProTypeUltra => SavedEffectLimits::BASIC_WHITE_KEYBOARD,
+            Self::Joro => SavedEffectLimits::JORO,
+            Self::CynosaPro => SavedEffectLimits::CYNOSA_PRO,
             Self::CynosaLite => SavedEffectLimits::CYNOSA_LITE,
             Self::OrnataV3XProduct660 | Self::OrnataV3XProduct674 => SavedEffectLimits::ORNATA_V3_X,
             Self::OrnataV3Tenkeyless | Self::OrnataV3Product673 => {
@@ -244,7 +305,10 @@ impl DigitalKeyboardModel {
             | Self::OrnataV3XProduct660
             | Self::OrnataV3Product673
             | Self::OrnataV3XProduct674
-            | Self::ProType => FULL_SIZE_DIGITAL_INPUTS,
+            | Self::ProType
+            | Self::ProTypeUltra
+            | Self::CynosaPro
+            | Self::BlackWidowV4Pro => FULL_SIZE_DIGITAL_INPUTS,
             Self::HuntsmanV2Tenkeyless
             | Self::BlackWidowTeChroma
             | Self::HuntsmanTournamentEdition
@@ -253,17 +317,57 @@ impl DigitalKeyboardModel {
             | Self::BlackWidowV3Tenkeyless
             | Self::BlackWidowLite => TENKEYLESS_DIGITAL_INPUTS,
             Self::TurretXboxOne | Self::TurretGearsOfWar5 => TURRET_DIGITAL_INPUTS,
-            Self::DeathStalkerV2ProTenkeyless | Self::OrnataV3Tenkeyless => {
-                TENKEYLESS_WITHOUT_SYSTEM_KEYS_INPUTS
+            Self::DeathStalkerV2ProTenkeyless
+            | Self::OrnataV3Tenkeyless
+            | Self::BlackWidowV4TenkeylessHyperSpeed => TENKEYLESS_WITHOUT_SYSTEM_KEYS_INPUTS,
+            Self::BlackWidowV3MiniHyperSpeed | Self::BlackWidowV4MiniHyperSpeed => {
+                MINI_DIGITAL_INPUTS
             }
-            Self::BlackWidowV3MiniHyperSpeed => MINI_DIGITAL_INPUTS,
-            Self::BlackWidowV475 => COMPACT_DIGITAL_INPUTS,
+            Self::Joro => JORO_DIGITAL_INPUTS,
+            Self::BlackWidowV475 | Self::BlackWidowV4Pro75 => COMPACT_DIGITAL_INPUTS,
+            Self::BlackWidowV4LowProfileHyperSpeed => LOW_PROFILE_FULL_INPUTS,
+            Self::BlackWidowV4LowProfileTenkeylessHyperSpeed => LOW_PROFILE_TKL_INPUTS,
             Self::HuntsmanMini => HUNTSMAN_MINI_DIGITAL_INPUTS,
             Self::HuntsmanMiniJapanese => HUNTSMAN_MINI_JAPANESE_INPUTS,
+            Self::ProTypeErgo => PRO_TYPE_ERGO_INPUTS,
+            Self::ReclusaXMini => MINI_DIGITAL_INPUTS,
+            Self::BlackWidowV475Xbox => BLACKWIDOW_V4_75_XBOX_INPUTS,
         }
     }
 }
 
+const PRO_TYPE_ERGO_INPUTS: &[u8] = &[
+    4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
+    29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 51, 52, 53,
+    54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 73, 74, 75, 76, 77, 78, 79,
+    80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 224, 225, 226,
+    228, 229, 230,
+];
+const BLACKWIDOW_V4_75_XBOX_INPUTS: &[u8] = &[
+    4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
+    29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 51, 52, 53,
+    54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 73, 75, 76, 78, 79, 80, 81, 82,
+    224, 225, 226, 229, 230,
+];
+const LOW_PROFILE_FULL_INPUTS: &[u8] = &[
+    4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
+    29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 51, 52, 53,
+    54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77,
+    78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 224,
+    225, 226, 228, 229, 230,
+];
+const LOW_PROFILE_TKL_INPUTS: &[u8] = &[
+    4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
+    29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 51, 52, 53,
+    54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 73, 74, 75, 76, 77, 78, 79, 80,
+    81, 82, 224, 225, 226, 228, 229, 230,
+];
+const JORO_DIGITAL_INPUTS: &[u8] = &[
+    4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
+    29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 51, 52, 53,
+    54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 73, 74, 75, 76, 77, 78, 79, 80,
+    81, 82, 224, 225, 226, 228, 229, 230,
+];
 const HUNTSMAN_MINI_JAPANESE_INPUTS: &[u8] = &[
     4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
     29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 42, 43, 44, 45, 46, 47, 48, 49, 51, 52, 53, 54,
@@ -520,6 +624,14 @@ impl ImportedKeyboardProfile {
     }
 
     pub(super) fn validate(&self) -> Result<(), WorkspaceError> {
+        if self
+            .digital_family()
+            .is_some_and(|family| !family.supports_saved_game_mode() && self.game_mode().is_some())
+        {
+            return Err(WorkspaceError::Invalid(
+                "Saved Game mode is unavailable for this model".into(),
+            ));
+        }
         if self.digital_family().is_some_and(|family| {
             !family.supports_saved_brightness() && self.brightness().is_some()
                 || !family.supports_saved_effects() && self.quick_effect().is_some()
