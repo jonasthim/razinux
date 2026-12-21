@@ -340,18 +340,20 @@ impl DesktopApp {
                     reads.push(HomeAction::ReadSensor(id));
                 }
             }
-            Route::NativeButtons(_) if self.gear_saved_mouse.is_none() => {
-                #[cfg(feature = "viper-button-read-lab")]
-                if connection.supports_viper_button_lab_read()
-                    && self.native_buttons.viper.result(id).is_none()
-                {
-                    reads.push(HomeAction::ReadViperAssignments(id));
-                }
-                if connection.supports_naga_button_read()
-                    && self.native_buttons.result(id).is_none()
-                {
-                    reads.push(HomeAction::ReadAssignments(id));
-                }
+            #[cfg(feature = "viper-button-read-lab")]
+            Route::NativeButtons(_)
+                if self.gear_saved_mouse.is_none()
+                    && connection.supports_viper_button_lab_read()
+                    && self.native_buttons.viper.result(id).is_none() =>
+            {
+                reads.push(HomeAction::ReadViperAssignments(id));
+            }
+            Route::NativeButtons(_)
+                if self.gear_saved_mouse.is_none()
+                    && connection.supports_naga_button_read()
+                    && self.native_buttons.result(id).is_none() =>
+            {
+                reads.push(HomeAction::ReadAssignments(id));
             }
             Route::NativeLighting(_) if self.gear_saved_mouse.is_none() => {
                 #[cfg(feature = "naga-wired-wheel-lighting-trial")]
