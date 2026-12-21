@@ -649,3 +649,5 @@ The [BlackShark V3 saved microphone enhancement investigation](research/blacksha
 The [BlackShark V3 microphone transport investigation](research/blackshark-v3-microphone-transport.md) recovers sidetone and microphone EQ packets for six product configurations and verifies the Rust codec against original methods with inert responses. Physical device routing, firmware correspondence and application remain pending.
 
 The [BlackShark V3 game/chat balance investigation](research/blackshark-v3-game-chat-balance.md) adds an editable saved 0–20 balance with the original profile storage precedence and matching packet codec. Physical device routing and applied balance remain pending.
+
+The [BlackShark V3 Pro active noise cancellation investigation](research/blackshark-v3-pro-anc-transport.md) establishes the global ANC state and exact request codec for three Pro products. Physical device routing, firmware readback and acoustic validation remain pending.
