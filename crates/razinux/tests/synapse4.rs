@@ -8529,6 +8529,11 @@ fn modern_huntsman_saved_profiles_preserve_model_and_measured_settings() {
             AnalogKeyboardModel::ReclusaMini65,
             65,
         ),
+        (
+            include_bytes!("fixtures/huntsman-v3-pro-tenkeyless-679.synapse4").as_slice(),
+            AnalogKeyboardModel::HuntsmanV3ProTenkeyless,
+            82,
+        ),
     ] {
         let file = Synapse4File::from_bytes(fixture).unwrap();
         let report = file.draft_huntsman_profile_report(0).unwrap();

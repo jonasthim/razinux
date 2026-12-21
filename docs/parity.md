@@ -611,3 +611,5 @@ The [modern Huntsman analogue profile investigation](research/modern-huntsman-an
 The [additional modern analogue keyboard investigation](research/additional-modern-huntsman-analogue.md) extends the saved Keys editor to Huntsman V3 Pro Tenkeyless 8KHz, Pro Mini 8KHz, HE Magnetic Mini 65% 8KHz, V3 Tenkeyless 8KHz and HE Magnetic Tenkeyless 8KHz. Their standard saved analogue settings and measured US physical layouts are covered. Additional controls, dynamic sensitivity modes, Lighting, Game mode and hardware application remain pending.
 
 The [Reclusa Mini analogue investigation](research/reclusa-mini-analogue.md) verifies standard saved two-stage key settings, Rapid Trigger, Continuous Rapid Trigger and Snap Tap for product 756 using its measured US physical layout. Device-calibrated per-key ranges require additional observations.
+
+The [Huntsman V3 Pro Tenkeyless investigation](research/huntsman-v3-pro-tenkeyless-analogue.md) extends the standard saved analogue Keys editor to product 679 with its measured US layout and current renderer's shared actuation and Rapid Trigger contracts. Physical application and additional settings remain pending.

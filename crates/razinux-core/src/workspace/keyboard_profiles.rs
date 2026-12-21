@@ -414,6 +414,7 @@ const RECLUSA_MINI_ANALOG_INPUTS: &[u8] = &[
 pub enum AnalogKeyboardModel {
     #[default]
     HuntsmanV3Pro,
+    HuntsmanV3ProTenkeyless,
     HuntsmanV3Pro8Khz,
     HuntsmanSignatureEdition,
     HuntsmanV3ProTenkeyless8Khz,
@@ -428,6 +429,7 @@ impl AnalogKeyboardModel {
     pub fn from_product(product: u32) -> Option<Self> {
         match product {
             678 => Some(Self::HuntsmanV3Pro),
+            679 => Some(Self::HuntsmanV3ProTenkeyless),
             719 => Some(Self::HuntsmanV3Pro8Khz),
             728 => Some(Self::HuntsmanSignatureEdition),
             720 => Some(Self::HuntsmanV3ProTenkeyless8Khz),
@@ -443,6 +445,7 @@ impl AnalogKeyboardModel {
     pub fn name(self) -> &'static str {
         match self {
             Self::HuntsmanV3Pro => "Razer Huntsman V3 Pro",
+            Self::HuntsmanV3ProTenkeyless => "Razer Huntsman V3 Pro Tenkeyless",
             Self::HuntsmanV3Pro8Khz => "Razer Huntsman V3 Pro 8KHz",
             Self::HuntsmanSignatureEdition => "Razer Huntsman Signature Edition",
             Self::HuntsmanV3ProTenkeyless8Khz => "Razer Huntsman V3 Pro Tenkeyless 8KHz",
@@ -461,9 +464,9 @@ impl AnalogKeyboardModel {
     pub fn input_usages(self) -> &'static [u8] {
         match self {
             Self::HuntsmanV3Pro | Self::HuntsmanV3Pro8Khz => FULL_SIZE_DIGITAL_INPUTS,
-            Self::HuntsmanSignatureEdition | Self::HuntsmanV3ProTenkeyless8Khz => {
-                TENKEYLESS_WITHOUT_SYSTEM_KEYS_INPUTS
-            }
+            Self::HuntsmanSignatureEdition
+            | Self::HuntsmanV3ProTenkeyless
+            | Self::HuntsmanV3ProTenkeyless8Khz => TENKEYLESS_WITHOUT_SYSTEM_KEYS_INPUTS,
             Self::HuntsmanV3ProMini8Khz => HUNTSMAN_MINI_DIGITAL_INPUTS,
             Self::HuntsmanV3HeMagneticMini => MINI_DIGITAL_INPUTS,
             Self::ReclusaMini65 => RECLUSA_MINI_ANALOG_INPUTS,
