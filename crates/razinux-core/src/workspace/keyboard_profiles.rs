@@ -220,27 +220,11 @@ impl DigitalKeyboardModel {
     }
 
     pub fn supports_saved_brightness(self) -> bool {
-        !matches!(
-            self,
-            Self::HuntsmanElite
-                | Self::BlackWidowV4Pro
-                | Self::BlackWidowV4Pro75
-                | Self::BlackWidowV4LowProfileHyperSpeed
-                | Self::BlackWidowV4LowProfileTenkeylessHyperSpeed
-                | Self::BlackWidowV4TenkeylessHyperSpeed
-        )
+        !matches!(self, Self::HuntsmanElite | Self::BlackWidowV4Pro75)
     }
 
     pub fn supports_saved_effects(self) -> bool {
-        !matches!(
-            self,
-            Self::HuntsmanElite
-                | Self::BlackWidowV4Pro
-                | Self::BlackWidowV4Pro75
-                | Self::BlackWidowV4LowProfileHyperSpeed
-                | Self::BlackWidowV4LowProfileTenkeylessHyperSpeed
-                | Self::BlackWidowV4TenkeylessHyperSpeed
-        )
+        !matches!(self, Self::HuntsmanElite | Self::BlackWidowV4Pro75)
     }
 
     pub fn saved_effect_limits(self) -> SavedEffectLimits {

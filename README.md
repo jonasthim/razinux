@@ -48,6 +48,7 @@ The 0.1.65 release adds saved ordinary keys, Game mode and model-specific Lighti
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.70](docs/releases/v0.1.70.md) | Saved brightness and twelve quick effects for four further BlackWidow V4 variants. | Pro 75% Lighting, per-key layers and physical application remain pending. |
 | [0.1.69](docs/releases/v0.1.69.md) | Saved ordinary keys, both layers, macro links and Game mode for five further BlackWidow V4 variants. | Dial, media, other special controls, Lighting and physical application remain pending. |
 | [0.1.68](docs/releases/v0.1.68.md) | Saved Cynosa Pro Static and Breathing colour choices, including the three-colour gradient and retained inactive effect. | Physical device application remains pending. |
 | [0.1.67](docs/releases/v0.1.67.md) | Saved brightness for four additional current keyboards and model-specific quick effects for Pro Type Ultra, BlackWidow V4 Mini HyperSpeed and Joro. | Cynosa Pro dual-effect colour selector and physical application remain pending. |
