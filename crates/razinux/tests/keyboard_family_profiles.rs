@@ -1173,3 +1173,131 @@ fn joro_effects_match_the_three_measured_choices() {
         direction: razinux_core::workspace::SavedWaveDirection::Left
     }));
 }
+
+#[test]
+fn cynosa_pro_keeps_both_effect_colours_across_measured_switches() {
+    use Colour::{Blue, Cyan, Gradient, Green};
+    use Mode::{Breathing, Static};
+    use razinux_core::workspace::{
+        SavedCynosaColour as Colour, SavedCynosaEffectMode as Mode, SavedEffectEdit,
+        SavedEffectLimits, SavedLightingEffect as Effect,
+    };
+    let limits = SavedEffectLimits::CYNOSA_PRO;
+    let expected = [
+        (Static, Blue, Green),
+        (Breathing, Blue, Green),
+        (Breathing, Blue, Cyan),
+        (Breathing, Blue, Gradient),
+        (Static, Blue, Gradient),
+        (Static, Green, Gradient),
+        (Breathing, Green, Gradient),
+        (Breathing, Green, Blue),
+    ]
+    .map(
+        |(active, static_colour, breathing_colour)| Effect::CynosaPro {
+            active,
+            static_colour,
+            breathing_colour,
+        },
+    );
+    let records: Vec<serde_json::Value> =
+        serde_json::from_slice(include_bytes!("fixtures/keyboard-family-effects-654.json"))
+            .unwrap();
+    assert_eq!(records.len(), expected.len());
+    let stock = Synapse4File::from_bytes(include_bytes!(
+        "fixtures/keyboard-family-brightness-654.synapse4"
+    ))
+    .unwrap();
+    let initial = lighting_profile(&stock, 654);
+    let (&device, keyboard) = initial
+        .profile
+        .imported_keyboards
+        .first_key_value()
+        .unwrap();
+    let assignments = keyboard.assignments().to_vec();
+    let mut before = keyboard.quick_effect();
+    assert_eq!(
+        before,
+        Some(Effect::CynosaPro {
+            active: Static,
+            static_colour: Green,
+            breathing_colour: Green
+        })
+    );
+    let mut workspace = Workspace::default();
+    let profile = workspace
+        .import_profile(initial, ImportConflict::Reject)
+        .unwrap();
+    for (record, effect) in records.iter().zip(expected) {
+        let file = Synapse4File::from_bytes(&serde_json::to_vec(record).unwrap()).unwrap();
+        let measured = lighting_profile(&file, 654);
+        assert_eq!(
+            measured
+                .profile
+                .imported_keyboards
+                .values()
+                .next()
+                .unwrap()
+                .quick_effect(),
+            Some(effect)
+        );
+        assert!(limits.permits(effect));
+        assert!(!SavedEffectLimits::DIGITAL_KEYBOARD.permits(effect));
+        workspace
+            .edit(keyboard_lighting_edit(
+                654,
+                profile,
+                device,
+                &assignments,
+                None,
+                Some(SavedEffectEdit {
+                    expected: before,
+                    edited: effect,
+                }),
+            ))
+            .unwrap();
+        before = Some(effect);
+    }
+    let saved = workspace.clone();
+    let invalid = Effect::CynosaPro {
+        active: Static,
+        static_colour: Gradient,
+        breathing_colour: Green,
+    };
+    assert!(
+        workspace
+            .edit(keyboard_lighting_edit(
+                654,
+                profile,
+                device,
+                &assignments,
+                None,
+                Some(SavedEffectEdit {
+                    expected: before,
+                    edited: invalid
+                })
+            ))
+            .is_err()
+    );
+    assert_eq!(workspace, saved);
+    assert_eq!(
+        decode_workspace(&encode_workspace(&saved).unwrap()).unwrap(),
+        saved
+    );
+    let mut malformed = stock;
+    let Record::Decoded { payload, .. } = &mut malformed.profiles[0] else {
+        panic!("expected original decoded profile");
+    };
+    payload["inActiveQuickEffect"]["inActiveEffectId"] = 1.into();
+    assert!(
+        lighting_profile(&malformed, 654)
+            .profile
+            .imported_keyboards
+            .values()
+            .next()
+            .unwrap()
+            .quick_effect()
+            .is_none()
+    );
+    assert!(!limits.permits(Effect::Static { color: [0, 255, 0] }));
+}

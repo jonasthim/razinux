@@ -272,6 +272,7 @@ fn saved_effect_preview(lighting: SavedMouseLighting) -> Option<LightingPreviewE
         | SavedLightingEffect::Radiate { .. }
         | SavedLightingEffect::Ripple { .. }
         | SavedLightingEffect::Ambient { .. }
-        | SavedLightingEffect::Wheel { .. } => return None,
+        | SavedLightingEffect::Wheel { .. }
+        | SavedLightingEffect::CynosaPro { .. } => return None,
     })
 }

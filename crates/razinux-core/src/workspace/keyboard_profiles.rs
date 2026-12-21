@@ -207,7 +207,7 @@ impl DigitalKeyboardModel {
     }
 
     pub fn supports_saved_effects(self) -> bool {
-        !matches!(self, Self::HuntsmanElite | Self::CynosaPro)
+        !matches!(self, Self::HuntsmanElite)
     }
 
     pub fn saved_effect_limits(self) -> SavedEffectLimits {
@@ -219,6 +219,7 @@ impl DigitalKeyboardModel {
             | Self::BlackWidowLite => SavedEffectLimits::BASIC_KEYBOARD,
             Self::ProType | Self::ProTypeUltra => SavedEffectLimits::BASIC_WHITE_KEYBOARD,
             Self::Joro => SavedEffectLimits::JORO,
+            Self::CynosaPro => SavedEffectLimits::CYNOSA_PRO,
             Self::CynosaLite => SavedEffectLimits::CYNOSA_LITE,
             Self::OrnataV3XProduct660 | Self::OrnataV3XProduct674 => SavedEffectLimits::ORNATA_V3_X,
             Self::OrnataV3Tenkeyless | Self::OrnataV3Product673 => {

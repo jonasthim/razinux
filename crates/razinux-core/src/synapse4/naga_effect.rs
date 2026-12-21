@@ -1,9 +1,9 @@
 use crate::{
     settings::Rgb,
     workspace::{
-        SavedAmbientScreen, SavedAudioGain, SavedEffectColor, SavedEffectLimits,
-        SavedLightingEffect, SavedLightingEffectKind, SavedReactiveDuration, SavedTidalDirection,
-        SavedWaveDirection, SavedWheelDirection,
+        SavedAmbientScreen, SavedAudioGain, SavedCynosaColour, SavedCynosaEffectMode,
+        SavedEffectColor, SavedEffectLimits, SavedLightingEffect, SavedLightingEffectKind,
+        SavedReactiveDuration, SavedTidalDirection, SavedWaveDirection, SavedWheelDirection,
     },
 };
 use serde::Deserialize;
@@ -30,6 +30,9 @@ pub(super) fn profile_effect_for(
     payload: &Value,
     limits: SavedEffectLimits,
 ) -> Option<SavedLightingEffect> {
+    if limits.cynosa_pro {
+        return cynosa_pro_effect(payload);
+    }
     let Selection {
         selected_effect_id: id,
         selected_effect_setting: settings,
@@ -162,4 +165,72 @@ fn rgb(text: &str) -> Option<Rgb> {
     }
     let [_, red, green, blue] = u32::from_str_radix(hex, 16).ok()?.to_be_bytes();
     Some([red, green, blue])
+}
+
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields, rename_all = "camelCase")]
+struct InactiveSelection {
+    #[serde(rename = "inActiveEffectId")]
+    id: u8,
+    #[serde(rename = "inActiveEffectSetting")]
+    setting: Map<String, Value>,
+}
+
+fn cynosa_pro_effect(payload: &Value) -> Option<SavedLightingEffect> {
+    let active = Selection::deserialize(payload.get("quickEffects")?).ok()?;
+    if active.region_id.is_some_and(|region| region != 0)
+        || active.is_global_quick_effect == Some(true)
+    {
+        return None;
+    }
+    let inactive = InactiveSelection::deserialize(payload.get("inActiveQuickEffect")?).ok()?;
+    let (active_mode, active_colour) =
+        cynosa_pro_colour(active.selected_effect_id, active.selected_effect_setting?)?;
+    let (inactive_mode, inactive_colour) = cynosa_pro_colour(inactive.id, inactive.setting)?;
+    let (static_colour, breathing_colour) = match (active_mode, inactive_mode) {
+        (SavedCynosaEffectMode::Static, SavedCynosaEffectMode::Breathing) => {
+            (active_colour, inactive_colour)
+        }
+        (SavedCynosaEffectMode::Breathing, SavedCynosaEffectMode::Static) => {
+            (inactive_colour, active_colour)
+        }
+        _ => return None,
+    };
+    let effect = SavedLightingEffect::CynosaPro {
+        active: active_mode,
+        static_colour,
+        breathing_colour,
+    };
+    SavedEffectLimits::CYNOSA_PRO
+        .permits(effect)
+        .then_some(effect)
+}
+
+fn cynosa_pro_colour(
+    id: u8,
+    mut settings: Map<String, Value>,
+) -> Option<(SavedCynosaEffectMode, SavedCynosaColour)> {
+    let colour_value = settings.remove("color1")?;
+    let colour = match colour_value.as_str()? {
+        "linear-gradient(90deg,#00ff00,#0000ff,#00ffff)" => SavedCynosaColour::Gradient,
+        value => match rgb(value)? {
+            [0, 255, 0] => SavedCynosaColour::Green,
+            [0, 0, 255] => SavedCynosaColour::Blue,
+            [0, 255, 255] => SavedCynosaColour::Cyan,
+            _ => return None,
+        },
+    };
+    let mode = match id {
+        1 if colour != SavedCynosaColour::Gradient => SavedCynosaEffectMode::Static,
+        2 | 194 if (id == 194) == (colour == SavedCynosaColour::Gradient) => {
+            if settings.remove("color2")?.as_str()? != "no-color"
+                || settings.remove("isRandom")?.as_bool()?
+            {
+                return None;
+            }
+            SavedCynosaEffectMode::Breathing
+        }
+        _ => return None,
+    };
+    settings.is_empty().then_some((mode, colour))
 }

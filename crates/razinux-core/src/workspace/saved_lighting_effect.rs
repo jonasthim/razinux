@@ -5,6 +5,11 @@ use serde::{Deserialize, Serialize};
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum SavedLightingEffect {
+    CynosaPro {
+        active: SavedCynosaEffectMode,
+        static_colour: SavedCynosaColour,
+        breathing_colour: SavedCynosaColour,
+    },
     Static {
         color: Rgb,
     },
@@ -272,6 +277,10 @@ impl SavedLightingEffectKind {
 impl SavedLightingEffect {
     pub const fn kind(self) -> SavedLightingEffectKind {
         match self {
+            Self::CynosaPro { active, .. } => match active {
+                SavedCynosaEffectMode::Static => SavedLightingEffectKind::Static,
+                SavedCynosaEffectMode::Breathing => SavedLightingEffectKind::Breathing,
+            },
             Self::Static { .. } => SavedLightingEffectKind::Static,
             Self::Breathing { .. } => SavedLightingEffectKind::Breathing,
             Self::Spectrum => SavedLightingEffectKind::Spectrum,
@@ -287,6 +296,40 @@ impl SavedLightingEffect {
             Self::Tidal { .. } => SavedLightingEffectKind::Tidal,
         }
     }
+}
+
+/// The Cynosa Pro preserves the selected effect and the inactive colour choice.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum SavedCynosaEffectMode {
+    Static,
+    Breathing,
+}
+
+impl SavedCynosaEffectMode {
+    pub const CHOICES: [(Self, &'static str); 2] =
+        [(Self::Static, "Static"), (Self::Breathing, "Breathing")];
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum SavedCynosaColour {
+    Green,
+    Blue,
+    Cyan,
+    Gradient,
+}
+
+impl SavedCynosaColour {
+    pub const STATIC_CHOICES: [(Self, &'static str); 3] = [
+        (Self::Green, "Green"),
+        (Self::Blue, "Blue"),
+        (Self::Cyan, "Cyan"),
+    ];
+    pub const BREATHING_CHOICES: [(Self, &'static str); 4] = [
+        (Self::Green, "Green"),
+        (Self::Blue, "Blue"),
+        (Self::Cyan, "Cyan"),
+        (Self::Gradient, "Green / Blue / Cyan"),
+    ];
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
@@ -360,6 +403,7 @@ pub struct SavedEffectLimits {
     pub kinds: &'static [SavedLightingEffectKind],
     pub wave_directions: &'static [SavedWaveDirection],
     pub fixed_defaults: &'static [SavedLightingEffect],
+    pub cynosa_pro: bool,
 }
 
 impl SavedEffectLimits {
@@ -369,6 +413,7 @@ impl SavedEffectLimits {
             SavedLightingEffectKind::Breathing,
         ],
         wave_directions: &[],
+        cynosa_pro: false,
         fixed_defaults: &[
             SavedLightingEffectKind::Static.naga_default(),
             SavedLightingEffectKind::Breathing.naga_default(),
@@ -381,6 +426,7 @@ impl SavedEffectLimits {
             SavedLightingEffectKind::Breathing,
         ],
         wave_directions: &[],
+        cynosa_pro: false,
         fixed_defaults: &[
             SavedLightingEffect::Static { color: [255; 3] },
             SavedLightingEffect::Breathing {
@@ -400,6 +446,16 @@ impl SavedEffectLimits {
         ],
         &[],
     );
+
+    pub const CYNOSA_PRO: Self = Self {
+        kinds: &[
+            SavedLightingEffectKind::Static,
+            SavedLightingEffectKind::Breathing,
+        ],
+        wave_directions: &[],
+        fixed_defaults: &[],
+        cynosa_pro: true,
+    };
 
     pub const JORO: Self = Self::new(
         &[
@@ -444,11 +500,16 @@ impl SavedEffectLimits {
             kinds,
             wave_directions,
             fixed_defaults: &[],
+            cynosa_pro: false,
         }
     }
 
     pub fn permits(self, effect: SavedLightingEffect) -> bool {
-        self.kinds.contains(&effect.kind())
+        if let SavedLightingEffect::CynosaPro { static_colour, .. } = effect {
+            return self.cynosa_pro && static_colour != SavedCynosaColour::Gradient;
+        }
+        !self.cynosa_pro
+            && self.kinds.contains(&effect.kind())
             && (self.fixed_defaults.is_empty() || self.fixed_defaults.contains(&effect))
             && match effect {
                 SavedLightingEffect::Wave { direction } => {
@@ -459,6 +520,17 @@ impl SavedEffectLimits {
     }
 
     pub fn default_effect(self, kind: SavedLightingEffectKind) -> SavedLightingEffect {
+        if self.cynosa_pro {
+            return SavedLightingEffect::CynosaPro {
+                active: if kind == SavedLightingEffectKind::Breathing {
+                    SavedCynosaEffectMode::Breathing
+                } else {
+                    SavedCynosaEffectMode::Static
+                },
+                static_colour: SavedCynosaColour::Green,
+                breathing_colour: SavedCynosaColour::Green,
+            };
+        }
         if let Some(&effect) = self
             .fixed_defaults
             .iter()
