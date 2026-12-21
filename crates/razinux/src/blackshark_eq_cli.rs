@@ -1,7 +1,8 @@
 use crate::resident_equalizer::{Announcement, LeviathanPreparation, Preparation};
 use razinux_audio::{
-    BlackSharkEqConfig, GAINS, LEVIATHAN_REFERENCE_SOURCE_LIMIT, LeviathanEqConfig,
-    LeviathanStereoProcessor, SAMPLE_RATE, import_leviathan_reference,
+    BLACKSHARK_REFERENCE_SOURCE_LIMIT, BlackSharkEqConfig, GAINS, LEVIATHAN_REFERENCE_SOURCE_LIMIT,
+    LeviathanEqConfig, LeviathanStereoProcessor, ReferenceImportError, SAMPLE_RATE,
+    import_blackshark_reference, import_leviathan_reference,
 };
 use razinux_core::{
     ProfileId,
@@ -36,7 +37,7 @@ use std::{
     process::{Command, ExitCode, Stdio},
 };
 
-const USAGE: &str = "Usage: razinux blackshark-eq --target-serial ID --target-cookie COOKIE --reference PATH --gains PATH --consent";
+const USAGE: &str = "Usage: razinux blackshark-eq --target-serial ID --target-cookie COOKIE --reference PATH --gains PATH --consent\n       razinux blackshark-eq import-reference SOURCE DESTINATION";
 const LEVIATHAN_USAGE: &str = "Usage: razinux leviathan-stereo --target-serial ID --target-cookie COOKIE --dialogue-level off|0..100 [--reference PATH --gains PATH] [--device USB_SYSFS_PATH] --consent\n       razinux leviathan-stereo import-reference SOURCE DESTINATION";
 const RESIDENT_USAGE: &str = "Usage:\n  razinux blackshark-eq resident status\n  razinux blackshark-eq resident stop JOB\n  razinux blackshark-eq resident start --target-serial ID --target-cookie COOKIE --reference PATH --gains PATH --consent\n  razinux blackshark-eq resident start-usb USB_SYSFS_PATH --target-serial ID --target-cookie COOKIE --reference PATH --gains PATH --consent";
 const GRAPH: &str = include_str!("blackshark_eq_route.conf");
@@ -128,7 +129,13 @@ pub fn leviathan_command(args: &[OsString]) -> ExitCode {
     if let [mode, rest @ ..] = args
         && mode == "import-reference"
     {
-        return import_leviathan_reference_command(rest);
+        return import_reference_command(
+            rest,
+            "leviathan-stereo",
+            "Leviathan speaker",
+            LEVIATHAN_REFERENCE_SOURCE_LIMIT,
+            import_leviathan_reference,
+        );
     }
     if let [mode, rest @ ..] = args
         && mode == "resident"
@@ -160,17 +167,23 @@ pub fn leviathan_command(args: &[OsString]) -> ExitCode {
     ExitCode::FAILURE
 }
 
-fn import_leviathan_reference_command(args: &[OsString]) -> ExitCode {
+fn import_reference_command(
+    args: &[OsString],
+    command: &str,
+    name: &str,
+    limit: usize,
+    import: fn(&[u8]) -> Result<Vec<u8>, ReferenceImportError>,
+) -> ExitCode {
     let [source, destination] = args else {
-        eprintln!("Usage: razinux leviathan-stereo import-reference SOURCE DESTINATION");
+        eprintln!("Usage: razinux {command} import-reference SOURCE DESTINATION");
         return ExitCode::from(2);
     };
     let result = (|| -> Result<(), Box<dyn std::error::Error>> {
-        let source = local_content(Path::new(source), LEVIATHAN_REFERENCE_SOURCE_LIMIT as u64)?;
-        let reference = import_leviathan_reference(&source)?;
+        let source = local_content(Path::new(source), limit as u64)?;
+        let reference = import(&source)?;
         write_reference(Path::new(destination), &reference)?;
         println!(
-            "Verified Leviathan speaker configuration imported to {:?}",
+            "Verified {name} configuration imported to {:?}",
             destination
         );
         Ok(())
@@ -178,7 +191,7 @@ fn import_leviathan_reference_command(args: &[OsString]) -> ExitCode {
     match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {
-            eprintln!("Leviathan reference import: {error}");
+            eprintln!("{name} reference import: {error}");
             ExitCode::FAILURE
         }
     }
@@ -279,6 +292,17 @@ fn leviathan_resident_command(args: &[OsString]) -> ExitCode {
 }
 
 pub fn command(args: &[OsString]) -> ExitCode {
+    if let [mode, rest @ ..] = args
+        && mode == "import-reference"
+    {
+        return import_reference_command(
+            rest,
+            "blackshark-eq",
+            "BlackShark headphone",
+            BLACKSHARK_REFERENCE_SOURCE_LIMIT,
+            import_blackshark_reference,
+        );
+    }
     if let [mode, rest @ ..] = args
         && mode == "resident"
     {

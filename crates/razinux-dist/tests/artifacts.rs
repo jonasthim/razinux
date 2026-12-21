@@ -234,6 +234,8 @@ fn builds_extractable_packages_with_access_licences_and_honest_provenance() {
         "Local import of verified Leviathan V2 speaker configuration from official driver installers",
         "Desktop Leviathan V2 saved stereo playback device selection and explicit application",
         "Create local audio profiles from twenty measured headset and speaker stock configurations",
+        "Gear USB playback discovery and saved audio configuration for driver-identified models",
+        "Local import of verified BlackShark V2 Pro headphone configuration from both official driver installers",
     ] {
         assert!(
             implemented.iter().any(|entry| entry == workflow),

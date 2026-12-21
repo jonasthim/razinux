@@ -507,8 +507,19 @@ pub(crate) fn saved_headset_side(
     profile: &SavedProfile,
     id: DeviceId,
     model: SavedHeadsetModel,
+    gear_connection: Option<bool>,
 ) -> Option<Route> {
     let mut device = saved_side_device(profile, id, model.name(), DeviceKind::Headset);
+    if let Some(connected) = gear_connection {
+        device.back = RailPage::Gear;
+        device.connected = connected;
+        device.status = if connected {
+            "USB connected".into()
+        } else {
+            "USB connection unavailable".into()
+        };
+        device.support = Some(Support::PartlyMapped);
+    }
     if model.is_speaker() {
         device.kind = DeviceKind::Other;
         device.footer = "Speaker".into();
