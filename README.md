@@ -48,6 +48,7 @@ The 0.1.74 release consolidates three milestones adding saved analogue key edito
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.79](docs/releases/v0.1.79.md) | Saved Rapid Trigger and selected or eligible US sync for Huntsman V2 Analog. | Lighting, Game mode, other controls and physical application remain pending. |
 | [0.1.78](docs/releases/v0.1.78.md) | Saved two-stage key assignments and Snap Tap for Huntsman V2 Analog. | Rapid Trigger editing, Lighting, Game mode, additional controls and physical application remain pending. |
 | [0.1.77](docs/releases/v0.1.77.md) | Saved analogue Keys editor for Huntsman V3 Pro Low-Profile Tenkeyless 8KHz, including its measured 2.8 mm maximum and 1.3 mm secondary minimum. | Lighting, Game mode, additional controls and physical application remain pending. |
 | [0.1.76](docs/releases/v0.1.76.md) | Saved standard analogue keys, two-stage mappings, Rapid Trigger and Snap Tap for Huntsman V3 Pro Tenkeyless. | Game mode, Lighting, special controls and physical application remain pending. |

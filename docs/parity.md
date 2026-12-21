@@ -617,3 +617,5 @@ The [Huntsman V3 Pro Tenkeyless investigation](research/huntsman-v3-pro-tenkeyle
 The [low-profile Huntsman investigation](research/huntsman-low-profile-analogue.md) adds product 742 with its measured 2.8 mm maximum and distinct secondary-stage limits. The saved profile editor retains its original stage when the secondary slider is disabled by the first-stage threshold. Physical application and other controls remain pending.
 
 The [Huntsman V2 Analog investigation](research/huntsman-v2-analog-saved-stages.md) adds product 614 with its measured 1.5–3.6 mm range, ordinary two-stage saved assignments and Snap Tap. Rapid Trigger editing and physical application remain pending.
+
+The [Huntsman V2 Analog Rapid Trigger investigation](research/huntsman-v2-rapid-trigger.md) adds per-key sensitivity edits and selected or all eligible ordinary saved keys. Digital controller and joystick assignments, additional controls and physical application remain pending.

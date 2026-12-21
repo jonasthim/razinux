@@ -1254,11 +1254,8 @@ impl SavedHuntsmanKeyEdit {
     ) -> Result<(), WorkspaceError> {
         match self {
             Self::Stage(edit) => edit.apply_for(family, keys),
-            Self::RapidTrigger(edit) if !family.is_legacy_analog() => edit.apply(keys),
-            Self::SyncRapidTrigger(edit) if !family.is_legacy_analog() => edit.apply(keys),
-            _ => Err(WorkspaceError::Invalid(
-                "This saved analogue edit is not mapped for the model".into(),
-            )),
+            Self::RapidTrigger(edit) => edit.apply_for(family, keys),
+            Self::SyncRapidTrigger(edit) => edit.apply_for(family, keys),
         }
     }
 }
@@ -1298,6 +1295,33 @@ impl SavedKeyRapidTriggerEdit {
     }
 
     pub fn can_edit(keys: &[SavedKeyActuation], input: &str, layer: SavedKeyboardLayer) -> bool {
+        Self::can_edit_for(AnalogKeyboardModel::HuntsmanV3Pro, keys, input, layer)
+    }
+
+    pub fn can_edit_for(
+        family: AnalogKeyboardModel,
+        keys: &[SavedKeyActuation],
+        input: &str,
+        layer: SavedKeyboardLayer,
+    ) -> bool {
+        if !family.admits_input(input) {
+            return false;
+        }
+        if family.is_legacy_analog() {
+            return keys.iter().filter(|row| row.input_id == input).all(|row| {
+                row.has_two_thresholds()
+                    && !matches!(
+                        row.stage_assignments.first(),
+                        Some(Some(SavedKeyboardAction::Disabled))
+                    )
+                    && !matches!(
+                        row.stage_assignments.get(1),
+                        Some(Some(
+                            SavedKeyboardAction::Key { .. } | SavedKeyboardAction::Macro { .. }
+                        ))
+                    )
+            });
+        }
         // Product 678 reserves the preset keys and excludes these controls from the selector.
         if crate::synapse4::saved_keyboard_usage(input).is_none()
             || matches!(
@@ -1345,7 +1369,23 @@ impl SavedKeyRapidTriggerEdit {
         layer: SavedKeyboardLayer,
         change: SavedRapidTriggerSetting,
     ) -> Option<Self> {
-        if !Self::can_edit(keys, input, layer) {
+        Self::new_for(
+            AnalogKeyboardModel::HuntsmanV3Pro,
+            keys,
+            input,
+            layer,
+            change,
+        )
+    }
+
+    pub fn new_for(
+        family: AnalogKeyboardModel,
+        keys: &[SavedKeyActuation],
+        input: &str,
+        layer: SavedKeyboardLayer,
+        change: SavedRapidTriggerSetting,
+    ) -> Option<Self> {
+        if !Self::can_edit_for(family, keys, input, layer) {
             return None;
         }
         let current = Self::settings(keys, input, layer);
@@ -1355,8 +1395,8 @@ impl SavedKeyRapidTriggerEdit {
         } else {
             let mut setting = match change {
                 SavedRapidTriggerSetting::Enabled(true) => SavedRapidTrigger {
-                    make_sensitivity: Number::from(10),
-                    break_sensitivity: Number::from(10),
+                    make_sensitivity: Number::from(Self::default_sensitivity(family)),
+                    break_sensitivity: Number::from(Self::default_sensitivity(family)),
                     separate_release: Some(false),
                     continuous: None,
                 },
@@ -1397,15 +1437,24 @@ impl SavedKeyRapidTriggerEdit {
         })
     }
 
-    fn apply(&self, keys: &mut Vec<SavedKeyActuation>) -> Result<(), WorkspaceError> {
+    pub fn default_sensitivity(family: AnalogKeyboardModel) -> u8 {
+        if family.is_legacy_analog() { 4 } else { 10 }
+    }
+
+    fn apply_for(
+        &self,
+        family: AnalogKeyboardModel,
+        keys: &mut Vec<SavedKeyActuation>,
+    ) -> Result<(), WorkspaceError> {
         if !self.expected.matches(keys, &self.input, self.layer)
-            || !Self::can_edit(keys, &self.input, self.layer)
+            || !Self::can_edit_for(family, keys, &self.input, self.layer)
         {
             return Err(WorkspaceError::Conflict);
         }
         if self.expected.current.is_none() && self.expected.other.is_none() {
             for layer in [SavedKeyboardLayer::Base, SavedKeyboardLayer::Second] {
-                let mut row = default_huntsman_row(&self.input, layer, &HUNTSMAN_DEFAULT_THRESHOLD);
+                let mut row =
+                    default_analog_row(family, &self.input, layer, &family.default_threshold());
                 row.rapid_trigger.clone_from(&self.setting);
                 keys.push(row);
             }
@@ -1420,7 +1469,7 @@ impl SavedKeyRapidTriggerEdit {
                     || row
                         .thresholds
                         .iter()
-                        .any(|pair| pair.as_ref() != Some(&HUNTSMAN_DEFAULT_THRESHOLD))
+                        .any(|pair| pair.as_ref() != Some(&family.default_threshold()))
             });
         }
         Ok(())
@@ -2166,14 +2215,6 @@ fn share_analog_first_threshold(
     } else if first.actuation != family.default_threshold().actuation {
         keys.push(default_analog_row(family, input, other, first));
     }
-}
-
-fn default_huntsman_row(
-    input: &str,
-    layer: SavedKeyboardLayer,
-    first: &ActuationPair<u16>,
-) -> SavedKeyActuation {
-    default_analog_row(AnalogKeyboardModel::HuntsmanV3Pro, input, layer, first)
 }
 
 fn default_analog_row(

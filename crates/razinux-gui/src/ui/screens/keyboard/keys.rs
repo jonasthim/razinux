@@ -608,7 +608,6 @@ pub(super) fn show(
         for (key, response) in responses {
             if response.clicked() && !snap_tap_open {
                 if let Some(analog) = analog
-                    && !analog.family.is_legacy_analog()
                     && ui.input(|input| input.modifiers.command)
                 {
                     if state.selected_key.as_deref() != Some(key.as_str())
@@ -617,7 +616,12 @@ pub(super) fn show(
                             .ok()
                             .and_then(saved_keyboard_name)
                             .is_some_and(|input| {
-                                SavedKeyRapidTriggerEdit::can_edit(&analog.keys, input, layer)
+                                SavedKeyRapidTriggerEdit::can_edit_for(
+                                    analog.family,
+                                    &analog.keys,
+                                    input,
+                                    layer,
+                                )
                             })
                     {
                         if let Some(at) = state

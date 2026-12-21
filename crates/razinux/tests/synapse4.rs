@@ -8766,3 +8766,128 @@ fn huntsman_v2_analog_preserves_one_byte_stage_thresholds_and_offset() {
     assert_eq!(fresh[0].thresholds[1].as_ref().unwrap().release, 132);
     bundle.validate().unwrap();
 }
+
+#[test]
+fn huntsman_v2_rapid_trigger_defaults_and_model_specific_sync() {
+    use SavedKeyboardLayer::{Base, Second};
+    use razinux_core::workspace::{
+        AnalogKeyboardModel, ImportedKeyboardProfile, SavedHuntsmanKeyEdit,
+        SavedKeyRapidTriggerEdit, SavedKeyboardLayer, SavedRapidTriggerSetting,
+        SavedRapidTriggerSyncEdit,
+    };
+    let family = AnalogKeyboardModel::HuntsmanV2Analog;
+    let mut keys = vec![];
+    let enable = SavedKeyRapidTriggerEdit::new_for(
+        family,
+        &keys,
+        "KEY_A",
+        Base,
+        SavedRapidTriggerSetting::Enabled(true),
+    )
+    .unwrap();
+    SavedHuntsmanKeyEdit::RapidTrigger(enable)
+        .apply_for(family, &mut keys)
+        .unwrap();
+    assert_eq!(keys.len(), 2);
+    for row in &keys {
+        assert_eq!(row.thresholds[0].as_ref().unwrap().actuation, 4);
+        assert_eq!(row.thresholds[0].as_ref().unwrap().release, 0);
+        assert_eq!(
+            row.rapid_trigger
+                .as_ref()
+                .unwrap()
+                .make_sensitivity
+                .as_u64(),
+            Some(4)
+        );
+        assert_eq!(
+            row.rapid_trigger
+                .as_ref()
+                .unwrap()
+                .break_sensitivity
+                .as_u64(),
+            Some(4)
+        );
+    }
+    let disable = SavedKeyRapidTriggerEdit::new_for(
+        family,
+        &keys,
+        "KEY_A",
+        Second,
+        SavedRapidTriggerSetting::Enabled(false),
+    )
+    .unwrap();
+    SavedHuntsmanKeyEdit::RapidTrigger(disable)
+        .apply_for(family, &mut keys)
+        .unwrap();
+    assert!(keys.is_empty());
+    let file = Synapse4File::from_bytes(include_bytes!("fixtures/huntsman-v2-analog-614.synapse4"))
+        .unwrap();
+    let mut bundle = file.draft_huntsman_actuation_profile(0).unwrap();
+    let ImportedKeyboardProfile::HuntsmanV3Pro { actuation, .. } = bundle
+        .profile
+        .imported_keyboards
+        .values_mut()
+        .next()
+        .unwrap()
+    else {
+        panic!("expected a Huntsman profile");
+    };
+    assert!(!SavedKeyRapidTriggerEdit::can_edit_for(
+        family,
+        &actuation.keys,
+        "KEY_A",
+        Base
+    ));
+    assert!(SavedKeyRapidTriggerEdit::can_edit_for(
+        family,
+        &actuation.keys,
+        "KEY_INSERT",
+        Base
+    ));
+    let selected = SavedRapidTriggerSyncEdit::selected_for(
+        family,
+        &actuation.keys,
+        "KEY_E",
+        Base,
+        ["KEY_F", "KEY_INSERT"],
+    )
+    .unwrap();
+    SavedHuntsmanKeyEdit::SyncRapidTrigger(selected)
+        .apply_for(family, &mut actuation.keys)
+        .unwrap();
+    for input in ["KEY_F", "KEY_INSERT"] {
+        let rows = actuation
+            .keys
+            .iter()
+            .filter(|row| row.input_id == input)
+            .collect::<Vec<_>>();
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].layer, Base);
+        assert_eq!(
+            rows[0].rapid_trigger.as_ref().unwrap().continuous,
+            Some(false)
+        );
+        assert_eq!(rows[0].thresholds[0].as_ref().unwrap().actuation, 4);
+    }
+    let all = SavedRapidTriggerSyncEdit::all_us_layout_for(family, &actuation.keys, "KEY_E", Base)
+        .unwrap();
+    SavedHuntsmanKeyEdit::SyncRapidTrigger(all)
+        .apply_for(family, &mut actuation.keys)
+        .unwrap();
+    assert_eq!(actuation.rapid_trigger_key_count(), 101);
+    assert!(
+        actuation
+            .keys
+            .iter()
+            .filter(|row| row.input_id == "KEY_A")
+            .all(|row| row.rapid_trigger.is_none())
+    );
+    assert!(actuation.keys.iter().all(|row| {
+        row.thresholds
+            .iter()
+            .flatten()
+            .all(|pair| pair.actuation <= 255 && pair.release <= 255)
+    }));
+    bundle.validate().unwrap();
+}
