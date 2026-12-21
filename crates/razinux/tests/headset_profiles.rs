@@ -297,8 +297,14 @@ fn saved_playback_enhancements_match_original_exports_and_preserve_eq() {
         include_bytes!("fixtures/headset-enhancement-1390.synapse4").as_slice(),
         include_bytes!("fixtures/headset-enhancement-1387.synapse4").as_slice(),
         include_bytes!("fixtures/headset-enhancement-1325.synapse4").as_slice(),
+        include_bytes!("fixtures/headset-enhancement-1320.synapse4").as_slice(),
+        include_bytes!("fixtures/headset-enhancement-1365.synapse4").as_slice(),
     ];
-    for ((model, stock, _), output) in REFERENCE.into_iter().zip(outputs) {
+    for ((model, stock, _), output) in REFERENCE
+        .into_iter()
+        .chain(BLACKSHARK_REFERENCE)
+        .zip(outputs)
+    {
         let stock = Synapse4File::from_bytes(stock)
             .unwrap()
             .draft_headset_profile(0)

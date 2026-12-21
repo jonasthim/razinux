@@ -635,3 +635,5 @@ The [Huntsman V3 Tenkeyless 8KHz custom Game mode combination investigation](res
 The [keyboard Game mode transport investigation](research/keyboard-game-mode-transport.md) reconstructs the current product 741 report codec from reference driver execution. Linux interface and firmware behavior remain pending.
 
 The [BlackShark V2 Pro saved playback EQ investigation](research/blackshark-v2-pro-saved-playback-eq.md) adds both measured generations with their distinct gain ranges. Additional saved audio settings and live endpoint application remain pending.
+
+The [BlackShark V2 Pro playback enhancement investigation](research/blackshark-v2-pro-saved-playback-enhancements.md) adds saved independent playback enhancement controls to both generations. Microphone controls and endpoint application remain pending.
