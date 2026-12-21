@@ -625,6 +625,16 @@ impl DesktopApp {
                         ProfileBundle::huntsman_v3_pro_default_profile(name),
                         description,
                     ),
+                    ProfileSource::MouseDefaults(product) => {
+                        ProfileBundle::mouse_default_profile(name, product)
+                            .ok_or(WorkspaceError::Missing.into())
+                            .and_then(|bundle| self.save_profile_preset(bundle, description))
+                    }
+                    ProfileSource::KeyboardDefaults(product) => {
+                        ProfileBundle::keyboard_default_profile(name, product)
+                            .ok_or(WorkspaceError::Missing.into())
+                            .and_then(|bundle| self.save_profile_preset(bundle, description))
+                    }
                     ProfileSource::AudioDefaults(model) => {
                         ProfileBundle::headset_default_profile(name, model)
                             .ok_or(WorkspaceError::Missing.into())

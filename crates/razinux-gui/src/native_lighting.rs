@@ -49,6 +49,20 @@ impl LightingRead {
         self.read.pending() || self.effects.pending()
     }
 
+    /// Saved-profile editing may be opened during a read-only observation,
+    /// but a physical apply or lighting preview must finish first.
+    pub fn writing(&self) -> bool {
+        #[cfg(feature = "naga-wired-wheel-lighting-trial")]
+        if self.wheel_trial.applying() {
+            return true;
+        }
+        #[cfg(feature = "naga-lighting-editor")]
+        if self.applying() || self.preview.pending() {
+            return true;
+        }
+        false
+    }
+
     pub fn reading(&self) -> bool {
         self.read.pending()
     }

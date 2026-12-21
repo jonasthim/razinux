@@ -735,3 +735,11 @@ The [expanded USB audio Gear bindings](research/usb-audio-gear.md#expanded-drive
 The [original background-manager USB classification](research/usb-audio-gear.md#recovered-usb-catalogue-aliases) adds five unique model associations from the current vendor catalogue and exact classifier replay. Gear now maps twenty-six recovered USB product IDs to all twenty measured stock audio models. Physical device application follows the existing independently validated routes.
 
 The [whole-catalogue USB model classifier](research/device-catalog.md#recovered-usb-model-classification) adds 395 unique USB and dongle identity associations from the current vendor catalogue. Gear uses the observed USB parent for reference naming fallback and connection metadata. Successful device communication and paired-child matching require their separate evidence.
+
+The [digital keyboard stock configuration study](research/digital-keyboard-stock-defaults.md) adds direct saved-profile creation for all 55 digital keyboard models whose stock exports have been measured. Each profile is independently editable in the existing family-specific Keys, Lighting and Game mode screens where mapped. It starts as unbound local intent.
+
+[Gear saved digital keyboard routing](research/digital-keyboard-stock-defaults.md#gear-profile-selection) associates recovered USB parent IDs with the 55 measured stock keyboard models. The action opens a uniquely matching saved entry or offers stock profile creation. Multiple matches require a profile choice. These actions modify software workspace intent only.
+
+The [measured mouse stock defaults](research/mouse-stock-defaults.md) expose 66 additional mouse catalogue products as direct offline profile creation choices. The existing six specialised mouse presets remain available. Model variants with duplicate names have distinct choices. The existing import mapping limits continue to apply.
+
+[Automatic native readback](research/automatic-native-readback.md) loads observed eligible mouse performance in Gear and available settings on mouse device pages. Receiver firmware is queried automatically for confirmed idle receivers. Optional refresh preserves the manual recovery path. The native hardware-control limits and explicit Apply gates remain as recorded.

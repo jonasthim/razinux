@@ -58,7 +58,7 @@ pub(crate) fn show(
         let caption = if read.pending() {
             "Reading…"
         } else {
-            "Read on-board slots"
+            "Refresh on-board slots"
         };
         let size = Vec2::new(w::button_width(ui, caption), theme::CONTROL_HEIGHT);
         let button = Rect::from_min_size(Pos2::new(right - size.x, top), size);
@@ -67,7 +67,7 @@ pub(crate) fn show(
             Id::unique(("onboard-read", device.id)),
             button,
             caption,
-            w::ButtonKind::Primary,
+            w::ButtonKind::Normal,
             enabled,
         );
         let response = if let Some(detail) = detail {
@@ -90,7 +90,7 @@ pub(crate) fn show(
     } else if matches!(battery_result, Some(Err(_))) {
         "Retry battery read"
     } else {
-        "Read battery"
+        "Refresh battery"
     };
     let battery_size = Vec2::new(w::button_width(ui, battery_caption), theme::CONTROL_HEIGHT);
     let battery_button = Rect::from_min_size(Pos2::new(right - battery_size.x, top), battery_size);

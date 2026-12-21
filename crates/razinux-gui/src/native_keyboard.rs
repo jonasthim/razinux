@@ -451,7 +451,7 @@ impl SlotPage {
             }
             Ok(Outcome::StaleBaseline) => (
                 None,
-                Some("Stored assignment changed. Read assignments before editing again.".into()),
+                Some("Stored assignment changed. Refresh assignments before editing again.".into()),
             ),
             Ok(Outcome::BeforeWrite { message }) => {
                 (None, Some(format!("Could not apply assignment. {message}")))
@@ -459,13 +459,13 @@ impl SlotPage {
             Ok(Outcome::Unconfirmed { message }) => (
                 None,
                 Some(format!(
-                    "Assignment change unconfirmed. Read assignments before editing again. {message}"
+                    "Assignment change unconfirmed. Refresh assignments before editing again. {message}"
                 )),
             ),
             Err(message) if applying => (
                 None,
                 Some(format!(
-                    "Assignment change unconfirmed. Read assignments before editing again. {message}"
+                    "Assignment change unconfirmed. Refresh assignments before editing again. {message}"
                 )),
             ),
             Err(message) => (None, Some(message)),

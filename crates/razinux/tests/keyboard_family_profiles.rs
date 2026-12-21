@@ -1,9 +1,9 @@
 use razinux_core::{
     synapse4::{Record, Synapse4File},
     workspace::{
-        DigitalKeyboardModel, ImportConflict, MacroBindingPlayback, SavedGameModeEdit,
-        SavedGameModeSetting, SavedGameModeState, SavedKeyboardAction, SavedKeyboardLayer,
-        Workspace, WorkspaceEdit,
+        DigitalKeyboardModel, ImportConflict, MacroBindingPlayback, ProfileBundle,
+        SavedGameModeEdit, SavedGameModeSetting, SavedGameModeState, SavedKeyboardAction,
+        SavedKeyboardLayer, Workspace, WorkspaceEdit,
     },
 };
 use razinux_service::workspace_repository::{decode_workspace, encode_workspace};
@@ -430,6 +430,14 @@ fn original_keyboard_exports_reopen_with_the_correct_family_and_assignments() {
                 assert_eq!(mode.alt_f4_disabled, Some(is_edited));
             }
             if !is_edited {
+                let preset =
+                    ProfileBundle::keyboard_default_profile("Saved defaults".into(), product)
+                        .unwrap();
+                assert_eq!(
+                    preset.profile.imported_keyboards.values().next(),
+                    Some(keyboard)
+                );
+                assert!(preset.profile.devices.is_empty() && preset.macros.is_empty());
                 assert!(keyboard.assignments().is_empty());
                 continue;
             }
@@ -1364,4 +1372,36 @@ fn cynosa_pro_keeps_both_effect_colours_across_measured_switches() {
             .is_none()
     );
     assert!(!limits.permits(Effect::Static { color: [0, 255, 0] }));
+}
+
+#[test]
+fn recovered_usb_keyboard_associations_cover_measured_stock_and_exclude_unknowns() {
+    let identities = include_str!("../../../docs/research/usb-catalogue-identities.csv");
+    let mut matched = std::collections::BTreeSet::new();
+    for row in identities.lines().skip(1) {
+        let mut fields = row.split(',');
+        let raw: u16 = fields.next().unwrap().parse().unwrap();
+        let canonical: u32 = fields.next().unwrap().parse().unwrap();
+        if let Some((product, name)) = ProfileBundle::keyboard_stock_for_usb(0x1532, raw) {
+            assert_eq!(product, canonical);
+            let stock =
+                ProfileBundle::keyboard_default_profile("Expected".into(), product).unwrap();
+            assert_eq!(
+                stock
+                    .profile
+                    .imported_keyboards
+                    .values()
+                    .next()
+                    .unwrap()
+                    .name(),
+                name
+            );
+            matched.insert(product);
+        }
+        assert!(ProfileBundle::keyboard_stock_for_usb(0x046d, raw).is_none());
+    }
+    assert_eq!(matched.len(), 55);
+    for raw in [0x008f, 0x0904, 0x0a21, 0xffff] {
+        assert!(ProfileBundle::keyboard_stock_for_usb(0x1532, raw).is_none());
+    }
 }

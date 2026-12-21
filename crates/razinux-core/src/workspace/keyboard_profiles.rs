@@ -2468,7 +2468,38 @@ impl SavedKeyboardActuation {
     }
 }
 
+fn measured_keyboard_stock() -> &'static BTreeMap<u32, ImportedKeyboardProfile> {
+    static PROFILES: std::sync::OnceLock<BTreeMap<u32, ImportedKeyboardProfile>> =
+        std::sync::OnceLock::new();
+    PROFILES.get_or_init(|| {
+        serde_json::from_str(include_str!("keyboard_stock_profiles.json"))
+            .expect("embedded measured keyboard profiles are valid")
+    })
+}
+
 impl ProfileBundle {
+    /// Digital keyboards with independently imported, measured stock settings.
+    pub fn measured_keyboard_stock_models() -> impl Iterator<Item = (u32, &'static str)> {
+        measured_keyboard_stock()
+            .iter()
+            .map(|(&product, profile)| (product, profile.name()))
+    }
+
+    /// Look up the measured stock profile eligible for an observed USB identity.
+    /// The reference association provides local profile selection only.
+    pub fn keyboard_stock_for_usb(vendor: u16, product: u16) -> Option<(u32, &'static str)> {
+        let identity = crate::catalogue::reference_usb_model(vendor, product)?;
+        let canonical = u32::from(identity.catalogue_product_id);
+        let profile = measured_keyboard_stock().get(&canonical)?;
+        Some((canonical, profile.name()))
+    }
+
+    /// New software profile with a fresh identity, independent of physical USB devices.
+    pub fn keyboard_default_profile(name: String, product: u32) -> Option<Self> {
+        let keyboard = measured_keyboard_stock().get(&product)?.clone();
+        Some(Self::unbound_keyboard(name, keyboard))
+    }
+
     pub(crate) fn unbound_keyboard(name: String, keyboard: ImportedKeyboardProfile) -> Self {
         let mut bundle = Self::empty(name);
         bundle

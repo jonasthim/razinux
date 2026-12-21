@@ -464,7 +464,7 @@ fn show_sensor(
     let caption = if read.pending() {
         "Reading…"
     } else {
-        "Read sensor"
+        "Refresh sensor"
     };
     let size = Vec2::new(w::button_width(ui, caption), theme::CONTROL_HEIGHT);
     let button = Rect::from_min_size(inside.min + Vec2::new(s::ZERO, p::CONTROL_LABEL_GAP), size);
@@ -542,7 +542,7 @@ fn show_power(
     let caption = if read.reading() {
         "Reading…"
     } else {
-        "Read power settings"
+        "Refresh power settings"
     };
     let size = Vec2::new(w::button_width(ui, caption), theme::CONTROL_HEIGHT);
     let button = Rect::from_min_size(Pos2::new(inside.right() - size.x, inside.top()), size);
@@ -652,6 +652,15 @@ fn show_power_fields(
     true
 }
 
+pub(crate) fn standard_stage_layout(bank: &DpiStageBank, connection: &UsbConnection) -> bool {
+    bank.stages.len() <= p::STAGE_COLUMNS
+        && bank.stages.iter().enumerate().all(|(index, row)| {
+            usize::from(row.id) == index + 1
+                && (row.z == 0
+                    || (connection.supports_viper_mini_read() && row.z == row.x && row.z == row.y))
+        })
+}
+
 fn show_stages(
     ui: &mut Ui,
     id: Id,
@@ -665,12 +674,7 @@ fn show_stages(
     let y = card.top() + p::SENSITIVITY_STAGES_Y;
     let rows = &bank.stages;
     // Keep unfamiliar banks legible and preserve their raw IDs and axes.
-    let standard_layout = rows.len() <= p::STAGE_COLUMNS
-        && rows.iter().enumerate().all(|(index, row)| {
-            usize::from(row.id) == index + 1
-                && (row.z == 0
-                    || (connection.supports_viper_mini_read() && row.z == row.x && row.z == row.y))
-        });
+    let standard_layout = standard_stage_layout(bank, connection);
     if !standard_layout {
         let area = Rect::from_min_max(Pos2::new(inside.left(), y), inside.max);
         scope(ui, area, id.with("raw-stages"), |ui| {

@@ -54,7 +54,7 @@ pub(crate) fn show(
         rect,
         id,
         "Buttons",
-        "Read assignments from the connected mouse.",
+        "Assignments on the connected mouse.",
         false,
     );
     let layers = ["Base layer", "Second layer"];
@@ -115,7 +115,7 @@ pub(crate) fn show(
     let caption = if read.pending() {
         "Reading…"
     } else {
-        "Read assignments"
+        "Refresh assignments"
     };
     let control = Rect::from_min_size(
         inside.min,
@@ -126,7 +126,7 @@ pub(crate) fn show(
         id.with("read"),
         control,
         caption,
-        w::ButtonKind::Primary,
+        w::ButtonKind::Normal,
         can_read && !read.pending() && !read.checking_plate() && !read.edit_active(),
     )
     .clicked();
