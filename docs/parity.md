@@ -675,3 +675,5 @@ The [Barracuda V2 Pro saved microphone investigation](research/barracuda-v2-pro-
 The [Barracuda Pro saved playback enhancement investigation](research/barracuda-pro-saved-playback-enhancements.md) adds saved independent bass boost, sound normalisation and voice clarity for products 1337 and 1411 through their distinct legacy storage paths. Physical DSP application remains pending.
 
 The [Barracuda 2.4 saved playback enhancement investigation](research/barracuda24-saved-playback-enhancements.md) adds saved independent bass boost, sound normalisation and voice clarity for products 1339 and 1412, preserving the initially omitted voice clarity field until an edit. Physical DSP application remains pending.
+
+The [Barracuda family saved microphone equaliser investigation](research/barracuda-family-saved-microphone-eq.md) adds saved microphone presets and custom values to both Pro and both 2.4 variants, including model-specific ranges and preset curves. Physical DSP equivalence remains pending.

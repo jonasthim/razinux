@@ -595,6 +595,10 @@ fn saved_microphone_equalizer_matches_measured_presets_and_custom_edits() {
         (KRAKEN_REFERENCE[0].0, 1331, KRAKEN_REFERENCE[0].1),
         (KRAKEN_REFERENCE[1].0, 1353, KRAKEN_REFERENCE[1].1),
         (KRAKEN_REFERENCE[2].0, 1364, KRAKEN_REFERENCE[2].1),
+        (BARRACUDA_REFERENCE[0].0, 1337, BARRACUDA_REFERENCE[0].1),
+        (BARRACUDA_REFERENCE[1].0, 1339, BARRACUDA_REFERENCE[1].1),
+        (BARRACUDA_REFERENCE[2].0, 1411, BARRACUDA_REFERENCE[2].1),
+        (BARRACUDA_REFERENCE[3].0, 1412, BARRACUDA_REFERENCE[3].1),
     ] {
         let stock = Synapse4File::from_bytes(stock)
             .unwrap()
@@ -634,6 +638,29 @@ fn saved_microphone_equalizer_matches_measured_presets_and_custom_edits() {
                 (SavedHeadsetModel::KrakenKittyV2Pro, Conference) => {
                     Some([-5, -2, 2, 2, 2, 2, 2, -3, -5, -5])
                 }
+                (
+                    SavedHeadsetModel::BarracudaPro
+                    | SavedHeadsetModel::BarracudaPro1411
+                    | SavedHeadsetModel::Barracuda24
+                    | SavedHeadsetModel::Barracuda24Variant1412,
+                    MicBoost,
+                ) => Some([0, 2, 3, 4, 5, 5, 5, 4, 3, 1]),
+                (
+                    SavedHeadsetModel::BarracudaPro | SavedHeadsetModel::BarracudaPro1411,
+                    Broadcast,
+                ) => Some([4, 4, 4, 3, -2, -5, -4, -2, -3, -5]),
+                (
+                    SavedHeadsetModel::BarracudaPro | SavedHeadsetModel::BarracudaPro1411,
+                    Conference,
+                ) => Some([-5, -5, -5, -3, -1, 1, 3, 2, 1, 0]),
+                (
+                    SavedHeadsetModel::Barracuda24 | SavedHeadsetModel::Barracuda24Variant1412,
+                    Broadcast,
+                ) => Some([4, 4, 4, 3, -2, -7, -4, -2, -3, -5]),
+                (
+                    SavedHeadsetModel::Barracuda24 | SavedHeadsetModel::Barracuda24Variant1412,
+                    Conference,
+                ) => Some([-8, -7, -5, -3, -1, 1, 3, 2, 1, 0]),
                 _ => None,
             };
             if let Some(gains) = expected_gains {
@@ -653,13 +680,18 @@ fn saved_microphone_equalizer_matches_measured_presets_and_custom_edits() {
                 | SavedHeadsetModel::BlackSharkV2Pro2023
                 | SavedHeadsetModel::KrakenV3HyperSense
                 | SavedHeadsetModel::KrakenV3
-                | SavedHeadsetModel::KrakenKittyV2Pro => 0,
+                | SavedHeadsetModel::KrakenKittyV2Pro
+                | SavedHeadsetModel::BarracudaPro
+                | SavedHeadsetModel::BarracudaPro1411
+                | SavedHeadsetModel::Barracuda24
+                | SavedHeadsetModel::Barracuda24Variant1412 => 0,
                 _ => 2,
             };
-            custom[first_edited_band] = -12;
+            let max = *model.microphone_eq_gain_db().end();
+            custom[first_edited_band] = -max;
             assert!(equalizer.set_gains(model, custom));
             expected.push(equalizer.clone());
-            custom[9] = 12;
+            custom[9] = max;
             assert!(equalizer.set_gains(model, custom));
             expected.push(equalizer.clone());
             assert!(equalizer.select_mode(model, Broadcast));
@@ -669,7 +701,7 @@ fn saved_microphone_equalizer_matches_measured_presets_and_custom_edits() {
             expected.push(equalizer.clone());
             assert!(equalizer.reset(model));
             expected.push(equalizer.clone());
-            assert!(!equalizer.set_gains(model, [13; 10]));
+            assert!(!equalizer.set_gains(model, [max + 1; 10]));
         }
         assert_eq!(records.len(), expected.len());
         let mut workspace = Workspace::default();
@@ -1045,7 +1077,7 @@ fn newly_mapped_kraken_profiles_admit_the_measured_playback_and_microphone_contr
 }
 
 #[test]
-fn barracuda_profiles_admit_only_measured_saved_playback_controls() {
+fn barracuda_profiles_admit_measured_saved_playback_and_microphone_eq() {
     for (model, stock, _) in BARRACUDA_REFERENCE {
         let bundle = Synapse4File::from_bytes(stock)
             .unwrap()
@@ -1056,7 +1088,7 @@ fn barracuda_profiles_admit_only_measured_saved_playback_controls() {
         assert!(profile.playback_equalizer.is_some());
         assert!(profile.playback_enhancements.is_some());
         assert!(profile.microphone.is_none());
-        assert!(profile.microphone_equalizer.is_none());
+        assert!(profile.microphone_equalizer.is_some());
         assert!(profile.game_chat_balance.is_none());
     }
 }

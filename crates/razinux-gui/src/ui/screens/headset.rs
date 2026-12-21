@@ -702,12 +702,7 @@ fn show_saved_microphone_equalizer(
             };
             let writable = model != SavedHeadsetModel::KrakenV4;
             ui.add_enabled_ui(writable, |ui| {
-                saved_equalizer_bands(
-                    ui,
-                    id,
-                    &mut gains,
-                    razinux_core::workspace::HEADSET_EQ_GAIN_DB,
-                )
+                saved_equalizer_bands(ui, id, &mut gains, model.microphone_eq_gain_db())
             });
             if Some(gains) != equalizer.gains(model) {
                 equalizer.set_gains(model, gains);

@@ -95,6 +95,13 @@ impl SavedHeadsetModel {
         }
     }
 
+    pub fn microphone_eq_gain_db(self) -> std::ops::RangeInclusive<i8> {
+        match self {
+            Self::BarracudaPro | Self::BarracudaPro1411 => -10..=10,
+            _ => HEADSET_EQ_GAIN_DB,
+        }
+    }
+
     pub const fn supports_saved_playback_equalizer(self) -> bool {
         matches!(
             self,
@@ -258,8 +265,9 @@ fn valid_playback_gains(model: SavedHeadsetModel, gains: &[i8; 10]) -> bool {
     gains.iter().all(|gain| range.contains(gain))
 }
 
-fn valid_gains(gains: &[i8; 10]) -> bool {
-    gains.iter().all(|gain| HEADSET_EQ_GAIN_DB.contains(gain))
+fn valid_microphone_gains(model: SavedHeadsetModel, gains: &[i8; 10]) -> bool {
+    let range = model.microphone_eq_gain_db();
+    gains.iter().all(|gain| range.contains(gain))
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -721,7 +729,11 @@ impl SavedMicrophoneEqMode {
             | SavedHeadsetModel::KrakenV3Pro
             | SavedHeadsetModel::KrakenV3HyperSense
             | SavedHeadsetModel::KrakenV3
-            | SavedHeadsetModel::KrakenKittyV2Pro => &Self::EDITABLE,
+            | SavedHeadsetModel::KrakenKittyV2Pro
+            | SavedHeadsetModel::BarracudaPro
+            | SavedHeadsetModel::Barracuda24
+            | SavedHeadsetModel::BarracudaPro1411
+            | SavedHeadsetModel::Barracuda24Variant1412 => &Self::EDITABLE,
             _ => &[],
         }
     }
@@ -745,8 +757,15 @@ impl SavedMicrophoneEqMode {
             (_, Self::Default | Self::Custom) => [0; 10],
             (BlackSharkV2HyperSpeed, Self::MicBoost) => [2, 4, 6, 7, 7, 7, 7, 6, 4, 2],
             (
-                KrakenV3Pro | KrakenV3HyperSense | KrakenV3 | BlackSharkV2Pro2020
-                | BlackSharkV2Pro2023,
+                KrakenV3Pro
+                | KrakenV3HyperSense
+                | KrakenV3
+                | BlackSharkV2Pro2020
+                | BlackSharkV2Pro2023
+                | BarracudaPro
+                | Barracuda24
+                | BarracudaPro1411
+                | Barracuda24Variant1412,
                 Self::MicBoost,
             ) => [0, 2, 3, 4, 5, 5, 5, 4, 3, 1],
             (KrakenKittyV2Pro, Self::MicBoost) => [0, 3, 5, 5, 5, 5, 5, 5, 4, 3],
@@ -757,17 +776,30 @@ impl SavedMicrophoneEqMode {
                 | KrakenV3HyperSense
                 | KrakenV3
                 | BlackSharkV2Pro2020
-                | BlackSharkV2Pro2023,
+                | BlackSharkV2Pro2023
+                | Barracuda24
+                | Barracuda24Variant1412,
                 Self::Broadcast,
             ) => [4, 4, 4, 3, -2, -7, -4, -2, -3, -5],
+            (BarracudaPro | BarracudaPro1411, Self::Broadcast) => {
+                [4, 4, 4, 3, -2, -5, -4, -2, -3, -5]
+            }
             (KrakenKittyV2Pro, Self::Broadcast) => [4, 4, 4, 0, 0, 0, 0, 2, 2, 2],
             (KrakenV4, Self::Broadcast) => [2, 1, 0, -2, -2, -2, -1, 0, 0, 0],
             (BlackSharkV2HyperSpeed, Self::Conference) => [-8, -6, -5, -3, -1, 1, 3, 2, 1, 0],
             (
-                KrakenV3Pro | KrakenV3HyperSense | KrakenV3 | BlackSharkV2Pro2020
-                | BlackSharkV2Pro2023,
+                KrakenV3Pro
+                | KrakenV3HyperSense
+                | KrakenV3
+                | BlackSharkV2Pro2020
+                | BlackSharkV2Pro2023
+                | Barracuda24
+                | Barracuda24Variant1412,
                 Self::Conference,
             ) => [-8, -7, -5, -3, -1, 1, 3, 2, 1, 0],
+            (BarracudaPro | BarracudaPro1411, Self::Conference) => {
+                [-5, -5, -5, -3, -1, 1, 3, 2, 1, 0]
+            }
             (KrakenKittyV2Pro, Self::Conference) => [-5, -2, 2, 2, 2, 2, 2, -3, -5, -5],
             (KrakenV4, Self::Conference) => [-6, -4, -2, 0, 1, 2, 2, 2, 2, 1],
             _ => return None,
@@ -808,7 +840,7 @@ impl SavedMicrophoneEqualizer {
 
     pub fn set_gains(&mut self, model: SavedHeadsetModel, gains: [i8; 10]) -> bool {
         if !SavedMicrophoneEqMode::choices(model).contains(&SavedMicrophoneEqMode::Custom)
-            || !valid_gains(&gains)
+            || !valid_microphone_gains(model, &gains)
         {
             return false;
         }
@@ -823,8 +855,14 @@ impl SavedMicrophoneEqualizer {
 
     fn validate(&self, model: SavedHeadsetModel) -> bool {
         SavedMicrophoneEqMode::choices(model).contains(&self.selected_mode)
-            && self.custom_db.as_ref().is_none_or(valid_gains)
-            && self.current_db.as_ref().is_none_or(valid_gains)
+            && self
+                .custom_db
+                .as_ref()
+                .is_none_or(|gains| valid_microphone_gains(model, gains))
+            && self
+                .current_db
+                .as_ref()
+                .is_none_or(|gains| valid_microphone_gains(model, gains))
     }
 
     fn permits_edit(&self, edited: &Self, model: SavedHeadsetModel) -> bool {

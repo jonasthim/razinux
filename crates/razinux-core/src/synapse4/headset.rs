@@ -232,7 +232,7 @@ struct MicrophoneBand {
 
 impl MicrophoneEqualizer {
     fn into_saved(self, model: SavedHeadsetModel) -> Option<SavedMicrophoneEqualizer> {
-        fn bands(rows: Vec<MicrophoneBand>) -> Option<Option<[i8; 10]>> {
+        fn bands(model: SavedHeadsetModel, rows: Vec<MicrophoneBand>) -> Option<Option<[i8; 10]>> {
             if rows.is_empty() {
                 return Some(None);
             }
@@ -242,7 +242,7 @@ impl MicrophoneEqualizer {
             let mut gains = [0; 10];
             for (index, row) in rows.into_iter().enumerate() {
                 if row.frequency != HEADSET_EQ_FREQUENCIES_HZ[index]
-                    || !crate::workspace::HEADSET_EQ_GAIN_DB.contains(&row.decibel)
+                    || !model.microphone_eq_gain_db().contains(&row.decibel)
                 {
                     return None;
                 }
@@ -255,8 +255,8 @@ impl MicrophoneEqualizer {
         }
         Some(SavedMicrophoneEqualizer {
             selected_mode: self.mode,
-            custom_db: bands(self.custom_bands)?,
-            current_db: bands(self.current_bands)?,
+            custom_db: bands(model, self.custom_bands)?,
+            current_db: bands(model, self.current_bands)?,
         })
     }
 }
