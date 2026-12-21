@@ -188,11 +188,11 @@ impl DigitalKeyboardModel {
     }
 
     pub fn supports_saved_brightness(self) -> bool {
-        !matches!(self, Self::HuntsmanElite | Self::HuntsmanMini)
+        !matches!(self, Self::HuntsmanElite)
     }
 
     pub fn supports_saved_effects(self) -> bool {
-        !matches!(self, Self::HuntsmanElite | Self::HuntsmanMini)
+        !matches!(self, Self::HuntsmanElite)
     }
 
     pub fn saved_effect_limits(self) -> SavedEffectLimits {

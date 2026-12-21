@@ -585,3 +585,5 @@ The [additional BlackWidow Lite, Pro Type and Turret investigation](research/rem
 The [additional BlackWidow Lite, Pro Type and Turret lighting investigation](research/remaining-digital-keyboards-iv-lighting.md) extends saved brightness and model-specific lighting to the same four products, including the original white-only Pro Type effects. Physical application remains pending.
 
 The [Huntsman Mini US investigation](research/huntsman-mini-saved-keys.md) adds saved ordinary-key assignments, both layers, linked macros and common Game mode settings for product 599 using the measured five-row geometry. The original Fn+Z setting, Japanese product 617, lighting and physical application remain pending.
+
+The [Huntsman Mini lighting investigation](research/huntsman-mini-saved-lighting.md) extends product 599 with saved brightness and twelve measured quick effects. Physical application and the separate Japanese model remain pending.

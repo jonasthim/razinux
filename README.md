@@ -44,10 +44,11 @@ wired plates and the twelve-button plate through the linked receiver.
 
 ## What you can use today
 
-The 0.1.50 release consolidates saved Lighting for twenty-two more mouse products. The 0.1.43 release consolidates the saved Buttons editors for twenty-five additional mice. The 0.1.41 release consolidates development milestones 0.1.38–0.1.40 with saved Performance for thirty additional mouse products. The 0.1.37 release consolidates development milestones 0.1.34–0.1.36 for nine older wired mouse variants. The preceding 0.1.33 release consolidated milestones 0.1.19–0.1.32. The linked notes retain each milestone’s validation scope.
+The 0.1.57 release consolidates saved device-level settings for both Pro Click V2 models and saved ordinary keys, Game mode and model-specific Lighting for twelve keyboard products. The 0.1.50 release consolidates saved Lighting for twenty-two more mouse products. The 0.1.43 release consolidates the saved Buttons editors for twenty-five additional mice. The 0.1.41 release consolidates development milestones 0.1.38–0.1.40 with saved Performance for thirty additional mouse products. The 0.1.37 release consolidates development milestones 0.1.34–0.1.36 for nine older wired mouse variants. The preceding 0.1.33 release consolidated milestones 0.1.19–0.1.32. The linked notes retain each milestone’s validation scope.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.63](docs/releases/v0.1.63.md) | Saved brightness and twelve quick effects for the US Huntsman Mini. | Fn+Z, Japanese layout, physical application and live audio or screen sampling remain pending. |
 | [0.1.62](docs/releases/v0.1.62.md) | Saved ordinary keys, both layers, macro links and common Game mode settings for the US Huntsman Mini. | Lighting, Fn+Z, Japanese layout and physical application remain pending. |
 | [0.1.61](docs/releases/v0.1.61.md) | Saved brightness and model-specific effects for BlackWidow Lite, Pro Type and both Turret keyboards. | Physical device application, per-key layers and live audio or screen sampling remain pending. |
 | [0.1.60](docs/releases/v0.1.60.md) | Saved ordinary keys, both layers and macro links for BlackWidow Lite, Pro Type and both Turret keyboards. | Physical device application, lighting and special keys remain pending. |
