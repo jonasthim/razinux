@@ -27,6 +27,16 @@ impl Synapse4File {
         } else {
             None
         };
+        let spatial_audio = if model.supports_saved_spatial_audio() {
+            payload
+                .get("thxSpatialAudio")
+                .map(SpatialAudio::deserialize)
+                .transpose()
+                .map_err(invalid)?
+                .map(|spatial| spatial.is_enabled)
+        } else {
+            None
+        };
         let playback_equalizer = if model.supports_saved_playback_equalizer() {
             Some(
                 Equalizer::deserialize(&payload["audioEqualizer"])
@@ -165,6 +175,7 @@ impl Synapse4File {
             ImportedHeadsetProfile {
                 model,
                 game_chat_balance,
+                spatial_audio,
                 playback_equalizer,
                 playback_enhancements,
                 microphone,
@@ -180,6 +191,12 @@ impl Synapse4File {
 #[serde(rename_all = "camelCase")]
 struct GameChatBalance {
     balance_mode: u16,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SpatialAudio {
+    is_enabled: bool,
 }
 
 #[derive(Deserialize)]

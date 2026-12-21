@@ -1420,3 +1420,47 @@ fn barracuda_saved_ambient_noise_reduction_keeps_both_reference_aliases() {
         assert_eq!(reopened.profiles[0].imported_headsets[&device], edited);
     }
 }
+
+#[test]
+fn barracuda_v2_pro_saved_spatial_audio_matches_original_writer() {
+    let stock = Synapse4File::from_bytes(include_bytes!("fixtures/headset-stock-1427.synapse4"))
+        .unwrap()
+        .draft_headset_profile(0)
+        .unwrap();
+    let measured =
+        Synapse4File::from_bytes(include_bytes!("fixtures/headset-spatial-1427.synapse4"))
+            .unwrap()
+            .draft_headset_profile(0)
+            .unwrap();
+    let (&device, before) = stock.profile.imported_headsets.first_key_value().unwrap();
+    let before = before.clone();
+    assert_eq!(before.spatial_audio, Some(false));
+    assert!(before.game_chat_balance.is_none());
+    let mut edited = before.clone();
+    edited.spatial_audio = Some(true);
+    assert_eq!(
+        &edited,
+        measured
+            .profile
+            .imported_headsets
+            .first_key_value()
+            .unwrap()
+            .1
+    );
+    let mut workspace = Workspace::default();
+    let profile = workspace
+        .import_profile(stock, ImportConflict::Reject)
+        .unwrap();
+    let edit = |updated| WorkspaceEdit::EditSavedHeadsetAudio {
+        profile,
+        device,
+        expected: before.clone(),
+        edited: updated,
+    };
+    let mut invalid = edited.clone();
+    invalid.spatial_audio = None;
+    assert!(workspace.edit(edit(invalid)).is_err());
+    workspace.edit(edit(edited.clone())).unwrap();
+    let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+    assert_eq!(reopened.profiles[0].imported_headsets[&device], edited);
+}
