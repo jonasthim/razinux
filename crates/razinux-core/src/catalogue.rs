@@ -1,9 +1,25 @@
 //! Backend support metadata, independent of connected inventory.
 //! Demonstration entries never establish physical device support.
-use crate::device::{CapLevel, Capability, Device, DeviceKind, Support};
+use crate::device::{CapLevel, Capability, Connection, Device, DeviceKind, Support};
 use std::collections::BTreeMap;
 
 mod reference;
+
+/// A vendor-declared model association for an OS-reported Razer USB endpoint.
+/// This is metadata only. It cannot establish an active receiver link,
+/// physical identity, capabilities, or permission to send reports.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct ReferenceUsbModel {
+    pub catalogue_product_id: u16,
+    pub name: Option<&'static str>,
+    pub connection: Connection,
+}
+
+pub fn reference_usb_model(vendor: u16, product: u16) -> Option<ReferenceUsbModel> {
+    (vendor == 0x1532)
+        .then(|| reference::usb_model(product))
+        .flatten()
+}
 
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Catalogue {

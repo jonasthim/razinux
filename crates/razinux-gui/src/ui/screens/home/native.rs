@@ -6,6 +6,7 @@ use crate::{
     workspace_connection::ServiceConfig,
 };
 use razinux_core::audio_inventory::{UsbPlaybackDevice, saved_usb_audio_model};
+use razinux_core::catalogue::reference_usb_model;
 use razinux_core::inventory::{
     HidAssociation, HidTransport, InventoryPhase, InventoryView, NAGA_PRO_RECEIVER_PID,
     UsbConnection,
@@ -507,6 +508,10 @@ fn usb_device(
             .product
             .as_deref()
             .filter(|s| !s.is_empty())
+            .or_else(|| {
+                reference_usb_model(connection.parent.vendor_id, connection.parent.product_id)
+                    .and_then(|model| model.name)
+            })
             .unwrap_or("Razer USB device");
         let receiver = connection.parent.product_id == NAGA_PRO_RECEIVER_PID;
         let receiver_only = shows_as_receiver(connection, link);
@@ -721,11 +726,8 @@ fn audio_summary(ui: &mut Ui, device: &UsbPlaybackDevice) {
 }
 
 fn connection_summary(ui: &mut Ui, connection: &UsbConnection) {
-    let transport = if connection.parent.product_id == NAGA_PRO_RECEIVER_PID {
-        Connection::Dongle
-    } else {
-        Connection::Usb
-    };
+    let transport = reference_usb_model(connection.parent.vendor_id, connection.parent.product_id)
+        .map_or(Connection::Usb, |model| model.connection);
     field(
         ui,
         &format!(

@@ -21,6 +21,7 @@ const ROOT: &str = "/org/freedesktop/portal/desktop";
 pub enum Selection {
     Open,
     OpenLeviathanReference,
+    OpenBlackSharkReference,
     Save(String),
     SaveCapture(String),
 }
@@ -121,6 +122,10 @@ async fn choose(
             "Profile files",
             vec![(0u32, "*.json"), (0u32, "*.synapse4")],
         ),
+        Selection::OpenBlackSharkReference => (
+            "BlackShark driver or headphone reference",
+            vec![(0u32, "*.exe"), (0u32, "*.EXE"), (0u32, "*.json")],
+        ),
         Selection::OpenLeviathanReference => (
             "Leviathan driver or speaker reference",
             vec![(0u32, "*.exe"), (0u32, "*.EXE"), (0u32, "*.json")],
@@ -132,6 +137,7 @@ async fn choose(
     let (method, title) = match &selection {
         Selection::Open => ("OpenFile", "Import profile"),
         Selection::OpenLeviathanReference => ("OpenFile", "Import speaker reference"),
+        Selection::OpenBlackSharkReference => ("OpenFile", "Import headphone reference"),
         Selection::SaveCapture(name) => {
             options.insert("current_name", Value::from(name.as_str()));
             ("SaveFile", "Export capture")
@@ -406,6 +412,7 @@ mod tests {
             for selection in [
                 Selection::Open,
                 Selection::OpenLeviathanReference,
+                Selection::OpenBlackSharkReference,
                 Selection::Save("profile.json".into()),
                 Selection::SaveCapture("capture.json".into()),
             ] {

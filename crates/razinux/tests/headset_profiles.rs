@@ -2333,6 +2333,52 @@ fn leviathan_saved_stereo_intent_matches_native_ten_band_and_focus_mapping() {
 }
 
 #[test]
+fn blackshark_saved_curves_match_the_measured_thx_v3_mapping() {
+    use razinux_core::ipc::EQUALIZER_BANDS;
+    for (stock, product, gains) in [
+        (
+            include_bytes!("fixtures/headset-stock-1320.synapse4").as_slice(),
+            0x0528,
+            [-12, -5, -3, 0, 2, 4, 7, 9, 10, 12],
+        ),
+        (
+            include_bytes!("fixtures/headset-stock-1365.synapse4").as_slice(),
+            0x0555,
+            [-5, -4, -3, 0, 1, 2, 3, 4, 5, 0],
+        ),
+    ] {
+        let bundle = Synapse4File::from_bytes(stock)
+            .unwrap()
+            .draft_headset_profile(0)
+            .unwrap();
+        let mut profile = bundle
+            .profile
+            .imported_headsets
+            .into_values()
+            .next()
+            .unwrap();
+        assert_eq!(
+            profile.blackshark_equalizer_intent().unwrap().product_id,
+            product
+        );
+        assert!(
+            profile
+                .playback_equalizer
+                .as_mut()
+                .unwrap()
+                .set_current_gains(profile.model, gains)
+        );
+        let native =
+            <[f32; EQUALIZER_BANDS]>::from(profile.blackshark_equalizer_intent().unwrap().gains);
+        assert_eq!(native[0], 0.0);
+        for (bands, gain) in native[1..].chunks_exact(3).zip(gains) {
+            assert_eq!(bands, [f32::from(gain); 3]);
+        }
+        assert!(profile.leviathan_stereo_intent().is_err());
+    }
+}
+
+#[test]
 fn measured_audio_defaults_match_every_original_stock_export() {
     use razinux_core::workspace::ProfileBundle;
     let fixtures: &[(u32, &[u8])] = &[

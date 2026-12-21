@@ -240,6 +240,19 @@ impl SavedHeadsetModel {
         }
     }
 
+    pub const fn blackshark_usb_product_id(self) -> Option<u16> {
+        match self {
+            Self::BlackSharkV2Pro2020 => Some(0x0528),
+            Self::BlackSharkV2Pro2023 => Some(0x0555),
+            _ => None,
+        }
+    }
+
+    pub fn playback_usb_product_id(self) -> Option<u16> {
+        self.leviathan_usb_product_id()
+            .or(self.blackshark_usb_product_id())
+    }
+
     pub const fn retains_saved_spatial_mode(self) -> bool {
         matches!(self, Self::Barracuda24 | Self::Barracuda24Variant1412)
     }
@@ -1165,7 +1178,47 @@ pub struct LeviathanStereoIntent {
     pub dialogue_level: Option<u8>,
 }
 
+/// The selected saved curve for the measured BlackShark software playback EQ.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct BlackSharkEqualizerIntent {
+    pub product_id: u16,
+    pub gains: EqualizerGains,
+}
+
+fn native_thx_v3_gains(preset: &SavedHeadsetEqPreset) -> Result<EqualizerGains, WorkspaceError> {
+    let mut native = [0.0; EQUALIZER_BANDS];
+    for (bands, gain) in native[1..]
+        .as_chunks_mut::<3>()
+        .0
+        .iter_mut()
+        .zip(preset.current_db)
+    {
+        bands.fill(f32::from(gain));
+    }
+    EqualizerGains::try_from(native).map_err(WorkspaceError::Invalid)
+}
+
 impl ImportedHeadsetProfile {
+    /// Resolve the selected ten-band curve through the measured THX v3 adapter.
+    /// The resulting intent configures the selected Linux software playback EQ.
+    pub fn blackshark_equalizer_intent(&self) -> Result<BlackSharkEqualizerIntent, WorkspaceError> {
+        let product_id = self.model.blackshark_usb_product_id().ok_or_else(|| {
+            WorkspaceError::Invalid(
+                "This saved product has no verified BlackShark playback equaliser".into(),
+            )
+        })?;
+        self.validate()?;
+        let preset = self
+            .playback_equalizer
+            .as_ref()
+            .and_then(SavedHeadsetEqualizer::selected_preset)
+            .ok_or_else(|| WorkspaceError::Invalid("Select a saved playback preset".into()))?;
+        Ok(BlackSharkEqualizerIntent {
+            product_id,
+            gains: native_thx_v3_gains(preset)?,
+        })
+    }
+
     /// Resolve the selected saved Standard preset and centre-focus selection.
     /// The reference THX v3 ten-band adapter leaves the first native band at zero
     /// and copies each saved dB target into the next three native bands.
@@ -1191,16 +1244,7 @@ impl ImportedHeadsetProfile {
         let preset = equalizer
             .selected_preset()
             .ok_or_else(|| WorkspaceError::Invalid("Select a saved playback preset".into()))?;
-        let mut native = [0.0; EQUALIZER_BANDS];
-        for (bands, gain) in native[1..]
-            .as_chunks_mut::<3>()
-            .0
-            .iter_mut()
-            .zip(preset.current_db)
-        {
-            bands.fill(f32::from(gain));
-        }
-        let gains = EqualizerGains::try_from(native).map_err(WorkspaceError::Invalid)?;
+        let gains = native_thx_v3_gains(preset)?;
         let dialogue_level = self
             .center_focus
             .filter(|value| value.enabled)

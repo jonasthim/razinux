@@ -24,7 +24,7 @@ is offline. Repeated display names within the same device type share a row.
 Entries without a name show their catalogue ID, including product 680. The
 page marks verified Naga Pro and Viper Mini readouts as **Partial**. Other
 entries show **Recognised only** for catalogued model metadata. The
-catalogue supplies no USB routing IDs and opens no device controls.
+catalogue supplies no USB command routing or device-control authority.
 
 ## Shared middleware and model-specific boundaries
 
@@ -750,3 +750,37 @@ Windows driver entrypoints.
 [Legacy wired mouse saved performance](legacy-wired-mouse-performance.md) covers ten additional catalogue products and records the differences between the pinned UI and middleware declarations. Product 152's middleware manifest has changed since the pinned catalogue snapshot. The saved source product identity selects the measured renderer capabilities; physical capability status remains separately scoped.
 
 [Legacy wired mouse saved buttons](legacy-wired-mouse-buttons.md) records the current original per-variant renderer inputs, defaults, supported assignment choices and checked middleware exports, including the Naga X side group and Mamba Elite variants. The catalogue retains separate physical application status.
+
+
+## Recovered USB model classification
+
+On 21 December 2026 the full pinned catalogue was replayed against the
+original background-manager classifier, from the exact
+`index-42d42381.js` (SHA-256
+`6bdad24882200cc2e778c8136681579737d1c6a5dbcd62615949a02b0f7a286b`).
+The current catalogue reproduced the original hash above. REA evidence
+`ev_44e25ae99603279a52d3e32e67097c576c8191e20f4c49d4c4dddd95af0e5816`
+covers `getRazerDevices` [269696,271129], which obtains actual USB
+descriptors, `_checkUSBDetail` [407860,411595], and helpers `jD`
+[415883,415955] and `WD` [415955,416033].
+
+The original classifier ran twice per candidate with the full catalogue and
+synthetic USB descriptors. The resulting 409-record receipt, repeated in a
+second independent invocation, had SHA-256
+`487e9624a4d705dd115b2d7db96799389e02abc616e5907abd4084ab0a990db7`.
+The results were 299 unique direct classifications, 96 unique dongle
+classifications, seven BLE classifications, two ambiguous shared dongles
+(0904 and 0a21) and five without an available match. The
+[USB identity projection](usb-catalogue-identities.csv), SHA-256
+`769f6a6cbb6c99c62089f43e95a9c6eae8c0f412c3f37f22fc80d6629fc72faa`,
+retains the 395 unique direct and dongle matches. The seven BLE results
+are excluded from the USB projection.
+
+Razinux uses the projection only with an observed Razer USB parent to
+supply a missing product name and label a recovered dongle association.
+The operating system's product text takes precedence. Product 680 retains
+its canonical classification without an acquired manifest name. Local
+Linux observations on 21 December still exposed the Naga Pro wired
+1532:008f and receiver 1532:0090, consistent with the classification.
+The synthetic replay does not establish a paired receiver child, firmware
+support, report interface selection or successful hardware application.

@@ -1,7 +1,52 @@
-use super::{BTreeMap, CapLevel, Capability, Catalogue, DeviceKind, ModelSupport, Support};
+use super::{
+    BTreeMap, CapLevel, Capability, Catalogue, Connection, DeviceKind, ModelSupport,
+    ReferenceUsbModel, Support,
+};
 use std::sync::OnceLock;
 
 const REFERENCE: &str = include_str!("../../../../docs/research/device-catalog.csv");
+const USB_IDENTITIES: &str = include_str!("../../../../docs/research/usb-catalogue-identities.csv");
+
+pub(super) fn usb_model(product: u16) -> Option<ReferenceUsbModel> {
+    static USB_MODELS: OnceLock<BTreeMap<u16, ReferenceUsbModel>> = OnceLock::new();
+    USB_MODELS.get_or_init(usb_models).get(&product).copied()
+}
+
+fn usb_models() -> BTreeMap<u16, ReferenceUsbModel> {
+    let names: BTreeMap<u16, &str> = REFERENCE
+        .lines()
+        .skip(1)
+        .filter_map(|row| {
+            let mut fields = row.splitn(3, ',');
+            let product = fields.next()?.parse().ok()?;
+            let name = fields.next()?.trim();
+            (!name.is_empty() && !name.contains('"')).then_some((product, name))
+        })
+        .collect();
+    USB_IDENTITIES
+        .lines()
+        .skip(1)
+        .filter_map(|row| {
+            let mut fields = row.split(',');
+            let raw = fields.next()?.parse().ok()?;
+            let catalogue_product_id = fields.next()?.parse().ok()?;
+            let connection = match fields.next()? {
+                "usb" => Connection::Usb,
+                "dongle" => Connection::Dongle,
+                _ => return None,
+            };
+            let name = names.get(&catalogue_product_id).copied();
+            Some((
+                raw,
+                ReferenceUsbModel {
+                    catalogue_product_id,
+                    name,
+                    connection,
+                },
+            ))
+        })
+        .collect()
+}
 
 pub(super) fn catalogue() -> &'static Catalogue {
     static CATALOGUE: OnceLock<Catalogue> = OnceLock::new();
@@ -80,6 +125,25 @@ fn model_from_row(row: &str) -> Option<ModelSupport> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn usb_classification_is_separate_from_device_capabilities_and_ignores_ambiguity() {
+        let map = usb_models();
+        assert_eq!(map.len(), 395);
+        let mouse = super::super::reference_usb_model(0x1532, 0x0090).unwrap();
+        assert_eq!(mouse.catalogue_product_id, 143);
+        assert_eq!(mouse.connection, Connection::Dongle);
+        assert_eq!(mouse.name, Some("RAZER NAGA PRO"));
+        let unnamed = super::super::reference_usb_model(0x1532, 680).unwrap();
+        assert_eq!(unnamed.name, None);
+        let keyboard = super::super::reference_usb_model(0x1532, 0x0287).unwrap();
+        assert_eq!(keyboard.catalogue_product_id, 647);
+        assert_eq!(keyboard.connection, Connection::Usb);
+        assert!(super::super::reference_usb_model(0x1234, 0x0090).is_none());
+        for excluded in [0x0904, 0x0a21, 0x052d, 0x0573, 0xffff] {
+            assert!(super::super::reference_usb_model(0x1532, excluded).is_none());
+        }
+    }
 
     #[test]
     fn every_pinned_catalogue_row_has_readable_identity_fields() {

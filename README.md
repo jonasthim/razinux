@@ -52,6 +52,11 @@ The [0.1.143 release](docs/releases/v0.1.143.md) adds USB Gear discovery for sev
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.148](docs/releases/v0.1.148.md) | Gear adds reference model and connection metadata for 395 recovered USB IDs across peripheral families. | Exact classifier replay; physical capability verification remains model-specific. |
+| [0.1.147](docs/releases/v0.1.147.md) | Gear opens saved controls for all twenty measured stock audio models through twenty-six recovered USB product IDs. | Original USB catalogue classifier verified; physical audio routes pending. |
+| [0.1.146](docs/releases/v0.1.146.md) | Gear recognises twelve additional driver-identified USB audio product IDs and opens their measured saved controls. | Twenty-one USB IDs map to eighteen saved audio models; physical application follows measured capabilities. |
+| [0.1.145](docs/releases/v0.1.145.md) | Desktop BlackShark V2 Pro (2020 and 2023) saved equaliser curves, headphone reference import, selected stereo USB sink and explicit software EQ application. | Private desktop/service trial verified; physical headsets and firmware EQ application pending. |
+| [0.1.144](docs/releases/v0.1.144.md) | Reconstructed BlackShark V2 Pro (2023) hardware playback EQ messages, including preset index, group and ten-band values. | Original middleware packet replay and Rust codec tests; physical transport pending. |
 | [0.1.143](docs/releases/v0.1.143.md) | Import the verified BlackShark V2 Pro headphone configuration from either pinned driver installer using the Rust CLI. | The 2020 and 2023 middleware playback routes include different hardware operations. |
 | [0.1.142](docs/releases/v0.1.142.md) | Gear groups Razer USB audio playback sinks with the matching HID parent and opens measured saved audio settings for nine driver-identified USB product IDs. | Private desktop/service and Linux metadata verification; physical headset and speaker application pending. |
 | [0.1.141](docs/releases/v0.1.141.md) | Retire an idle older resident before using the imported Leviathan speaker reference. | Resident protocol 186. |

@@ -69,7 +69,7 @@ pub struct DesktopApp {
     naga_assignment: Option<profile_actions::NagaAssignment>,
     native_service: Option<crate::workspace_connection::ServiceConfig>,
     foreground: crate::native_foreground::Read,
-    leviathan_playback: crate::native_leviathan::Control,
+    audio_playback: crate::native_playback::Control,
     gear_audio_origin: Option<(u64, razinux_core::inventory::UsbParent)>,
     native_recording_open: bool,
     native_recording_focus: bool,
@@ -154,7 +154,7 @@ impl DesktopApp {
             native_receiver_links: Default::default(),
             naga_assignment: None,
             native_service: None,
-            leviathan_playback: Default::default(),
+            audio_playback: Default::default(),
             gear_audio_origin: None,
             foreground: Default::default(),
             native_recording_open: false,
@@ -421,7 +421,7 @@ impl DesktopApp {
             HomeAction::Back => self.navigate(Route::Page(RailPage::Gear)),
             HomeAction::CheckAgain => self.home.setup = Some(self.backend.setup_checks()),
             HomeAction::Rescan => {
-                self.leviathan_playback.refresh_gear();
+                self.audio_playback.refresh_gear();
                 self.native_receiver_links.clear();
                 self.retry_initial_workspace_load();
                 let (kind, title, message) = match self.backend.rescan() {
@@ -569,7 +569,7 @@ impl DesktopApp {
             }
             self.gear_saved_mouse = None;
             self.gear_audio_origin = None;
-            self.leviathan_playback.clear_gear_parent();
+            self.audio_playback.clear_gear_parent();
             if route == Route::Page(RailPage::Settings) {
                 self.login_startup.refresh();
             }
@@ -717,7 +717,7 @@ impl DesktopApp {
     }
     pub fn show(&mut self, ui: &mut eframe::egui::Ui) {
         self.backend.poll();
-        self.leviathan_playback.poll(ui.ctx());
+        self.audio_playback.poll(ui.ctx());
         #[cfg(any(feature = "naga-dpi-editor", feature = "viper-dpi-write-lab"))]
         self.poll_native_dpi_apply(ui.ctx());
         if self.backend.inventory().is_some() {
@@ -799,7 +799,7 @@ impl DesktopApp {
             self.open_search();
         }
         let rail_route = if matches!(self.route, Route::SavedHeadsetAudio(..))
-            && self.leviathan_playback.gear_parent_selected()
+            && self.audio_playback.gear_parent_selected()
         {
             Route::Page(RailPage::Gear)
         } else {
@@ -1066,9 +1066,9 @@ impl DesktopApp {
                     .map_or("No profile", |p| p.name.as_str());
                 if let Some(inventory) = self.backend.inventory() {
                     if let Some(config) = self.native_service.as_ref() {
-                        self.leviathan_playback.refresh(config, ui.ctx());
+                        self.audio_playback.refresh(config, ui.ctx());
                     }
-                    let audio = self.leviathan_playback.gear_devices();
+                    let audio = self.audio_playback.gear_devices();
                     crate::ui::screens::home::native::show(
                         ui,
                         content,
@@ -1076,7 +1076,7 @@ impl DesktopApp {
                             view: inventory,
                             profile,
                             audio: &audio,
-                            audio_error: self.leviathan_playback.observation_error(),
+                            audio_error: self.audio_playback.observation_error(),
                             config: self.native_service.as_ref(),
                         },
                         &mut self.native_dpi,
