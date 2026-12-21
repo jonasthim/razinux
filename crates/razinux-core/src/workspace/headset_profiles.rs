@@ -90,13 +90,6 @@ impl SavedHeadsetModel {
         )
     }
 
-    pub const fn supports_saved_playback_enhancements(self) -> bool {
-        !matches!(
-            self,
-            Self::KrakenV3HyperSense | Self::KrakenV3 | Self::KrakenKittyV2Pro
-        )
-    }
-
     pub const fn supports_saved_microphone_enhancements(self) -> bool {
         !matches!(
             self,
@@ -756,9 +749,11 @@ impl ImportedHeadsetProfile {
                 "Invalid saved headset capabilities".into(),
             ));
         }
-        if self.playback_enhancements.as_ref().is_some_and(|settings| {
-            !self.model.supports_saved_playback_enhancements() || !settings.validate(self.model)
-        }) {
+        if self
+            .playback_enhancements
+            .as_ref()
+            .is_some_and(|settings| !settings.validate(self.model))
+        {
             return Err(WorkspaceError::Invalid(
                 "Invalid imported headset playback enhancements".into(),
             ));

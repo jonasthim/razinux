@@ -653,3 +653,5 @@ The [BlackShark V3 game/chat balance investigation](research/blackshark-v3-game-
 The [BlackShark V3 Pro active noise cancellation investigation](research/blackshark-v3-pro-anc-transport.md) establishes the global ANC state and exact request codec for three Pro products. Physical device routing, firmware readback and acoustic validation remain pending.
 
 The [Kraken V3 family saved playback equaliser investigation](research/kraken-v3-family-saved-playback-eq.md) adds standard and esports EQ banks for three more headsets, with their original renderer ranges and product-specific preset identifiers. Physical audio endpoint application remains pending.
+
+The [Kraken V3 family playback enhancements investigation](research/kraken-v3-family-saved-playback-enhancements.md) adds saved bass boost, sound normalisation and voice clarity for three products with independent switches and levels. Physical DSP application remains pending.

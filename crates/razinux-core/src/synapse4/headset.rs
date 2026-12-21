@@ -36,28 +36,24 @@ impl Synapse4File {
         } else {
             None
         };
-        let playback_enhancements = if model.supports_saved_playback_enhancements() {
-            match (
-                payload.get("bassBoost"),
-                payload.get("soundNormalization"),
-                payload.get("voiceClarity"),
-            ) {
-                (Some(bass), Some(normalisation), Some(voice)) => Some(SavedHeadsetEnhancements {
-                    bass_boost: Enhancement::deserialize(bass)
-                        .map_err(invalid)?
-                        .into_saved(),
-                    sound_normalisation: Enhancement::deserialize(normalisation)
-                        .map_err(invalid)?
-                        .into_saved(),
-                    voice_clarity: Enhancement::deserialize(voice)
-                        .map_err(invalid)?
-                        .into_saved(),
-                }),
-                (None, None, None) => None,
-                _ => return Err(invalid("Incomplete saved playback enhancements")),
-            }
-        } else {
-            None
+        let playback_enhancements = match (
+            payload.get("bassBoost"),
+            payload.get("soundNormalization"),
+            payload.get("voiceClarity"),
+        ) {
+            (Some(bass), Some(normalisation), Some(voice)) => Some(SavedHeadsetEnhancements {
+                bass_boost: Enhancement::deserialize(bass)
+                    .map_err(invalid)?
+                    .into_saved(),
+                sound_normalisation: Enhancement::deserialize(normalisation)
+                    .map_err(invalid)?
+                    .into_saved(),
+                voice_clarity: Enhancement::deserialize(voice)
+                    .map_err(invalid)?
+                    .into_saved(),
+            }),
+            (None, None, None) => None,
+            _ => return Err(invalid("Incomplete saved playback enhancements")),
         };
         let exclusive = model.microphone_enhancements_exclusive();
         let extra = if exclusive {
