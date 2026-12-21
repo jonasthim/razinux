@@ -12,6 +12,7 @@ const MAX_BATCH_KEYS: usize = 8;
 const ROW_SIZE: usize = 9;
 const RETURNED_DATA_CAPACITY: usize = 5;
 
+pub mod game_mode;
 #[cfg(feature = "huntsman-actuation-lab")]
 pub mod huntsman_actuation;
 #[cfg(feature = "huntsman-actuation-lab")]
