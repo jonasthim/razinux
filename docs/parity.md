@@ -689,3 +689,19 @@ The [Barracuda Pro saved spatial audio investigation](research/barracuda-pro-sav
 The [Barracuda 2.4 saved spatial audio investigation](research/barracuda24-saved-spatial-audio.md) adds the saved spatial choice and retained automatic/manual metadata for both variants. Physical rendering remains pending.
 
 The [Barracuda X Chroma saved microphone investigation](research/barracuda-x-chroma-saved-microphone.md) adds its measured volume, mute and sidetone controls. Global firmware equaliser, lighting, power saving and physical application remain pending.
+
+The [Barracuda X Chroma sidetone transport investigation](research/barracuda-x-chroma-sidetone-transport.md) reconstructs the direct and receiver protocol, including the firmware level conversion. Linux routing and physical readback remain pending.
+
+The [Barracuda X Chroma firmware playback equaliser investigation](research/barracuda-x-chroma-speaker-eq-transport.md) reconstructs preset, group, enable state and signed ten-band messages. Physical routing and DSP equivalence remain pending.
+
+The [Barracuda X Chroma brightness investigation](research/barracuda-x-chroma-brightness-transport.md) reconstructs the full raw and percentage range for direct and receiver brightness reports. Physical routing and brightness readback remain pending.
+
+The [Barracuda X Chroma frame investigation](research/barracuda-x-chroma-frame-transport.md) reconstructs the single-row RGB lighting packet for both routes. Physical routing and lighting application remain pending.
+
+The [Barracuda X Chroma battery investigation](research/barracuda-x-chroma-battery-transport.md) reconstructs battery and charging status reports for both routes. Physical battery and charging readback remain pending.
+
+The [Nommo V2 saved playback equaliser investigation](research/nommo-v2-saved-playback-eq.md) adds saved playback editing for the Pro, V2 and V2 X speakers with the measured Custom preset behaviour. Physical audio routing and application remain pending.
+
+The [Nommo V2 spatial audio investigation](research/nommo-v2-saved-spatial-audio.md) adds saved spatial audio for the V2 Pro and V2 speakers, preserving their saved equaliser banks. Physical spatial rendering remains pending.
+
+The [Nommo V2 X coupled spatial investigation](research/nommo-v2-x-coupled-spatial-audio.md) adds its saved spatial setting and the Standard EQ reapplication. Physical spatial rendering remains pending.

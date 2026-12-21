@@ -2,18 +2,8 @@
 //! See `docs/research/blackshark-v3-microphone-transport.md` for the inert reference replay and
 //! outstanding physical transport validation. This module has no device I/O.
 
-pub const REPORT_LENGTH: usize = 64;
-const REPORT_ID: u8 = 2;
-const TRANSACTION_ID: u8 = 96;
-const HEADER_OFFSET: usize = 10;
-const CHECKSUM_OFFSET: usize = REPORT_LENGTH - 2;
-const SUCCESS: u8 = 2;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Route {
-    Direct,
-    ReceiverHeadset,
-}
+use crate::audio_report::{self, ReportError};
+pub use crate::audio_report::{REPORT_LENGTH, Route};
 
 /// Firmware status values recovered from the V3 Pro ANC feature.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -71,6 +61,18 @@ pub enum ReplyError {
     InvalidAncStatus(u8),
     InvalidGameChatBalance(u8),
     InvalidBand(u8),
+}
+
+impl From<ReportError> for ReplyError {
+    fn from(error: ReportError) -> Self {
+        match error {
+            ReportError::ReportLength(length) => Self::ReportLength(length),
+            ReportError::ReportId(id) => Self::ReportId(id),
+            ReportError::TransactionId(id) => Self::TransactionId(id),
+            ReportError::Header(header) => Self::Header(header),
+            ReportError::DeviceStatus { status, retry } => Self::DeviceStatus { status, retry },
+        }
+    }
 }
 
 impl Command {
@@ -138,49 +140,19 @@ impl Command {
             }
             _ => 0,
         };
-        let mut frame = [0; REPORT_LENGTH];
-        frame[0] = REPORT_ID;
-        frame[2] = TRANSACTION_ID;
-        frame[6] = 4 + length as u8;
-        frame[9] = match route {
-            Route::Direct => 0,
-            Route::ReceiverHeadset => 128,
-        };
-        frame[HEADER_OFFSET..HEADER_OFFSET + 3].copy_from_slice(&[
+        Ok(audio_report::encode(
             self.command_id(),
-            0,
-            length as u8,
-        ]);
-        frame[HEADER_OFFSET + 3..HEADER_OFFSET + 3 + length].copy_from_slice(&payload[..length]);
-        frame[CHECKSUM_OFFSET] = frame[..CHECKSUM_OFFSET]
-            .iter()
-            .fold(0, |checksum, &byte| checksum ^ byte);
-        Ok(frame)
+            &payload[..length],
+            route,
+        ))
     }
 
     /// The reference correlates the report ID, transaction and first two command bytes.
     /// A successful setter response is an acknowledgement; it does not establish readback.
     pub fn decode(self, report: &[u8]) -> Result<Response, ReplyError> {
-        if report.len() != REPORT_LENGTH {
-            return Err(ReplyError::ReportLength(report.len()));
-        }
-        if report[0] != REPORT_ID {
-            return Err(ReplyError::ReportId(report[0]));
-        }
-        if report[2] != TRANSACTION_ID {
-            return Err(ReplyError::TransactionId(report[2]));
-        }
-        let header = [report[HEADER_OFFSET], report[HEADER_OFFSET + 1]];
-        if header != [self.command_id(), 1] {
-            return Err(ReplyError::Header(header));
-        }
-        if report[1] != SUCCESS {
-            return Err(ReplyError::DeviceStatus {
-                status: report[1],
-                retry: matches!(report[1], 1 | 3),
-            });
-        }
-        let value = report[HEADER_OFFSET + 3];
+        let payload =
+            audio_report::reply_payload(self.command_id(), report).map_err(ReplyError::from)?;
+        let value = payload[0];
         match self {
             Self::GetActiveNoiseCancellation => {
                 let status = match value {
@@ -191,13 +163,12 @@ impl Command {
                 };
                 Ok(Response::ActiveNoiseCancellation {
                     status,
-                    level: report[HEADER_OFFSET + 4],
+                    level: payload[1],
                 })
             }
-            Self::SetActiveNoiseCancellation { .. } => Ok(Response::AncAcknowledged([
-                value,
-                report[HEADER_OFFSET + 4],
-            ])),
+            Self::SetActiveNoiseCancellation { .. } => {
+                Ok(Response::AncAcknowledged([value, payload[1]]))
+            }
             Self::GetSidetone => match value {
                 0 => Ok(Response::Sidetone(false)),
                 1 => Ok(Response::Sidetone(true)),
@@ -213,10 +184,7 @@ impl Command {
             }
             Self::GetMicrophoneBands => {
                 let mut gains = [0; 10];
-                for (gain, &encoded) in gains
-                    .iter_mut()
-                    .zip(&report[HEADER_OFFSET + 3..HEADER_OFFSET + 13])
-                {
+                for (gain, &encoded) in gains.iter_mut().zip(&payload[..10]) {
                     *gain = match encoded {
                         0..=127 => encoded as i8,
                         128 => return Err(ReplyError::InvalidBand(encoded)),

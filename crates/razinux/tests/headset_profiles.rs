@@ -1662,3 +1662,230 @@ fn barracuda_x_chroma_saved_microphone_matches_original_profile_writer() {
     let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
     assert_eq!(reopened.profiles[0].imported_headsets[&device], edited);
 }
+
+#[test]
+fn nommo_saved_equalizer_edits_switch_to_custom_and_preserve_hidden_banks() {
+    for (model, stock, expected) in [
+        (
+            SavedHeadsetModel::NommoV2Pro,
+            include_bytes!("fixtures/headset-stock-1370.synapse4").as_slice(),
+            include_bytes!("fixtures/headset-editor-sequence-1370.synapse4").as_slice(),
+        ),
+        (
+            SavedHeadsetModel::NommoV2,
+            include_bytes!("fixtures/headset-stock-1372.synapse4").as_slice(),
+            include_bytes!("fixtures/headset-editor-sequence-1372.synapse4").as_slice(),
+        ),
+        (
+            SavedHeadsetModel::NommoV2X,
+            include_bytes!("fixtures/headset-stock-1374.synapse4").as_slice(),
+            include_bytes!("fixtures/headset-editor-sequence-1374.synapse4").as_slice(),
+        ),
+    ] {
+        let stock = Synapse4File::from_bytes(stock)
+            .unwrap()
+            .draft_headset_profile(0)
+            .unwrap();
+        let expected = Synapse4File::from_bytes(expected)
+            .unwrap()
+            .draft_headset_profile(0)
+            .unwrap();
+        let (&device, headset) = stock.profile.imported_headsets.first_key_value().unwrap();
+        let (_, expected) = expected
+            .profile
+            .imported_headsets
+            .first_key_value()
+            .unwrap();
+        assert_eq!(headset.model, model);
+        assert!(headset.microphone.is_none());
+        assert!(headset.microphone_equalizer.is_none());
+        assert!(headset.playback_enhancements.is_none());
+        assert_eq!(headset.spatial_audio, Some(false));
+        let original = headset.clone();
+        let base = headset.playback_equalizer.as_ref().unwrap();
+        let mut edited = base.clone();
+        assert_eq!(edited.standard.presets.len(), 5);
+        assert!(!edited.select_mode(model, SavedHeadsetEqMode::Esports));
+        assert!(edited.select_preset(model, "movie"));
+        let movie = edited.selected_preset().unwrap().current_db;
+        let mut changes = movie;
+        changes[0] = 12;
+        changes[9] = -12;
+        assert!(edited.set_current_gains(model, changes));
+        assert_eq!(edited.standard.selected, "custom");
+        assert_eq!(edited.selected_preset().unwrap().current_db, changes);
+        assert!(edited.select_preset(model, "movie"));
+        assert_eq!(edited.selected_preset().unwrap().current_db, movie);
+        assert!(edited.set_current_gains(model, [0; 10]));
+        assert_eq!(edited.standard.selected, "custom");
+        assert!(edited.select_preset(model, "game"));
+        let mut game = edited.selected_preset().unwrap().current_db;
+        game[4] = 12;
+        assert!(edited.set_current_gains(model, game));
+        assert_eq!(Some(edited.clone()), expected.playback_equalizer);
+        assert_eq!(edited.esports, base.esports);
+        assert!(!edited.set_current_gains(model, [13; 10]));
+        assert_eq!(
+            edited.can_restore_selected_defaults(model),
+            model == SavedHeadsetModel::NommoV2
+        );
+        let mut workspace = Workspace::default();
+        let profile = workspace
+            .import_profile(stock, ImportConflict::Reject)
+            .unwrap();
+        let edit = |change| {
+            let mut changed = original.clone();
+            changed.playback_equalizer = Some(change);
+            WorkspaceEdit::EditSavedHeadsetAudio {
+                profile,
+                device,
+                expected: original.clone(),
+                edited: changed,
+            }
+        };
+        let mut tampered = edited.clone();
+        tampered.standard.presets[0].current_db[0] = 12;
+        assert!(workspace.edit(edit(tampered)).is_err());
+        let mut tampered = edited.clone();
+        if let Some(esports) = &mut tampered.esports {
+            esports.presets[0].current_db[0] = 12;
+            assert!(workspace.edit(edit(tampered)).is_err());
+        }
+        workspace.edit(edit(edited.clone())).unwrap();
+        let reopened = decode_workspace(&encode_workspace(&workspace).unwrap())
+            .unwrap()
+            .export_profile(profile)
+            .unwrap();
+        assert_eq!(
+            reopened.profile.imported_headsets[&device].playback_equalizer,
+            Some(edited)
+        );
+        assert!(reopened.profile.devices.is_empty());
+    }
+}
+
+#[test]
+fn nommo_spatial_audio_matches_original_writer_and_preserves_saved_equalizer() {
+    for (model, original, changed) in [
+        (
+            SavedHeadsetModel::NommoV2Pro,
+            include_bytes!("fixtures/headset-editor-sequence-1370.synapse4").as_slice(),
+            include_bytes!("fixtures/headset-spatial-1370.synapse4").as_slice(),
+        ),
+        (
+            SavedHeadsetModel::NommoV2,
+            include_bytes!("fixtures/headset-editor-sequence-1372.synapse4").as_slice(),
+            include_bytes!("fixtures/headset-spatial-1372.synapse4").as_slice(),
+        ),
+    ] {
+        let original = Synapse4File::from_bytes(original)
+            .unwrap()
+            .draft_headset_profile(0)
+            .unwrap();
+        let expected = Synapse4File::from_bytes(changed)
+            .unwrap()
+            .draft_headset_profile(0)
+            .unwrap();
+        let (&device, before) = original
+            .profile
+            .imported_headsets
+            .first_key_value()
+            .unwrap();
+        let (_, expected) = expected
+            .profile
+            .imported_headsets
+            .first_key_value()
+            .unwrap();
+        assert_eq!(before.model, model);
+        assert_eq!(before.spatial_audio, Some(false));
+        let old = before.clone();
+        let mut edited = old.clone();
+        edited.spatial_audio = Some(true);
+        assert_eq!(&edited, expected);
+        assert_eq!(edited.playback_equalizer, old.playback_equalizer);
+        let mut workspace = Workspace::default();
+        let profile = workspace
+            .import_profile(original, ImportConflict::Reject)
+            .unwrap();
+        workspace
+            .edit(WorkspaceEdit::EditSavedHeadsetAudio {
+                profile,
+                device,
+                expected: old,
+                edited: edited.clone(),
+            })
+            .unwrap();
+        let reopened = decode_workspace(&encode_workspace(&workspace).unwrap())
+            .unwrap()
+            .export_profile(profile)
+            .unwrap();
+        assert_eq!(reopened.profile.imported_headsets[&device], edited);
+        assert!(reopened.profile.devices.is_empty());
+    }
+}
+
+#[test]
+fn nommo_v2_x_spatial_enable_reapplies_the_standard_equalizer() {
+    for (before_file, after_file) in [
+        (
+            include_bytes!("fixtures/headset-spatial-standard-before-1374.synapse4").as_slice(),
+            include_bytes!("fixtures/headset-spatial-standard-after-1374.synapse4").as_slice(),
+        ),
+        (
+            include_bytes!("fixtures/headset-spatial-esports-before-1374.synapse4").as_slice(),
+            include_bytes!("fixtures/headset-spatial-esports-after-1374.synapse4").as_slice(),
+        ),
+    ] {
+        let before = Synapse4File::from_bytes(before_file)
+            .unwrap()
+            .draft_headset_profile(0)
+            .unwrap();
+        let after = Synapse4File::from_bytes(after_file)
+            .unwrap()
+            .draft_headset_profile(0)
+            .unwrap();
+        let (&device, original) = before.profile.imported_headsets.first_key_value().unwrap();
+        let (_, expected) = after.profile.imported_headsets.first_key_value().unwrap();
+        let original = original.clone();
+        let mut edited = original.clone();
+        assert_eq!(original.spatial_audio, Some(false));
+        assert!(edited.set_spatial_audio(true));
+        assert_eq!(&edited, expected);
+        assert!(edited.set_spatial_audio(false));
+        assert_eq!(edited.playback_equalizer, expected.playback_equalizer);
+        let cycled = edited.clone();
+        assert!(edited.set_spatial_audio(true));
+        assert_eq!(&edited, expected);
+        let mut workspace = Workspace::default();
+        let profile = workspace
+            .import_profile(before, ImportConflict::Reject)
+            .unwrap();
+        let apply = |expected, edited| WorkspaceEdit::EditSavedHeadsetAudio {
+            profile,
+            device,
+            expected,
+            edited,
+        };
+        let mut invalid = original.clone();
+        invalid.spatial_audio = Some(true);
+        assert!(workspace.edit(apply(original.clone(), invalid)).is_err());
+        let mut invalid = edited.clone();
+        invalid
+            .playback_equalizer
+            .as_mut()
+            .unwrap()
+            .esports
+            .as_mut()
+            .unwrap()
+            .presets[0]
+            .current_db[0] = 12;
+        assert!(workspace.edit(apply(original.clone(), invalid)).is_err());
+        workspace.edit(apply(original, cycled.clone())).unwrap();
+        workspace.edit(apply(cycled, edited.clone())).unwrap();
+        let reopened = decode_workspace(&encode_workspace(&workspace).unwrap())
+            .unwrap()
+            .export_profile(profile)
+            .unwrap();
+        assert_eq!(reopened.profile.imported_headsets[&device], edited);
+    }
+}

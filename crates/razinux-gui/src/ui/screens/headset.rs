@@ -293,7 +293,7 @@ pub(crate) fn show_saved_audio(
         });
     }
     if *page == SavedAudioPage::Spatial {
-        if let Some(enabled) = headset.spatial_audio.as_mut() {
+        if let Some(mut enabled) = headset.spatial_audio {
             let card = Rect::from_min_size(
                 Pos2::new(rect.left(), rect.top() + p::HEADER_HEIGHT),
                 Vec2::new(rect.width(), h::BALANCE_CARD_HEIGHT),
@@ -308,7 +308,16 @@ pub(crate) fn show_saved_audio(
                         egui::RichText::new("Spatial audio").font(FontRole::SectionHeading.id()),
                     );
                     ui.add_enabled_ui(interactive, |ui| {
-                        w::toggle(ui, id.with("spatial-enabled"), "Spatial audio", enabled);
+                        if w::toggle(
+                            ui,
+                            id.with("spatial-enabled"),
+                            "Spatial audio",
+                            &mut enabled,
+                        )
+                        .changed()
+                        {
+                            headset.set_spatial_audio(enabled);
+                        }
                     });
                     ui.label(
                         egui::RichText::new(
@@ -431,10 +440,11 @@ fn show_saved_playback_equalizer(
     use razinux_core::workspace::SavedHeadsetEqMode;
     panel(ui, card);
     let inner = card.shrink(m::CARD_PADDING);
+    let interactive = interactive && equalizer.can_edit_playback(model);
     scope(ui, inner, id.with("controls"), |ui| {
         ui.add_enabled_ui(interactive, |ui| {
             ui.label(egui::RichText::new("Playback equaliser").font(FontRole::SectionHeading.id()));
-            if equalizer.esports.is_some() {
+            if equalizer.esports.is_some() && !model.uses_compact_playback_equalizer() {
                 let mut mode = equalizer.selected_mode;
                 if w::segmented(
                     ui,
@@ -488,7 +498,10 @@ fn show_saved_playback_equalizer(
             ui.add_space(m::CARD_GAP);
             ui.horizontal(|ui| {
                 for (index, (text, enabled)) in [
-                    ("Restore defaults", gains != defaults),
+                    (
+                        "Restore defaults",
+                        gains != defaults && equalizer.can_restore_selected_defaults(model),
+                    ),
                     ("Flatten", gains != [0; 10]),
                 ]
                 .into_iter()

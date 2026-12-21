@@ -48,6 +48,14 @@ The 0.1.114 release consolidates five milestones with saved ambient noise reduct
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.122](docs/releases/v0.1.122.md) | Saved spatial audio for Nommo V2 X with its coupled EQ behaviour. | Physical spatial rendering pending. |
+| [0.1.121](docs/releases/v0.1.121.md) | Saved spatial audio for Nommo V2 Pro and Nommo V2. | Physical spatial rendering pending. |
+| [0.1.120](docs/releases/v0.1.120.md) | Saved playback EQ for all three Nommo V2 speakers. | Physical routing and application pending. |
+| [0.1.119](docs/releases/v0.1.119.md) | Reconstructed Barracuda X Chroma battery and charging status protocol. | Physical routing and readback pending. |
+| [0.1.118](docs/releases/v0.1.118.md) | Reconstructed Barracuda X Chroma single-row RGB frame protocol. | Physical routing and application pending. |
+| [0.1.117](docs/releases/v0.1.117.md) | Reconstructed Barracuda X Chroma brightness protocol over the full range. | Physical routing and application pending. |
+| [0.1.116](docs/releases/v0.1.116.md) | Reconstructed Barracuda X Chroma firmware playback EQ protocol. | Physical routing and application pending. |
+| [0.1.115](docs/releases/v0.1.115.md) | Reconstructed Barracuda X Chroma sidetone protocol. | Direct and receiver packet codec; physical application pending. |
 | [0.1.114](docs/releases/v0.1.114.md) | Saved microphone volume and sidetone for Barracuda X Chroma. | Physical device application remains pending. |
 | [0.1.113](docs/releases/v0.1.113.md) | Saved spatial audio for both Barracuda 2.4 variants, preserving the imported mode. | Physical spatial rendering remains pending. |
 | [0.1.112](docs/releases/v0.1.112.md) | Saved spatial audio for both Barracuda Pro variants. | Physical spatial rendering remains pending. |
