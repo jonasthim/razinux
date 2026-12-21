@@ -745,3 +745,5 @@ The [measured mouse stock defaults](research/mouse-stock-defaults.md) expose 66 
 [Automatic native readback](research/automatic-native-readback.md) loads observed eligible mouse performance in Gear and available settings on mouse device pages. Receiver firmware is queried automatically for confirmed idle receivers. Optional refresh preserves the manual recovery path. The native hardware-control limits and explicit Apply gates remain as recorded.
 
 [Mouse Gear profile selection](research/mouse-stock-defaults.md#gear-profile-selection) associates 98 recovered USB IDs with 70 measured saved mouse catalogue variants. The saved editors remain local; native controls follow the existing model-specific validation.
+
+[Analogue keyboard stock defaults](research/analogue-keyboard-stock-defaults.md) expose eleven additional measured analogue presets in Profiles alongside the specialised Huntsman V3 Pro preset. They remain unbound to hardware.

@@ -1405,3 +1405,68 @@ fn recovered_usb_keyboard_associations_cover_measured_stock_and_exclude_unknowns
         assert!(ProfileBundle::keyboard_stock_for_usb(0x1532, raw).is_none());
     }
 }
+
+#[test]
+fn measured_analogue_defaults_match_original_stock_exports() {
+    use razinux_core::workspace::AnalogKeyboardModel;
+    for (product, bytes) in [
+        (
+            614,
+            include_bytes!("fixtures/stock-analog-614.synapse4").as_slice(),
+        ),
+        (
+            679,
+            include_bytes!("fixtures/stock-analog-679.synapse4").as_slice(),
+        ),
+        (
+            719,
+            include_bytes!("fixtures/stock-analog-719.synapse4").as_slice(),
+        ),
+        (
+            720,
+            include_bytes!("fixtures/stock-analog-720.synapse4").as_slice(),
+        ),
+        (
+            721,
+            include_bytes!("fixtures/stock-analog-721.synapse4").as_slice(),
+        ),
+        (
+            728,
+            include_bytes!("fixtures/stock-analog-728.synapse4").as_slice(),
+        ),
+        (
+            740,
+            include_bytes!("fixtures/stock-analog-740.synapse4").as_slice(),
+        ),
+        (
+            741,
+            include_bytes!("fixtures/stock-analog-741.synapse4").as_slice(),
+        ),
+        (
+            742,
+            include_bytes!("fixtures/stock-analog-742.synapse4").as_slice(),
+        ),
+        (
+            746,
+            include_bytes!("fixtures/stock-analog-746.synapse4").as_slice(),
+        ),
+        (
+            756,
+            include_bytes!("fixtures/stock-analog-756.synapse4").as_slice(),
+        ),
+    ] {
+        let source = Synapse4File::from_bytes(bytes).unwrap();
+        let imported = source.draft_huntsman_actuation_profile(0).unwrap();
+        let stock = ProfileBundle::keyboard_default_profile("Stock".into(), product).unwrap();
+        let actual = stock.profile.imported_keyboards.values().next().unwrap();
+        assert_eq!(
+            actual.analog_family(),
+            AnalogKeyboardModel::from_product(product)
+        );
+        assert_eq!(
+            Some(actual),
+            imported.profile.imported_keyboards.values().next()
+        );
+        assert!(stock.profile.devices.is_empty() && stock.macros.is_empty());
+    }
+}

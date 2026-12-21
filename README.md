@@ -54,6 +54,7 @@ The [0.1.148 release](docs/releases/v0.1.148.md) expands USB identity discovery 
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.154](docs/releases/v0.1.154.md) | Create editable stock profiles for eleven additional analogue keyboards. | Original stock export replay and Rust import comparison; physical application follows model-specific validation. |
 | [0.1.153](docs/releases/v0.1.153.md) | Open existing saved mouse profiles or create measured defaults directly from Gear for 70 catalogue variants. | 98 recovered USB IDs; physical application follows model-specific validation. |
 | [0.1.152](docs/releases/v0.1.152.md) | Gear and device pages read available native settings automatically. | Multi-device IPC replay and page readback checks. |
 | [0.1.151](docs/releases/v0.1.151.md) | Create editable stock profiles for 66 additional mouse catalogue products without importing a file. | Measured stock exports and Rust import comparison; physical application pending. |
