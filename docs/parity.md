@@ -571,3 +571,5 @@ The [additional digital keyboard lighting investigation](research/remaining-digi
 The [further digital keyboard investigation](research/remaining-digital-keyboards-ii.md) adds saved ordinary-key assignments, both layers, linked macros and Game mode for six more keyboard products. Physical device application, special keys and Lighting remain pending.
 
 The [further digital keyboard lighting investigation](research/remaining-digital-keyboards-ii-lighting.md) extends saved brightness to the same six products and twelve quick effects to BlackWidow (577). Model-specific effect controls for the other five products and physical application remain pending.
+
+The [model-specific keyboard effect investigation](research/remaining-digital-keyboards-model-effects.md) adds two fixed basic effects to four keyboards and five quick effects to Cynosa Lite. The editor follows each original renderer route and preserves absent imported effects until an explicit selection. Physical device application remains pending.

@@ -162,19 +162,16 @@ impl DigitalKeyboardModel {
     }
 
     pub fn supports_saved_effects(self) -> bool {
-        !matches!(
-            self,
-            Self::HuntsmanElite
-                | Self::BlackWidowEssential
-                | Self::CynosaLite
-                | Self::BlackWidowXTenkeyless
-                | Self::HuntsmanEssential
-                | Self::PokemonPikachuBacklit
-        )
+        !matches!(self, Self::HuntsmanElite)
     }
 
     pub fn saved_effect_limits(self) -> SavedEffectLimits {
         match self {
+            Self::BlackWidowEssential
+            | Self::BlackWidowXTenkeyless
+            | Self::HuntsmanEssential
+            | Self::PokemonPikachuBacklit => SavedEffectLimits::BASIC_KEYBOARD,
+            Self::CynosaLite => SavedEffectLimits::CYNOSA_LITE,
             Self::OrnataV3Tenkeyless => SavedEffectLimits::ORNATA_V3_TENKEYLESS,
             _ => SavedEffectLimits::DIGITAL_KEYBOARD,
         }
@@ -352,11 +349,11 @@ impl ImportedKeyboardProfile {
         }
     }
 
-    pub fn quick_effect_mut(&mut self) -> Option<&mut SavedLightingEffect> {
+    pub fn quick_effect_mut(&mut self) -> &mut Option<SavedLightingEffect> {
         match self {
             Self::HuntsmanV3Pro { quick_effect, .. }
             | Self::BlackWidowV4 { quick_effect, .. }
-            | Self::Digital { quick_effect, .. } => quick_effect.as_mut(),
+            | Self::Digital { quick_effect, .. } => quick_effect,
         }
     }
 
@@ -364,7 +361,7 @@ impl ImportedKeyboardProfile {
         &mut self,
     ) -> (
         Option<&mut SavedBrightness>,
-        Option<&mut SavedLightingEffect>,
+        &mut Option<SavedLightingEffect>,
     ) {
         match self {
             Self::HuntsmanV3Pro {
@@ -381,7 +378,7 @@ impl ImportedKeyboardProfile {
                 brightness,
                 quick_effect,
                 ..
-            } => (brightness.as_mut(), quick_effect.as_mut()),
+            } => (brightness.as_mut(), quick_effect),
         }
     }
 

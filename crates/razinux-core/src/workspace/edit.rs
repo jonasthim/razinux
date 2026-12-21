@@ -225,13 +225,11 @@ impl Workspace {
                     *saved = edit.edited;
                 }
                 if let Some(edit) = quick_effect {
-                    let saved = keyboard.quick_effect_mut().ok_or_else(|| {
-                        WorkspaceError::Invalid("Saved keyboard effect is unavailable".into())
-                    })?;
+                    let saved = keyboard.quick_effect_mut();
                     if *saved != edit.expected {
                         return Err(WorkspaceError::Conflict);
                     }
-                    *saved = edit.edited;
+                    *saved = Some(edit.edited);
                 }
                 result.profile = Some(profile.id);
             }
@@ -279,13 +277,11 @@ impl Workspace {
                     *saved = edit.edited;
                 }
                 if let Some(edit) = quick_effect {
-                    let saved = keyboard.quick_effect_mut().ok_or_else(|| {
-                        WorkspaceError::Invalid("Saved keyboard effect is unavailable".into())
-                    })?;
+                    let saved = keyboard.quick_effect_mut();
                     if *saved != edit.expected {
                         return Err(WorkspaceError::Conflict);
                     }
-                    *saved = edit.edited;
+                    *saved = Some(edit.edited);
                 }
                 result.profile = Some(profile.id);
             }

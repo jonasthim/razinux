@@ -965,7 +965,7 @@ pub struct SavedBrightnessEdit {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SavedEffectEdit {
-    pub expected: SavedLightingEffect,
+    pub expected: Option<SavedLightingEffect>,
     pub edited: SavedLightingEffect,
 }
 

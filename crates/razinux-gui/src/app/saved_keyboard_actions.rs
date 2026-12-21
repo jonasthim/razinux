@@ -741,13 +741,11 @@ impl DesktopApp {
                                 (expected != edited)
                                     .then_some(SavedBrightnessEdit { expected, edited })
                             }),
-                        quick_effect: draft
-                            .base
-                            .quick_effect()
-                            .zip(draft.edited.quick_effect())
-                            .and_then(|(expected, edited)| {
-                                (expected != edited).then_some(SavedEffectEdit { expected, edited })
-                            }),
+                        quick_effect: draft.edited.quick_effect().and_then(|edited| {
+                            let expected = draft.base.quick_effect();
+                            (expected != Some(edited))
+                                .then_some(SavedEffectEdit { expected, edited })
+                        }),
                     },
                     (
                         ImportedKeyboardProfile::HuntsmanV3Pro {
@@ -773,13 +771,11 @@ impl DesktopApp {
                                 (expected != edited)
                                     .then_some(SavedBrightnessEdit { expected, edited })
                             }),
-                        quick_effect: draft
-                            .base
-                            .quick_effect()
-                            .zip(draft.edited.quick_effect())
-                            .and_then(|(expected, edited)| {
-                                (expected != edited).then_some(SavedEffectEdit { expected, edited })
-                            }),
+                        quick_effect: draft.edited.quick_effect().and_then(|edited| {
+                            let expected = draft.base.quick_effect();
+                            (expected != Some(edited))
+                                .then_some(SavedEffectEdit { expected, edited })
+                        }),
                         snap_tap: edited_snap_tap.as_ref().and_then(|setting| {
                             (edited_snap_tap != base_snap_tap).then(|| SavedSnapTapEdit {
                                 expected: base_snap_tap.clone(),

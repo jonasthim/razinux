@@ -55,8 +55,8 @@ pub(super) fn show_saved_lighting(
             .id_salt(id.with("scroll"))
             .auto_shrink([false, false])
             .show(ui, |ui| {
-                if let Some(effect) = effect {
-                    effects.show_dropdown(ui, id, effect, limits);
+                if effect.is_some() || limits.fixed_defaults {
+                    effects.show_optional_dropdown(ui, id, effect, limits);
                     ui.add_space(theme::GAP);
                 }
                 if let Some(brightness) = brightness {
