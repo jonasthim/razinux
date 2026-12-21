@@ -14,6 +14,7 @@ impl ProfileBundle {
         Self::unbound_keyboard(
             name,
             ImportedKeyboardProfile::HuntsmanV3Pro {
+                family: AnalogKeyboardModel::HuntsmanV3Pro,
                 actuation: SavedKeyboardActuation {
                     profile: Some(ActuationPair {
                         actuation: point.clone(),
@@ -401,10 +402,62 @@ const COMPACT_DIGITAL_INPUTS: &[u8] = &[
     224, 225, 226, 228, 229, 230,
 ];
 
+/// Analogue keyboards with the measured 1638-unit actuation converter and two-stage profile.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum AnalogKeyboardModel {
+    #[default]
+    HuntsmanV3Pro,
+    HuntsmanV3Pro8Khz,
+    HuntsmanSignatureEdition,
+}
+
+impl AnalogKeyboardModel {
+    pub fn from_product(product: u32) -> Option<Self> {
+        match product {
+            678 => Some(Self::HuntsmanV3Pro),
+            719 => Some(Self::HuntsmanV3Pro8Khz),
+            728 => Some(Self::HuntsmanSignatureEdition),
+            _ => None,
+        }
+    }
+
+    pub fn name(self) -> &'static str {
+        match self {
+            Self::HuntsmanV3Pro => "Razer Huntsman V3 Pro",
+            Self::HuntsmanV3Pro8Khz => "Razer Huntsman V3 Pro 8KHz",
+            Self::HuntsmanSignatureEdition => "Razer Huntsman Signature Edition",
+        }
+    }
+
+    fn is_original(&self) -> bool {
+        *self == Self::HuntsmanV3Pro
+    }
+
+    pub fn input_usages(self) -> &'static [u8] {
+        match self {
+            Self::HuntsmanV3Pro | Self::HuntsmanV3Pro8Khz => FULL_SIZE_DIGITAL_INPUTS,
+            Self::HuntsmanSignatureEdition => TENKEYLESS_WITHOUT_SYSTEM_KEYS_INPUTS,
+        }
+    }
+
+    pub fn supports_saved_lighting_and_game_mode(self) -> bool {
+        self.is_original()
+    }
+
+    pub(crate) fn admits_input(self, input: &str) -> bool {
+        self.is_original()
+            || crate::synapse4::saved_keyboard_usage(input)
+                .is_some_and(|usage| self.input_usages().contains(&usage))
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(tag = "model", rename_all = "snake_case", deny_unknown_fields)]
 pub enum ImportedKeyboardProfile {
     HuntsmanV3Pro {
+        #[serde(default, skip_serializing_if = "AnalogKeyboardModel::is_original")]
+        family: AnalogKeyboardModel,
         actuation: SavedKeyboardActuation,
         #[serde(default, skip_serializing_if = "Option::is_none")]
         snap_tap: Option<SavedSnapTap>,
@@ -439,7 +492,7 @@ pub enum ImportedKeyboardProfile {
 impl ImportedKeyboardProfile {
     pub fn name(&self) -> &'static str {
         match self {
-            Self::HuntsmanV3Pro { .. } => "Razer Huntsman V3 Pro",
+            Self::HuntsmanV3Pro { family, .. } => family.name(),
             Self::BlackWidowV4 { .. } => "Razer BlackWidow V4",
             Self::Digital { family, .. } => family.name(),
         }
@@ -451,6 +504,13 @@ impl ImportedKeyboardProfile {
                 assignments
             }
             Self::HuntsmanV3Pro { .. } => &[],
+        }
+    }
+
+    pub fn analog_family(&self) -> Option<AnalogKeyboardModel> {
+        match self {
+            Self::HuntsmanV3Pro { family, .. } => Some(*family),
+            _ => None,
         }
     }
 
@@ -538,7 +598,10 @@ impl ImportedKeyboardProfile {
 
     pub fn saved_effect_limits(&self) -> SavedEffectLimits {
         match self {
-            Self::HuntsmanV3Pro { .. } => SavedEffectLimits::HUNTSMAN_V3_PRO,
+            Self::HuntsmanV3Pro { family, .. } if family.is_original() => {
+                SavedEffectLimits::HUNTSMAN_V3_PRO
+            }
+            Self::HuntsmanV3Pro { .. } => SavedEffectLimits::new(&[], &[]),
             Self::BlackWidowV4 { .. } => SavedEffectLimits::DIGITAL_KEYBOARD,
             Self::Digital { family, .. } => family.saved_effect_limits(),
         }
@@ -610,6 +673,16 @@ impl ImportedKeyboardProfile {
     }
 
     pub(super) fn validate(&self) -> Result<(), WorkspaceError> {
+        if self.analog_family().is_some_and(|family| {
+            !family.supports_saved_lighting_and_game_mode()
+                && (self.brightness().is_some()
+                    || self.quick_effect().is_some()
+                    || self.game_mode().is_some())
+        }) {
+            return Err(WorkspaceError::Invalid(
+                "Saved keyboard lighting or Game mode is unavailable for this model".into(),
+            ));
+        }
         if self
             .digital_family()
             .is_some_and(|family| !family.supports_saved_game_mode() && self.game_mode().is_some())
@@ -643,15 +716,26 @@ impl ImportedKeyboardProfile {
         }
         let assignments = match self {
             Self::HuntsmanV3Pro {
+                family,
                 actuation,
                 snap_tap,
                 game_mode,
                 ..
             } => {
-                if snap_tap
-                    .as_ref()
-                    .is_some_and(|settings| !settings.is_valid())
+                if actuation
+                    .keys
+                    .iter()
+                    .any(|key| !family.admits_input(&key.input_id))
                 {
+                    return Err(WorkspaceError::Invalid(
+                        "Saved analogue key is unavailable for this model".into(),
+                    ));
+                }
+                if snap_tap.as_ref().is_some_and(|settings| {
+                    !settings.is_valid()
+                        || !family.admits_input(&settings.first_key)
+                        || !family.admits_input(&settings.second_key)
+                }) {
                     return Err(WorkspaceError::Invalid(
                         "Invalid saved Snap Tap pair".into(),
                     ));

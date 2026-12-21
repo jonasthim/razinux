@@ -303,11 +303,14 @@ impl DesktopApp {
             }
             return;
         }
-        if source.file.product_id == razinux_core::synapse4::HUNTSMAN_V3_PRO_PROFILE_PRODUCT {
+        if razinux_core::workspace::AnalogKeyboardModel::from_product(source.file.product_id)
+            .is_some()
+        {
             match source.file.draft_huntsman_profile_report(index) {
                 Ok(import) => {
                     *bundle = Some(import.bundle);
                     source.skipped_macro_assignments = import.skipped_macro_assignments;
+                    source.skipped_key_assignments = import.skipped_key_assignments;
                     self.profile_pages.error = None;
                 }
                 Err(error) => self.profile_pages.error = Some(error.to_string()),

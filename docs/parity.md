@@ -605,3 +605,5 @@ The [additional BlackWidow V4 lighting investigation](research/remaining-digital
 The [current SVG-based keyboard layout investigation](research/modern-svg-digital-keyboards.md) verifies saved ordinary-key editing for Pro Type Ergo, Reclusa X Mini and BlackWidow V4 75% Xbox. Global Game mode, Lighting, special controls and physical application remain pending.
 
 The [current Chroma renderer investigation](research/modern-chroma-keyboard-lighting.md) verifies saved brightness and twelve quick effects for BlackWidow V4 Pro 75%, Reclusa X Mini and BlackWidow V4 75% Xbox. Pro Type Ergo uses a shared device-level lighting contract. Per-key layers, live sampling and physical application remain pending.
+
+The [modern Huntsman analogue profile investigation](research/modern-huntsman-analogue.md) extends the saved Keys editor to Huntsman V3 Pro 8KHz and Huntsman Signature Edition. Both measured US layouts, two-stage key assignments, Rapid Trigger, Continuous Rapid Trigger and Snap Tap are available for saved profiles. Lighting, Game mode, special controls and device application remain pending.
