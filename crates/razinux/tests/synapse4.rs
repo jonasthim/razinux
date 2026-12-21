@@ -8550,8 +8550,14 @@ fn modern_huntsman_saved_profiles_preserve_model_and_measured_settings() {
         assert_eq!(keyboard.analog_family(), Some(expected));
         assert_eq!(keyboard.name(), expected.name());
         assert_eq!(expected.input_usages().len(), key_count);
-        assert!(keyboard.brightness().is_none());
-        assert!(keyboard.quick_effect().is_none());
+        assert_eq!(
+            keyboard.brightness().is_some(),
+            expected.supports_saved_lighting()
+        );
+        assert_eq!(
+            keyboard.quick_effect().is_some(),
+            expected.supports_saved_lighting()
+        );
         assert_eq!(
             keyboard.game_mode().is_some(),
             expected == AnalogKeyboardModel::HuntsmanV3ProTenkeyless

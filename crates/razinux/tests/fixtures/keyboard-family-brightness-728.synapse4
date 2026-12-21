@@ -1,0 +1,13 @@
+{
+  "productId": 728,
+  "deviceName": "Razer Huntsman Signature Edition",
+  "category": "KEYBOARD",
+  "profiles": [
+    {
+      "name": "Stock 728",
+      "payload": "eyJndWlkIjoiZml4dHVyZS03MjgiLCJuYW1lIjoiU3RvY2sgNzI4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjpmYWxzZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjozfSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwiY2FsaWJyYXRlZEtleXMiOltdLCJpc0VuYWJsZUtleWJvYXJkS2V5cyI6dHJ1ZSwiaXNHYW1lcGFkT3ZlcnJpZGUiOnRydWUsInNpbmdsZUtleVNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W119LCJpbnRlcnJ1cHRLZXkiOnsiaXNFbmFibGVkIjpmYWxzZSwiaW50ZXJydXB0cyI6WyJLRVlfQU5ZIl19LCJkdWFsS2V5cHJlc3NQcmlvcml0eSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlzIjpbXX19",
+      "hash": "ca6f1e1a68a5e53d6550cfbfc8bda2db"
+    }
+  ],
+  "macros": []
+}

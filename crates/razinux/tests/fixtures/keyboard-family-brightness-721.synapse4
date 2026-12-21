@@ -1,0 +1,13 @@
+{
+  "productId": 721,
+  "deviceName": "Razer Huntsman V3 Pro Mini 8KHz",
+  "category": "KEYBOARD",
+  "profiles": [
+    {
+      "name": "Stock 721",
+      "payload": "eyJndWlkIjoiZml4dHVyZS03MjEiLCJuYW1lIjoiU3RvY2sgNzIxIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjpmYWxzZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjozfSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtb2RUYXAiOnRydWUsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+      "hash": "321e0bcdfb3463ca43e9c053706a8693"
+    }
+  ],
+  "macros": []
+}

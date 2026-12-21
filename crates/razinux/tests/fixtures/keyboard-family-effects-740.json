@@ -1,0 +1,574 @@
+[
+  {
+    "productId": 740,
+    "deviceName": "Razer Huntsman V3 HE Magnetic Mini 65% 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 740",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03NDAiLCJuYW1lIjoiU3RvY2sgNzQwIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjExLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsic2NyZWVuIjoiZnVsbCJ9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwiY2FsaWJyYXRlZEtleXMiOltdLCJpc0VuYWJsZUtleWJvYXJkS2V5cyI6dHJ1ZSwiaXNHYW1lcGFkT3ZlcnJpZGUiOnRydWUsInNpbmdsZUtleVNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W119LCJpbnRlcnJ1cHRLZXkiOnsiaXNFbmFibGVkIjpmYWxzZSwiaW50ZXJydXB0cyI6WyJLRVlfQU5ZIl19LCJkdWFsS2V5cHJlc3NQcmlvcml0eSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlzIjpbXX19",
+        "hash": "3cad5e0305315a6f420cd1eeb9b7d47a"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 740,
+    "deviceName": "Razer Huntsman V3 HE Magnetic Mini 65% 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 740",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03NDAiLCJuYW1lIjoiU3RvY2sgNzQwIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEyLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzAwZmYwMCIsImNvbG9yQm9vc3QiOjF9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwiY2FsaWJyYXRlZEtleXMiOltdLCJpc0VuYWJsZUtleWJvYXJkS2V5cyI6dHJ1ZSwiaXNHYW1lcGFkT3ZlcnJpZGUiOnRydWUsInNpbmdsZUtleVNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W119LCJpbnRlcnJ1cHRLZXkiOnsiaXNFbmFibGVkIjpmYWxzZSwiaW50ZXJydXB0cyI6WyJLRVlfQU5ZIl19LCJkdWFsS2V5cHJlc3NQcmlvcml0eSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlzIjpbXX19",
+        "hash": "09944b72dee058eecd5ecb394b118208"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 740,
+    "deviceName": "Razer Huntsman V3 HE Magnetic Mini 65% 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 740",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03NDAiLCJuYW1lIjoiU3RvY2sgNzQwIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjIsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMDBmZjAwIiwiY29sb3IyIjoibm8tY29sb3IiLCJpc1JhbmRvbSI6ZmFsc2V9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwiY2FsaWJyYXRlZEtleXMiOltdLCJpc0VuYWJsZUtleWJvYXJkS2V5cyI6dHJ1ZSwiaXNHYW1lcGFkT3ZlcnJpZGUiOnRydWUsInNpbmdsZUtleVNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W119LCJpbnRlcnJ1cHRLZXkiOnsiaXNFbmFibGVkIjpmYWxzZSwiaW50ZXJydXB0cyI6WyJLRVlfQU5ZIl19LCJkdWFsS2V5cHJlc3NQcmlvcml0eSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlzIjpbXX19",
+        "hash": "70936c39276efdcd43a15416fcb9f81a"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 740,
+    "deviceName": "Razer Huntsman V3 HE Magnetic Mini 65% 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 740",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03NDAiLCJuYW1lIjoiU3RvY2sgNzQwIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjgsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6e319LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "88ac7de65336dceb8e88eb089e8564f5"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 740,
+    "deviceName": "Razer Huntsman V3 HE Magnetic Mini 65% 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 740",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03NDAiLCJuYW1lIjoiU3RvY2sgNzQwIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE3LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsidHlwZSI6InN0YXRpYyIsImNvbG9yIjoiIzAwZmYwMCJ9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwiY2FsaWJyYXRlZEtleXMiOltdLCJpc0VuYWJsZUtleWJvYXJkS2V5cyI6dHJ1ZSwiaXNHYW1lcGFkT3ZlcnJpZGUiOnRydWUsInNpbmdsZUtleVNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W119LCJpbnRlcnJ1cHRLZXkiOnsiaXNFbmFibGVkIjpmYWxzZSwiaW50ZXJydXB0cyI6WyJLRVlfQU5ZIl19LCJkdWFsS2V5cHJlc3NQcmlvcml0eSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlzIjpbXX19",
+        "hash": "a3df7cc2a7b48e0db0fd24ab73e327c6"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 740,
+    "deviceName": "Razer Huntsman V3 HE Magnetic Mini 65% 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 740",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03NDAiLCJuYW1lIjoiU3RvY2sgNzQwIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjUsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMDBmZjAwIiwiZHVyYXRpb24iOjJ9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwiY2FsaWJyYXRlZEtleXMiOltdLCJpc0VuYWJsZUtleWJvYXJkS2V5cyI6dHJ1ZSwiaXNHYW1lcGFkT3ZlcnJpZGUiOnRydWUsInNpbmdsZUtleVNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W119LCJpbnRlcnJ1cHRLZXkiOnsiaXNFbmFibGVkIjpmYWxzZSwiaW50ZXJydXB0cyI6WyJLRVlfQU5ZIl19LCJkdWFsS2V5cHJlc3NQcmlvcml0eSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlzIjpbXX19",
+        "hash": "aaa84a98736907df9cb4c9c39745de4e"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 740,
+    "deviceName": "Razer Huntsman V3 HE Magnetic Mini 65% 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 740",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03NDAiLCJuYW1lIjoiU3RvY2sgNzQwIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjYsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMDBmZjAwIn19LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "0941fcc8478e3769acd5ec6fd9cb8613"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 740,
+    "deviceName": "Razer Huntsman V3 HE Magnetic Mini 65% 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 740",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03NDAiLCJuYW1lIjoiU3RvY2sgNzQwIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjMsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6e319LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "fb3f92a2e905e4ebfd97e167a29abbf1"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 740,
+    "deviceName": "Razer Huntsman V3 HE Magnetic Mini 65% 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 740",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03NDAiLCJuYW1lIjoiU3RvY2sgNzQwIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjcsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMDBmZjAwIiwiY29sb3IyIjoibm8tY29sb3IiLCJpc1JhbmRvbSI6ZmFsc2UsImR1cmF0aW9uIjoyfX0sInBvbGxpbmdSYXRlIjo4MDAwLCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MSwibW9kZSI6IkxBU1RfSU5QVVQifV19LCJib3R0b21EZWFkem9uZSI6eyJ2YWx1ZSI6Im1lZGl1bSJ9LCJjb250aW51b3VzUmFwaWRUcmlnZ2VyIjpmYWxzZSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W10sImNhbGlicmF0ZWRLZXlzIjpbXSwiaXNFbmFibGVLZXlib2FyZEtleXMiOnRydWUsImlzR2FtZXBhZE92ZXJyaWRlIjp0cnVlLCJzaW5nbGVLZXlTbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOltdfSwiaW50ZXJydXB0S2V5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImludGVycnVwdHMiOlsiS0VZX0FOWSJdfSwiZHVhbEtleXByZXNzUHJpb3JpdHkiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5cyI6W119fQ==",
+        "hash": "59f85d3298d4ba0748b8261da740360f"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 740,
+    "deviceName": "Razer Huntsman V3 HE Magnetic Mini 65% 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 740",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03NDAiLCJuYW1lIjoiU3RvY2sgNzQwIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMDBmZjAwIn19LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "6aeae77a244eb28ab2704c45625449a6"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 740,
+    "deviceName": "Razer Huntsman V3 HE Magnetic Mini 65% 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 740",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03NDAiLCJuYW1lIjoiU3RvY2sgNzQwIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE5LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzAwZmYwMCIsImNvbG9yMiI6IiMwMDAwRkYiLCJpc1JhbmRvbSI6ZmFsc2UsImRpcmVjdGlvbiI6MX19LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "e6da2f8f926edfa79197c73ddb309457"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 740,
+    "deviceName": "Razer Huntsman V3 HE Magnetic Mini 65% 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 740",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03NDAiLCJuYW1lIjoiU3RvY2sgNzQwIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjQsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJkaXJlY3Rpb24iOjJ9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwiY2FsaWJyYXRlZEtleXMiOltdLCJpc0VuYWJsZUtleWJvYXJkS2V5cyI6dHJ1ZSwiaXNHYW1lcGFkT3ZlcnJpZGUiOnRydWUsInNpbmdsZUtleVNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W119LCJpbnRlcnJ1cHRLZXkiOnsiaXNFbmFibGVkIjpmYWxzZSwiaW50ZXJydXB0cyI6WyJLRVlfQU5ZIl19LCJkdWFsS2V5cHJlc3NQcmlvcml0eSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlzIjpbXX19",
+        "hash": "e1c6ca93b188ae1ddceea4f102756603"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 740,
+    "deviceName": "Razer Huntsman V3 HE Magnetic Mini 65% 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 740",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03NDAiLCJuYW1lIjoiU3RvY2sgNzQwIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEzLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiZGlyZWN0aW9uIjoxfX0sInBvbGxpbmdSYXRlIjo4MDAwLCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MSwibW9kZSI6IkxBU1RfSU5QVVQifV19LCJib3R0b21EZWFkem9uZSI6eyJ2YWx1ZSI6Im1lZGl1bSJ9LCJjb250aW51b3VzUmFwaWRUcmlnZ2VyIjpmYWxzZSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W10sImNhbGlicmF0ZWRLZXlzIjpbXSwiaXNFbmFibGVLZXlib2FyZEtleXMiOnRydWUsImlzR2FtZXBhZE92ZXJyaWRlIjp0cnVlLCJzaW5nbGVLZXlTbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOltdfSwiaW50ZXJydXB0S2V5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImludGVycnVwdHMiOlsiS0VZX0FOWSJdfSwiZHVhbEtleXByZXNzUHJpb3JpdHkiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5cyI6W119fQ==",
+        "hash": "c40e8cda2fb524a479a0760071dff36d"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 740,
+    "deviceName": "Razer Huntsman V3 HE Magnetic Mini 65% 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 740",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03NDAiLCJuYW1lIjoiU3RvY2sgNzQwIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjQsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJkaXJlY3Rpb24iOjF9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwiY2FsaWJyYXRlZEtleXMiOltdLCJpc0VuYWJsZUtleWJvYXJkS2V5cyI6dHJ1ZSwiaXNHYW1lcGFkT3ZlcnJpZGUiOnRydWUsInNpbmdsZUtleVNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W119LCJpbnRlcnJ1cHRLZXkiOnsiaXNFbmFibGVkIjpmYWxzZSwiaW50ZXJydXB0cyI6WyJLRVlfQU5ZIl19LCJkdWFsS2V5cHJlc3NQcmlvcml0eSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlzIjpbXX19",
+        "hash": "eb0fe998d5ccc9e87243e729821b2a6b"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 740,
+    "deviceName": "Razer Huntsman V3 HE Magnetic Mini 65% 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 740",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03NDAiLCJuYW1lIjoiU3RvY2sgNzQwIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjQsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJkaXJlY3Rpb24iOjJ9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwiY2FsaWJyYXRlZEtleXMiOltdLCJpc0VuYWJsZUtleWJvYXJkS2V5cyI6dHJ1ZSwiaXNHYW1lcGFkT3ZlcnJpZGUiOnRydWUsInNpbmdsZUtleVNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W119LCJpbnRlcnJ1cHRLZXkiOnsiaXNFbmFibGVkIjpmYWxzZSwiaW50ZXJydXB0cyI6WyJLRVlfQU5ZIl19LCJkdWFsS2V5cHJlc3NQcmlvcml0eSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlzIjpbXX19",
+        "hash": "e1c6ca93b188ae1ddceea4f102756603"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 740,
+    "deviceName": "Razer Huntsman V3 HE Magnetic Mini 65% 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 740",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03NDAiLCJuYW1lIjoiU3RvY2sgNzQwIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE3LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsidHlwZSI6InN0YXRpYyIsImNvbG9yIjoiIzI0NjhhYyJ9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwiY2FsaWJyYXRlZEtleXMiOltdLCJpc0VuYWJsZUtleWJvYXJkS2V5cyI6dHJ1ZSwiaXNHYW1lcGFkT3ZlcnJpZGUiOnRydWUsInNpbmdsZUtleVNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W119LCJpbnRlcnJ1cHRLZXkiOnsiaXNFbmFibGVkIjpmYWxzZSwiaW50ZXJydXB0cyI6WyJLRVlfQU5ZIl19LCJkdWFsS2V5cHJlc3NQcmlvcml0eSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlzIjpbXX19",
+        "hash": "fc5f5043a4e85d525cac6c3ff9a2872e"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 740,
+    "deviceName": "Razer Huntsman V3 HE Magnetic Mini 65% 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 740",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03NDAiLCJuYW1lIjoiU3RvY2sgNzQwIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE3LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsidHlwZSI6ImdyYWRpZW50IHBhdHRlcm4iLCJjb2xvciI6IiMyNDY4YWMifX0sInBvbGxpbmdSYXRlIjo4MDAwLCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MSwibW9kZSI6IkxBU1RfSU5QVVQifV19LCJib3R0b21EZWFkem9uZSI6eyJ2YWx1ZSI6Im1lZGl1bSJ9LCJjb250aW51b3VzUmFwaWRUcmlnZ2VyIjpmYWxzZSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W10sImNhbGlicmF0ZWRLZXlzIjpbXSwiaXNFbmFibGVLZXlib2FyZEtleXMiOnRydWUsImlzR2FtZXBhZE92ZXJyaWRlIjp0cnVlLCJzaW5nbGVLZXlTbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOltdfSwiaW50ZXJydXB0S2V5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImludGVycnVwdHMiOlsiS0VZX0FOWSJdfSwiZHVhbEtleXByZXNzUHJpb3JpdHkiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5cyI6W119fQ==",
+        "hash": "e6d423e22a6764cbff26ab02dfd161ee"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 740,
+    "deviceName": "Razer Huntsman V3 HE Magnetic Mini 65% 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 740",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03NDAiLCJuYW1lIjoiU3RvY2sgNzQwIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE3LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsidHlwZSI6InN0YXRpYyIsImNvbG9yIjoiIzI0NjhhYyJ9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwiY2FsaWJyYXRlZEtleXMiOltdLCJpc0VuYWJsZUtleWJvYXJkS2V5cyI6dHJ1ZSwiaXNHYW1lcGFkT3ZlcnJpZGUiOnRydWUsInNpbmdsZUtleVNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W119LCJpbnRlcnJ1cHRLZXkiOnsiaXNFbmFibGVkIjpmYWxzZSwiaW50ZXJydXB0cyI6WyJLRVlfQU5ZIl19LCJkdWFsS2V5cHJlc3NQcmlvcml0eSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlzIjpbXX19",
+        "hash": "fc5f5043a4e85d525cac6c3ff9a2872e"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 740,
+    "deviceName": "Razer Huntsman V3 HE Magnetic Mini 65% 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 740",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03NDAiLCJuYW1lIjoiU3RvY2sgNzQwIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIn19LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "a61c4ac40f4b00c0e9f5ecbba60c193e"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 740,
+    "deviceName": "Razer Huntsman V3 HE Magnetic Mini 65% 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 740",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03NDAiLCJuYW1lIjoiU3RvY2sgNzQwIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjIsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoibm8tY29sb3IiLCJpc1JhbmRvbSI6ZmFsc2V9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwiY2FsaWJyYXRlZEtleXMiOltdLCJpc0VuYWJsZUtleWJvYXJkS2V5cyI6dHJ1ZSwiaXNHYW1lcGFkT3ZlcnJpZGUiOnRydWUsInNpbmdsZUtleVNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W119LCJpbnRlcnJ1cHRLZXkiOnsiaXNFbmFibGVkIjpmYWxzZSwiaW50ZXJydXB0cyI6WyJLRVlfQU5ZIl19LCJkdWFsS2V5cHJlc3NQcmlvcml0eSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlzIjpbXX19",
+        "hash": "5f178a2b8de85eaa50ff1f1754e652d1"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 740,
+    "deviceName": "Razer Huntsman V3 HE Magnetic Mini 65% 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 740",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03NDAiLCJuYW1lIjoiU3RvY2sgNzQwIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjIsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjpmYWxzZX19LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "425464d8f55434e924753e27f28cb2d6"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 740,
+    "deviceName": "Razer Huntsman V3 HE Magnetic Mini 65% 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 740",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03NDAiLCJuYW1lIjoiU3RvY2sgNzQwIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjIsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjp0cnVlfX0sInBvbGxpbmdSYXRlIjo4MDAwLCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MSwibW9kZSI6IkxBU1RfSU5QVVQifV19LCJib3R0b21EZWFkem9uZSI6eyJ2YWx1ZSI6Im1lZGl1bSJ9LCJjb250aW51b3VzUmFwaWRUcmlnZ2VyIjpmYWxzZSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W10sImNhbGlicmF0ZWRLZXlzIjpbXSwiaXNFbmFibGVLZXlib2FyZEtleXMiOnRydWUsImlzR2FtZXBhZE92ZXJyaWRlIjp0cnVlLCJzaW5nbGVLZXlTbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOltdfSwiaW50ZXJydXB0S2V5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImludGVycnVwdHMiOlsiS0VZX0FOWSJdfSwiZHVhbEtleXByZXNzUHJpb3JpdHkiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5cyI6W119fQ==",
+        "hash": "1b6df3714e5ac4b7160d2ca20324c406"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 740,
+    "deviceName": "Razer Huntsman V3 HE Magnetic Mini 65% 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 740",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03NDAiLCJuYW1lIjoiU3RvY2sgNzQwIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjIsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjpmYWxzZX19LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "425464d8f55434e924753e27f28cb2d6"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 740,
+    "deviceName": "Razer Huntsman V3 HE Magnetic Mini 65% 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 740",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03NDAiLCJuYW1lIjoiU3RvY2sgNzQwIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjUsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiZHVyYXRpb24iOjJ9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwiY2FsaWJyYXRlZEtleXMiOltdLCJpc0VuYWJsZUtleWJvYXJkS2V5cyI6dHJ1ZSwiaXNHYW1lcGFkT3ZlcnJpZGUiOnRydWUsInNpbmdsZUtleVNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W119LCJpbnRlcnJ1cHRLZXkiOnsiaXNFbmFibGVkIjpmYWxzZSwiaW50ZXJydXB0cyI6WyJLRVlfQU5ZIl19LCJkdWFsS2V5cHJlc3NQcmlvcml0eSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlzIjpbXX19",
+        "hash": "045b4ad777ec601b6fbc68afb79baf0e"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 740,
+    "deviceName": "Razer Huntsman V3 HE Magnetic Mini 65% 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 740",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03NDAiLCJuYW1lIjoiU3RvY2sgNzQwIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjUsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiZHVyYXRpb24iOjN9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwiY2FsaWJyYXRlZEtleXMiOltdLCJpc0VuYWJsZUtleWJvYXJkS2V5cyI6dHJ1ZSwiaXNHYW1lcGFkT3ZlcnJpZGUiOnRydWUsInNpbmdsZUtleVNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W119LCJpbnRlcnJ1cHRLZXkiOnsiaXNFbmFibGVkIjpmYWxzZSwiaW50ZXJydXB0cyI6WyJLRVlfQU5ZIl19LCJkdWFsS2V5cHJlc3NQcmlvcml0eSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlzIjpbXX19",
+        "hash": "8da9dd9b7eb9c0f97d7c1301a2838147"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 740,
+    "deviceName": "Razer Huntsman V3 HE Magnetic Mini 65% 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 740",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03NDAiLCJuYW1lIjoiU3RvY2sgNzQwIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjYsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIn19LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "a55608428f76ce99e6ccd23adcb2c20f"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 740,
+    "deviceName": "Razer Huntsman V3 HE Magnetic Mini 65% 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 740",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03NDAiLCJuYW1lIjoiU3RvY2sgNzQwIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEzLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiZGlyZWN0aW9uIjoyfX0sInBvbGxpbmdSYXRlIjo4MDAwLCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MSwibW9kZSI6IkxBU1RfSU5QVVQifV19LCJib3R0b21EZWFkem9uZSI6eyJ2YWx1ZSI6Im1lZGl1bSJ9LCJjb250aW51b3VzUmFwaWRUcmlnZ2VyIjpmYWxzZSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W10sImNhbGlicmF0ZWRLZXlzIjpbXSwiaXNFbmFibGVLZXlib2FyZEtleXMiOnRydWUsImlzR2FtZXBhZE92ZXJyaWRlIjp0cnVlLCJzaW5nbGVLZXlTbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOltdfSwiaW50ZXJydXB0S2V5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImludGVycnVwdHMiOlsiS0VZX0FOWSJdfSwiZHVhbEtleXByZXNzUHJpb3JpdHkiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5cyI6W119fQ==",
+        "hash": "8cf13af1086102f46501b0c3124f6ca1"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 740,
+    "deviceName": "Razer Huntsman V3 HE Magnetic Mini 65% 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 740",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03NDAiLCJuYW1lIjoiU3RvY2sgNzQwIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEzLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiZGlyZWN0aW9uIjoxfX0sInBvbGxpbmdSYXRlIjo4MDAwLCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MSwibW9kZSI6IkxBU1RfSU5QVVQifV19LCJib3R0b21EZWFkem9uZSI6eyJ2YWx1ZSI6Im1lZGl1bSJ9LCJjb250aW51b3VzUmFwaWRUcmlnZ2VyIjpmYWxzZSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W10sImNhbGlicmF0ZWRLZXlzIjpbXSwiaXNFbmFibGVLZXlib2FyZEtleXMiOnRydWUsImlzR2FtZXBhZE92ZXJyaWRlIjp0cnVlLCJzaW5nbGVLZXlTbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOltdfSwiaW50ZXJydXB0S2V5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImludGVycnVwdHMiOlsiS0VZX0FOWSJdfSwiZHVhbEtleXByZXNzUHJpb3JpdHkiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5cyI6W119fQ==",
+        "hash": "c40e8cda2fb524a479a0760071dff36d"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 740,
+    "deviceName": "Razer Huntsman V3 HE Magnetic Mini 65% 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 740",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03NDAiLCJuYW1lIjoiU3RvY2sgNzQwIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjExLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsic2NyZWVuIjoiZnVsbCJ9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwiY2FsaWJyYXRlZEtleXMiOltdLCJpc0VuYWJsZUtleWJvYXJkS2V5cyI6dHJ1ZSwiaXNHYW1lcGFkT3ZlcnJpZGUiOnRydWUsInNpbmdsZUtleVNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W119LCJpbnRlcnJ1cHRLZXkiOnsiaXNFbmFibGVkIjpmYWxzZSwiaW50ZXJydXB0cyI6WyJLRVlfQU5ZIl19LCJkdWFsS2V5cHJlc3NQcmlvcml0eSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlzIjpbXX19",
+        "hash": "3cad5e0305315a6f420cd1eeb9b7d47a"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 740,
+    "deviceName": "Razer Huntsman V3 HE Magnetic Mini 65% 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 740",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03NDAiLCJuYW1lIjoiU3RvY2sgNzQwIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjExLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsic2NyZWVuIjoibGVmdCJ9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwiY2FsaWJyYXRlZEtleXMiOltdLCJpc0VuYWJsZUtleWJvYXJkS2V5cyI6dHJ1ZSwiaXNHYW1lcGFkT3ZlcnJpZGUiOnRydWUsInNpbmdsZUtleVNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W119LCJpbnRlcnJ1cHRLZXkiOnsiaXNFbmFibGVkIjpmYWxzZSwiaW50ZXJydXB0cyI6WyJLRVlfQU5ZIl19LCJkdWFsS2V5cHJlc3NQcmlvcml0eSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlzIjpbXX19",
+        "hash": "cdb9a39fa22e5be1d397412e2df57519"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 740,
+    "deviceName": "Razer Huntsman V3 HE Magnetic Mini 65% 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 740",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03NDAiLCJuYW1lIjoiU3RvY2sgNzQwIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjExLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsic2NyZWVuIjoidG9wIn19LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "34862551d0413ef019a1952e1abcb953"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 740,
+    "deviceName": "Razer Huntsman V3 HE Magnetic Mini 65% 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 740",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03NDAiLCJuYW1lIjoiU3RvY2sgNzQwIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjExLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsic2NyZWVuIjoicmlnaHQifX0sInBvbGxpbmdSYXRlIjo4MDAwLCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MSwibW9kZSI6IkxBU1RfSU5QVVQifV19LCJib3R0b21EZWFkem9uZSI6eyJ2YWx1ZSI6Im1lZGl1bSJ9LCJjb250aW51b3VzUmFwaWRUcmlnZ2VyIjpmYWxzZSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W10sImNhbGlicmF0ZWRLZXlzIjpbXSwiaXNFbmFibGVLZXlib2FyZEtleXMiOnRydWUsImlzR2FtZXBhZE92ZXJyaWRlIjp0cnVlLCJzaW5nbGVLZXlTbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOltdfSwiaW50ZXJydXB0S2V5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImludGVycnVwdHMiOlsiS0VZX0FOWSJdfSwiZHVhbEtleXByZXNzUHJpb3JpdHkiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5cyI6W119fQ==",
+        "hash": "1afe6e84885c0dabd2c8dfa024d3dc82"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 740,
+    "deviceName": "Razer Huntsman V3 HE Magnetic Mini 65% 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 740",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03NDAiLCJuYW1lIjoiU3RvY2sgNzQwIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjExLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsic2NyZWVuIjoiYm90dG9tIn19LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "c13f7d3856bdcb1ce337c43e0e88fc9c"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 740,
+    "deviceName": "Razer Huntsman V3 HE Magnetic Mini 65% 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 740",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03NDAiLCJuYW1lIjoiU3RvY2sgNzQwIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjcsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoibm8tY29sb3IiLCJpc1JhbmRvbSI6ZmFsc2UsImR1cmF0aW9uIjoyfX0sInBvbGxpbmdSYXRlIjo4MDAwLCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MSwibW9kZSI6IkxBU1RfSU5QVVQifV19LCJib3R0b21EZWFkem9uZSI6eyJ2YWx1ZSI6Im1lZGl1bSJ9LCJjb250aW51b3VzUmFwaWRUcmlnZ2VyIjpmYWxzZSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W10sImNhbGlicmF0ZWRLZXlzIjpbXSwiaXNFbmFibGVLZXlib2FyZEtleXMiOnRydWUsImlzR2FtZXBhZE92ZXJyaWRlIjp0cnVlLCJzaW5nbGVLZXlTbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOltdfSwiaW50ZXJydXB0S2V5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImludGVycnVwdHMiOlsiS0VZX0FOWSJdfSwiZHVhbEtleXByZXNzUHJpb3JpdHkiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5cyI6W119fQ==",
+        "hash": "f5998e0c36c5d7b88c981a2d679c1be1"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 740,
+    "deviceName": "Razer Huntsman V3 HE Magnetic Mini 65% 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 740",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03NDAiLCJuYW1lIjoiU3RvY2sgNzQwIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjcsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjpmYWxzZSwiZHVyYXRpb24iOjJ9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwiY2FsaWJyYXRlZEtleXMiOltdLCJpc0VuYWJsZUtleWJvYXJkS2V5cyI6dHJ1ZSwiaXNHYW1lcGFkT3ZlcnJpZGUiOnRydWUsInNpbmdsZUtleVNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W119LCJpbnRlcnJ1cHRLZXkiOnsiaXNFbmFibGVkIjpmYWxzZSwiaW50ZXJydXB0cyI6WyJLRVlfQU5ZIl19LCJkdWFsS2V5cHJlc3NQcmlvcml0eSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlzIjpbXX19",
+        "hash": "eb4b68f150cc33ce7fd176df73533627"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 740,
+    "deviceName": "Razer Huntsman V3 HE Magnetic Mini 65% 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 740",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03NDAiLCJuYW1lIjoiU3RvY2sgNzQwIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjcsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjp0cnVlLCJkdXJhdGlvbiI6Mn19LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "e0619bdbda92d2bf8b32e98dc21ee5a3"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 740,
+    "deviceName": "Razer Huntsman V3 HE Magnetic Mini 65% 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 740",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03NDAiLCJuYW1lIjoiU3RvY2sgNzQwIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjcsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjpmYWxzZSwiZHVyYXRpb24iOjJ9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwiY2FsaWJyYXRlZEtleXMiOltdLCJpc0VuYWJsZUtleWJvYXJkS2V5cyI6dHJ1ZSwiaXNHYW1lcGFkT3ZlcnJpZGUiOnRydWUsInNpbmdsZUtleVNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W119LCJpbnRlcnJ1cHRLZXkiOnsiaXNFbmFibGVkIjpmYWxzZSwiaW50ZXJydXB0cyI6WyJLRVlfQU5ZIl19LCJkdWFsS2V5cHJlc3NQcmlvcml0eSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlzIjpbXX19",
+        "hash": "eb4b68f150cc33ce7fd176df73533627"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 740,
+    "deviceName": "Razer Huntsman V3 HE Magnetic Mini 65% 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 740",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03NDAiLCJuYW1lIjoiU3RvY2sgNzQwIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjcsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjpmYWxzZSwiZHVyYXRpb24iOjN9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwiY2FsaWJyYXRlZEtleXMiOltdLCJpc0VuYWJsZUtleWJvYXJkS2V5cyI6dHJ1ZSwiaXNHYW1lcGFkT3ZlcnJpZGUiOnRydWUsInNpbmdsZUtleVNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W119LCJpbnRlcnJ1cHRLZXkiOnsiaXNFbmFibGVkIjpmYWxzZSwiaW50ZXJydXB0cyI6WyJLRVlfQU5ZIl19LCJkdWFsS2V5cHJlc3NQcmlvcml0eSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlzIjpbXX19",
+        "hash": "dd0363aac623790041d1af47b964a973"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 740,
+    "deviceName": "Razer Huntsman V3 HE Magnetic Mini 65% 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 740",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03NDAiLCJuYW1lIjoiU3RvY2sgNzQwIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEyLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3JCb29zdCI6MS43NX19LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "6408ed966476361cb9323af6695e70f5"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 740,
+    "deviceName": "Razer Huntsman V3 HE Magnetic Mini 65% 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 740",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03NDAiLCJuYW1lIjoiU3RvY2sgNzQwIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE5LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiMwMDAwRkYiLCJpc1JhbmRvbSI6ZmFsc2UsImRpcmVjdGlvbiI6MX19LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "dfef3daa615379d490cba9aea3fc63a9"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 740,
+    "deviceName": "Razer Huntsman V3 HE Magnetic Mini 65% 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 740",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03NDAiLCJuYW1lIjoiU3RvY2sgNzQwIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE5LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6ZmFsc2UsImRpcmVjdGlvbiI6MX19LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "73896ad9199611d2e428e4f74a5daca4"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 740,
+    "deviceName": "Razer Huntsman V3 HE Magnetic Mini 65% 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 740",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03NDAiLCJuYW1lIjoiU3RvY2sgNzQwIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE5LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6dHJ1ZSwiZGlyZWN0aW9uIjoxfX0sInBvbGxpbmdSYXRlIjo4MDAwLCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MSwibW9kZSI6IkxBU1RfSU5QVVQifV19LCJib3R0b21EZWFkem9uZSI6eyJ2YWx1ZSI6Im1lZGl1bSJ9LCJjb250aW51b3VzUmFwaWRUcmlnZ2VyIjpmYWxzZSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W10sImNhbGlicmF0ZWRLZXlzIjpbXSwiaXNFbmFibGVLZXlib2FyZEtleXMiOnRydWUsImlzR2FtZXBhZE92ZXJyaWRlIjp0cnVlLCJzaW5nbGVLZXlTbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOltdfSwiaW50ZXJydXB0S2V5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImludGVycnVwdHMiOlsiS0VZX0FOWSJdfSwiZHVhbEtleXByZXNzUHJpb3JpdHkiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5cyI6W119fQ==",
+        "hash": "cb8e83efa26065cc6c1fdd10096372c7"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 740,
+    "deviceName": "Razer Huntsman V3 HE Magnetic Mini 65% 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 740",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03NDAiLCJuYW1lIjoiU3RvY2sgNzQwIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE5LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6ZmFsc2UsImRpcmVjdGlvbiI6MX19LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "73896ad9199611d2e428e4f74a5daca4"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 740,
+    "deviceName": "Razer Huntsman V3 HE Magnetic Mini 65% 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 740",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03NDAiLCJuYW1lIjoiU3RvY2sgNzQwIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE5LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6ZmFsc2UsImRpcmVjdGlvbiI6MH19LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "b92643dd6df888362c464d3cd63b89fc"
+      }
+    ],
+    "macros": []
+  }
+]

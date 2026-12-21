@@ -1,0 +1,574 @@
+[
+  {
+    "productId": 721,
+    "deviceName": "Razer Huntsman V3 Pro Mini 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 721",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjEiLCJuYW1lIjoiU3RvY2sgNzIxIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjExLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsic2NyZWVuIjoiZnVsbCJ9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtb2RUYXAiOnRydWUsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "8727ee0ba519da8c0c93c5ab92bbdfef"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 721,
+    "deviceName": "Razer Huntsman V3 Pro Mini 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 721",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjEiLCJuYW1lIjoiU3RvY2sgNzIxIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEyLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzAwZmYwMCIsImNvbG9yQm9vc3QiOjF9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtb2RUYXAiOnRydWUsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "8f3f55bb4f5388ca681dab7e599e37af"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 721,
+    "deviceName": "Razer Huntsman V3 Pro Mini 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 721",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjEiLCJuYW1lIjoiU3RvY2sgNzIxIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjIsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMDBmZjAwIiwiY29sb3IyIjoibm8tY29sb3IiLCJpc1JhbmRvbSI6ZmFsc2V9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtb2RUYXAiOnRydWUsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "1c2917ea856d055a6c01974717670bdf"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 721,
+    "deviceName": "Razer Huntsman V3 Pro Mini 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 721",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjEiLCJuYW1lIjoiU3RvY2sgNzIxIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjgsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6e319LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1vZFRhcCI6dHJ1ZSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W10sImNhbGlicmF0ZWRLZXlzIjpbXSwiaXNFbmFibGVLZXlib2FyZEtleXMiOnRydWUsImlzR2FtZXBhZE92ZXJyaWRlIjp0cnVlLCJzaW5nbGVLZXlTbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOltdfSwiaW50ZXJydXB0S2V5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImludGVycnVwdHMiOlsiS0VZX0FOWSJdfSwiZHVhbEtleXByZXNzUHJpb3JpdHkiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5cyI6W119fQ==",
+        "hash": "d46eba5e296877ecf85dceb45be54328"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 721,
+    "deviceName": "Razer Huntsman V3 Pro Mini 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 721",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjEiLCJuYW1lIjoiU3RvY2sgNzIxIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE3LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsidHlwZSI6InN0YXRpYyIsImNvbG9yIjoiIzAwZmYwMCJ9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtb2RUYXAiOnRydWUsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "0067b6a7ead341aff673f55b27cd2718"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 721,
+    "deviceName": "Razer Huntsman V3 Pro Mini 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 721",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjEiLCJuYW1lIjoiU3RvY2sgNzIxIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjUsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMDBmZjAwIiwiZHVyYXRpb24iOjJ9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtb2RUYXAiOnRydWUsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "ef5c30f3bfe1149de3be865ae160fc49"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 721,
+    "deviceName": "Razer Huntsman V3 Pro Mini 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 721",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjEiLCJuYW1lIjoiU3RvY2sgNzIxIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjYsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMDBmZjAwIn19LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1vZFRhcCI6dHJ1ZSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W10sImNhbGlicmF0ZWRLZXlzIjpbXSwiaXNFbmFibGVLZXlib2FyZEtleXMiOnRydWUsImlzR2FtZXBhZE92ZXJyaWRlIjp0cnVlLCJzaW5nbGVLZXlTbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOltdfSwiaW50ZXJydXB0S2V5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImludGVycnVwdHMiOlsiS0VZX0FOWSJdfSwiZHVhbEtleXByZXNzUHJpb3JpdHkiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5cyI6W119fQ==",
+        "hash": "07b3f4c5f01a010d8d585b83480817b5"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 721,
+    "deviceName": "Razer Huntsman V3 Pro Mini 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 721",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjEiLCJuYW1lIjoiU3RvY2sgNzIxIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjMsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6e319LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1vZFRhcCI6dHJ1ZSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W10sImNhbGlicmF0ZWRLZXlzIjpbXSwiaXNFbmFibGVLZXlib2FyZEtleXMiOnRydWUsImlzR2FtZXBhZE92ZXJyaWRlIjp0cnVlLCJzaW5nbGVLZXlTbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOltdfSwiaW50ZXJydXB0S2V5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImludGVycnVwdHMiOlsiS0VZX0FOWSJdfSwiZHVhbEtleXByZXNzUHJpb3JpdHkiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5cyI6W119fQ==",
+        "hash": "988b633bd84a9440e28b6b20a9a7cd2a"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 721,
+    "deviceName": "Razer Huntsman V3 Pro Mini 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 721",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjEiLCJuYW1lIjoiU3RvY2sgNzIxIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjcsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMDBmZjAwIiwiY29sb3IyIjoibm8tY29sb3IiLCJpc1JhbmRvbSI6ZmFsc2UsImR1cmF0aW9uIjoyfX0sInBvbGxpbmdSYXRlIjo4MDAwLCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MSwibW9kZSI6IkxBU1RfSU5QVVQifV19LCJib3R0b21EZWFkem9uZSI6eyJ2YWx1ZSI6Im1lZGl1bSJ9LCJjb250aW51b3VzUmFwaWRUcmlnZ2VyIjpmYWxzZSwibW9kVGFwIjp0cnVlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwiY2FsaWJyYXRlZEtleXMiOltdLCJpc0VuYWJsZUtleWJvYXJkS2V5cyI6dHJ1ZSwiaXNHYW1lcGFkT3ZlcnJpZGUiOnRydWUsInNpbmdsZUtleVNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W119LCJpbnRlcnJ1cHRLZXkiOnsiaXNFbmFibGVkIjpmYWxzZSwiaW50ZXJydXB0cyI6WyJLRVlfQU5ZIl19LCJkdWFsS2V5cHJlc3NQcmlvcml0eSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlzIjpbXX19",
+        "hash": "51f709c97e27bc19b44a22c5fcef5ab6"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 721,
+    "deviceName": "Razer Huntsman V3 Pro Mini 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 721",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjEiLCJuYW1lIjoiU3RvY2sgNzIxIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMDBmZjAwIn19LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1vZFRhcCI6dHJ1ZSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W10sImNhbGlicmF0ZWRLZXlzIjpbXSwiaXNFbmFibGVLZXlib2FyZEtleXMiOnRydWUsImlzR2FtZXBhZE92ZXJyaWRlIjp0cnVlLCJzaW5nbGVLZXlTbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOltdfSwiaW50ZXJydXB0S2V5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImludGVycnVwdHMiOlsiS0VZX0FOWSJdfSwiZHVhbEtleXByZXNzUHJpb3JpdHkiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5cyI6W119fQ==",
+        "hash": "e7bdf6312c8c122b9eea18149457abef"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 721,
+    "deviceName": "Razer Huntsman V3 Pro Mini 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 721",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjEiLCJuYW1lIjoiU3RvY2sgNzIxIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE5LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzAwZmYwMCIsImNvbG9yMiI6IiMwMDAwRkYiLCJpc1JhbmRvbSI6ZmFsc2UsImRpcmVjdGlvbiI6MX19LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1vZFRhcCI6dHJ1ZSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W10sImNhbGlicmF0ZWRLZXlzIjpbXSwiaXNFbmFibGVLZXlib2FyZEtleXMiOnRydWUsImlzR2FtZXBhZE92ZXJyaWRlIjp0cnVlLCJzaW5nbGVLZXlTbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOltdfSwiaW50ZXJydXB0S2V5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImludGVycnVwdHMiOlsiS0VZX0FOWSJdfSwiZHVhbEtleXByZXNzUHJpb3JpdHkiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5cyI6W119fQ==",
+        "hash": "9defdf5abb7753aa5329aa088a481509"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 721,
+    "deviceName": "Razer Huntsman V3 Pro Mini 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 721",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjEiLCJuYW1lIjoiU3RvY2sgNzIxIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjQsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJkaXJlY3Rpb24iOjJ9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtb2RUYXAiOnRydWUsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "b191d0ca38950c7332be353d20cecbfa"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 721,
+    "deviceName": "Razer Huntsman V3 Pro Mini 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 721",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjEiLCJuYW1lIjoiU3RvY2sgNzIxIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEzLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiZGlyZWN0aW9uIjoxfX0sInBvbGxpbmdSYXRlIjo4MDAwLCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MSwibW9kZSI6IkxBU1RfSU5QVVQifV19LCJib3R0b21EZWFkem9uZSI6eyJ2YWx1ZSI6Im1lZGl1bSJ9LCJjb250aW51b3VzUmFwaWRUcmlnZ2VyIjpmYWxzZSwibW9kVGFwIjp0cnVlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwiY2FsaWJyYXRlZEtleXMiOltdLCJpc0VuYWJsZUtleWJvYXJkS2V5cyI6dHJ1ZSwiaXNHYW1lcGFkT3ZlcnJpZGUiOnRydWUsInNpbmdsZUtleVNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W119LCJpbnRlcnJ1cHRLZXkiOnsiaXNFbmFibGVkIjpmYWxzZSwiaW50ZXJydXB0cyI6WyJLRVlfQU5ZIl19LCJkdWFsS2V5cHJlc3NQcmlvcml0eSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlzIjpbXX19",
+        "hash": "07c2e44a001e1f18ecd1ad6f95224a35"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 721,
+    "deviceName": "Razer Huntsman V3 Pro Mini 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 721",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjEiLCJuYW1lIjoiU3RvY2sgNzIxIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjQsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJkaXJlY3Rpb24iOjF9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtb2RUYXAiOnRydWUsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "e371695609011090638cfe5b4c2bc0a2"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 721,
+    "deviceName": "Razer Huntsman V3 Pro Mini 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 721",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjEiLCJuYW1lIjoiU3RvY2sgNzIxIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjQsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJkaXJlY3Rpb24iOjJ9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtb2RUYXAiOnRydWUsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "b191d0ca38950c7332be353d20cecbfa"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 721,
+    "deviceName": "Razer Huntsman V3 Pro Mini 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 721",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjEiLCJuYW1lIjoiU3RvY2sgNzIxIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE3LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsidHlwZSI6InN0YXRpYyIsImNvbG9yIjoiIzI0NjhhYyJ9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtb2RUYXAiOnRydWUsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "0cd5c5f4a74fce41c1ee5996cf638d5a"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 721,
+    "deviceName": "Razer Huntsman V3 Pro Mini 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 721",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjEiLCJuYW1lIjoiU3RvY2sgNzIxIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE3LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsidHlwZSI6ImdyYWRpZW50IHBhdHRlcm4iLCJjb2xvciI6IiMyNDY4YWMifX0sInBvbGxpbmdSYXRlIjo4MDAwLCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MSwibW9kZSI6IkxBU1RfSU5QVVQifV19LCJib3R0b21EZWFkem9uZSI6eyJ2YWx1ZSI6Im1lZGl1bSJ9LCJjb250aW51b3VzUmFwaWRUcmlnZ2VyIjpmYWxzZSwibW9kVGFwIjp0cnVlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwiY2FsaWJyYXRlZEtleXMiOltdLCJpc0VuYWJsZUtleWJvYXJkS2V5cyI6dHJ1ZSwiaXNHYW1lcGFkT3ZlcnJpZGUiOnRydWUsInNpbmdsZUtleVNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W119LCJpbnRlcnJ1cHRLZXkiOnsiaXNFbmFibGVkIjpmYWxzZSwiaW50ZXJydXB0cyI6WyJLRVlfQU5ZIl19LCJkdWFsS2V5cHJlc3NQcmlvcml0eSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlzIjpbXX19",
+        "hash": "677ae3cdb215d87b502c87487c7ff19a"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 721,
+    "deviceName": "Razer Huntsman V3 Pro Mini 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 721",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjEiLCJuYW1lIjoiU3RvY2sgNzIxIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE3LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsidHlwZSI6InN0YXRpYyIsImNvbG9yIjoiIzI0NjhhYyJ9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtb2RUYXAiOnRydWUsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "0cd5c5f4a74fce41c1ee5996cf638d5a"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 721,
+    "deviceName": "Razer Huntsman V3 Pro Mini 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 721",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjEiLCJuYW1lIjoiU3RvY2sgNzIxIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIn19LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1vZFRhcCI6dHJ1ZSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W10sImNhbGlicmF0ZWRLZXlzIjpbXSwiaXNFbmFibGVLZXlib2FyZEtleXMiOnRydWUsImlzR2FtZXBhZE92ZXJyaWRlIjp0cnVlLCJzaW5nbGVLZXlTbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOltdfSwiaW50ZXJydXB0S2V5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImludGVycnVwdHMiOlsiS0VZX0FOWSJdfSwiZHVhbEtleXByZXNzUHJpb3JpdHkiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5cyI6W119fQ==",
+        "hash": "5b6c1cfb77812bedcb90691f552b9949"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 721,
+    "deviceName": "Razer Huntsman V3 Pro Mini 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 721",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjEiLCJuYW1lIjoiU3RvY2sgNzIxIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjIsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoibm8tY29sb3IiLCJpc1JhbmRvbSI6ZmFsc2V9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtb2RUYXAiOnRydWUsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "08bbadcd422212c34d5df655285879bd"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 721,
+    "deviceName": "Razer Huntsman V3 Pro Mini 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 721",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjEiLCJuYW1lIjoiU3RvY2sgNzIxIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjIsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjpmYWxzZX19LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1vZFRhcCI6dHJ1ZSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W10sImNhbGlicmF0ZWRLZXlzIjpbXSwiaXNFbmFibGVLZXlib2FyZEtleXMiOnRydWUsImlzR2FtZXBhZE92ZXJyaWRlIjp0cnVlLCJzaW5nbGVLZXlTbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOltdfSwiaW50ZXJydXB0S2V5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImludGVycnVwdHMiOlsiS0VZX0FOWSJdfSwiZHVhbEtleXByZXNzUHJpb3JpdHkiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5cyI6W119fQ==",
+        "hash": "ee9454de3ab4d4768b73ce8bea5e21ab"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 721,
+    "deviceName": "Razer Huntsman V3 Pro Mini 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 721",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjEiLCJuYW1lIjoiU3RvY2sgNzIxIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjIsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjp0cnVlfX0sInBvbGxpbmdSYXRlIjo4MDAwLCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MSwibW9kZSI6IkxBU1RfSU5QVVQifV19LCJib3R0b21EZWFkem9uZSI6eyJ2YWx1ZSI6Im1lZGl1bSJ9LCJjb250aW51b3VzUmFwaWRUcmlnZ2VyIjpmYWxzZSwibW9kVGFwIjp0cnVlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwiY2FsaWJyYXRlZEtleXMiOltdLCJpc0VuYWJsZUtleWJvYXJkS2V5cyI6dHJ1ZSwiaXNHYW1lcGFkT3ZlcnJpZGUiOnRydWUsInNpbmdsZUtleVNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W119LCJpbnRlcnJ1cHRLZXkiOnsiaXNFbmFibGVkIjpmYWxzZSwiaW50ZXJydXB0cyI6WyJLRVlfQU5ZIl19LCJkdWFsS2V5cHJlc3NQcmlvcml0eSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlzIjpbXX19",
+        "hash": "9831ab9f37355855116abe3d23e12497"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 721,
+    "deviceName": "Razer Huntsman V3 Pro Mini 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 721",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjEiLCJuYW1lIjoiU3RvY2sgNzIxIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjIsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjpmYWxzZX19LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1vZFRhcCI6dHJ1ZSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W10sImNhbGlicmF0ZWRLZXlzIjpbXSwiaXNFbmFibGVLZXlib2FyZEtleXMiOnRydWUsImlzR2FtZXBhZE92ZXJyaWRlIjp0cnVlLCJzaW5nbGVLZXlTbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOltdfSwiaW50ZXJydXB0S2V5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImludGVycnVwdHMiOlsiS0VZX0FOWSJdfSwiZHVhbEtleXByZXNzUHJpb3JpdHkiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5cyI6W119fQ==",
+        "hash": "ee9454de3ab4d4768b73ce8bea5e21ab"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 721,
+    "deviceName": "Razer Huntsman V3 Pro Mini 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 721",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjEiLCJuYW1lIjoiU3RvY2sgNzIxIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjUsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiZHVyYXRpb24iOjJ9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtb2RUYXAiOnRydWUsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "f16f3287ff8f1866e40c2864d0e45ac3"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 721,
+    "deviceName": "Razer Huntsman V3 Pro Mini 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 721",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjEiLCJuYW1lIjoiU3RvY2sgNzIxIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjUsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiZHVyYXRpb24iOjN9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtb2RUYXAiOnRydWUsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "4ce59c57d2ccfa5ffeeee9fe09cc45ae"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 721,
+    "deviceName": "Razer Huntsman V3 Pro Mini 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 721",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjEiLCJuYW1lIjoiU3RvY2sgNzIxIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjYsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIn19LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1vZFRhcCI6dHJ1ZSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W10sImNhbGlicmF0ZWRLZXlzIjpbXSwiaXNFbmFibGVLZXlib2FyZEtleXMiOnRydWUsImlzR2FtZXBhZE92ZXJyaWRlIjp0cnVlLCJzaW5nbGVLZXlTbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOltdfSwiaW50ZXJydXB0S2V5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImludGVycnVwdHMiOlsiS0VZX0FOWSJdfSwiZHVhbEtleXByZXNzUHJpb3JpdHkiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5cyI6W119fQ==",
+        "hash": "3fd58c08903b2c6f2989cb65cf5fad9c"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 721,
+    "deviceName": "Razer Huntsman V3 Pro Mini 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 721",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjEiLCJuYW1lIjoiU3RvY2sgNzIxIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEzLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiZGlyZWN0aW9uIjoyfX0sInBvbGxpbmdSYXRlIjo4MDAwLCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MSwibW9kZSI6IkxBU1RfSU5QVVQifV19LCJib3R0b21EZWFkem9uZSI6eyJ2YWx1ZSI6Im1lZGl1bSJ9LCJjb250aW51b3VzUmFwaWRUcmlnZ2VyIjpmYWxzZSwibW9kVGFwIjp0cnVlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwiY2FsaWJyYXRlZEtleXMiOltdLCJpc0VuYWJsZUtleWJvYXJkS2V5cyI6dHJ1ZSwiaXNHYW1lcGFkT3ZlcnJpZGUiOnRydWUsInNpbmdsZUtleVNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W119LCJpbnRlcnJ1cHRLZXkiOnsiaXNFbmFibGVkIjpmYWxzZSwiaW50ZXJydXB0cyI6WyJLRVlfQU5ZIl19LCJkdWFsS2V5cHJlc3NQcmlvcml0eSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlzIjpbXX19",
+        "hash": "f4c1fbd8c248cbb43f74d2463aab3ff4"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 721,
+    "deviceName": "Razer Huntsman V3 Pro Mini 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 721",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjEiLCJuYW1lIjoiU3RvY2sgNzIxIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEzLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiZGlyZWN0aW9uIjoxfX0sInBvbGxpbmdSYXRlIjo4MDAwLCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MSwibW9kZSI6IkxBU1RfSU5QVVQifV19LCJib3R0b21EZWFkem9uZSI6eyJ2YWx1ZSI6Im1lZGl1bSJ9LCJjb250aW51b3VzUmFwaWRUcmlnZ2VyIjpmYWxzZSwibW9kVGFwIjp0cnVlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwiY2FsaWJyYXRlZEtleXMiOltdLCJpc0VuYWJsZUtleWJvYXJkS2V5cyI6dHJ1ZSwiaXNHYW1lcGFkT3ZlcnJpZGUiOnRydWUsInNpbmdsZUtleVNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W119LCJpbnRlcnJ1cHRLZXkiOnsiaXNFbmFibGVkIjpmYWxzZSwiaW50ZXJydXB0cyI6WyJLRVlfQU5ZIl19LCJkdWFsS2V5cHJlc3NQcmlvcml0eSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlzIjpbXX19",
+        "hash": "07c2e44a001e1f18ecd1ad6f95224a35"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 721,
+    "deviceName": "Razer Huntsman V3 Pro Mini 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 721",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjEiLCJuYW1lIjoiU3RvY2sgNzIxIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjExLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsic2NyZWVuIjoiZnVsbCJ9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtb2RUYXAiOnRydWUsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "8727ee0ba519da8c0c93c5ab92bbdfef"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 721,
+    "deviceName": "Razer Huntsman V3 Pro Mini 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 721",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjEiLCJuYW1lIjoiU3RvY2sgNzIxIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjExLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsic2NyZWVuIjoibGVmdCJ9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtb2RUYXAiOnRydWUsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "562ba921ee6b247fccc3d4e0de9649c7"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 721,
+    "deviceName": "Razer Huntsman V3 Pro Mini 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 721",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjEiLCJuYW1lIjoiU3RvY2sgNzIxIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjExLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsic2NyZWVuIjoidG9wIn19LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1vZFRhcCI6dHJ1ZSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W10sImNhbGlicmF0ZWRLZXlzIjpbXSwiaXNFbmFibGVLZXlib2FyZEtleXMiOnRydWUsImlzR2FtZXBhZE92ZXJyaWRlIjp0cnVlLCJzaW5nbGVLZXlTbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOltdfSwiaW50ZXJydXB0S2V5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImludGVycnVwdHMiOlsiS0VZX0FOWSJdfSwiZHVhbEtleXByZXNzUHJpb3JpdHkiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5cyI6W119fQ==",
+        "hash": "a94de717b40c1a185e927e60aa2dc47b"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 721,
+    "deviceName": "Razer Huntsman V3 Pro Mini 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 721",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjEiLCJuYW1lIjoiU3RvY2sgNzIxIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjExLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsic2NyZWVuIjoicmlnaHQifX0sInBvbGxpbmdSYXRlIjo4MDAwLCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MSwibW9kZSI6IkxBU1RfSU5QVVQifV19LCJib3R0b21EZWFkem9uZSI6eyJ2YWx1ZSI6Im1lZGl1bSJ9LCJjb250aW51b3VzUmFwaWRUcmlnZ2VyIjpmYWxzZSwibW9kVGFwIjp0cnVlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwiY2FsaWJyYXRlZEtleXMiOltdLCJpc0VuYWJsZUtleWJvYXJkS2V5cyI6dHJ1ZSwiaXNHYW1lcGFkT3ZlcnJpZGUiOnRydWUsInNpbmdsZUtleVNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W119LCJpbnRlcnJ1cHRLZXkiOnsiaXNFbmFibGVkIjpmYWxzZSwiaW50ZXJydXB0cyI6WyJLRVlfQU5ZIl19LCJkdWFsS2V5cHJlc3NQcmlvcml0eSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlzIjpbXX19",
+        "hash": "899d40bdcb08f511f7472a0089fc78b4"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 721,
+    "deviceName": "Razer Huntsman V3 Pro Mini 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 721",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjEiLCJuYW1lIjoiU3RvY2sgNzIxIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjExLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsic2NyZWVuIjoiYm90dG9tIn19LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1vZFRhcCI6dHJ1ZSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W10sImNhbGlicmF0ZWRLZXlzIjpbXSwiaXNFbmFibGVLZXlib2FyZEtleXMiOnRydWUsImlzR2FtZXBhZE92ZXJyaWRlIjp0cnVlLCJzaW5nbGVLZXlTbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOltdfSwiaW50ZXJydXB0S2V5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImludGVycnVwdHMiOlsiS0VZX0FOWSJdfSwiZHVhbEtleXByZXNzUHJpb3JpdHkiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5cyI6W119fQ==",
+        "hash": "e19fefa3ffd7d988f88ad8f9d31099df"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 721,
+    "deviceName": "Razer Huntsman V3 Pro Mini 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 721",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjEiLCJuYW1lIjoiU3RvY2sgNzIxIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjcsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoibm8tY29sb3IiLCJpc1JhbmRvbSI6ZmFsc2UsImR1cmF0aW9uIjoyfX0sInBvbGxpbmdSYXRlIjo4MDAwLCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MSwibW9kZSI6IkxBU1RfSU5QVVQifV19LCJib3R0b21EZWFkem9uZSI6eyJ2YWx1ZSI6Im1lZGl1bSJ9LCJjb250aW51b3VzUmFwaWRUcmlnZ2VyIjpmYWxzZSwibW9kVGFwIjp0cnVlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwiY2FsaWJyYXRlZEtleXMiOltdLCJpc0VuYWJsZUtleWJvYXJkS2V5cyI6dHJ1ZSwiaXNHYW1lcGFkT3ZlcnJpZGUiOnRydWUsInNpbmdsZUtleVNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W119LCJpbnRlcnJ1cHRLZXkiOnsiaXNFbmFibGVkIjpmYWxzZSwiaW50ZXJydXB0cyI6WyJLRVlfQU5ZIl19LCJkdWFsS2V5cHJlc3NQcmlvcml0eSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlzIjpbXX19",
+        "hash": "82413d522d8d6661acc7ac87db6360dd"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 721,
+    "deviceName": "Razer Huntsman V3 Pro Mini 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 721",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjEiLCJuYW1lIjoiU3RvY2sgNzIxIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjcsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjpmYWxzZSwiZHVyYXRpb24iOjJ9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtb2RUYXAiOnRydWUsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "4ed0396b959e20b78019fe38f2d3398d"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 721,
+    "deviceName": "Razer Huntsman V3 Pro Mini 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 721",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjEiLCJuYW1lIjoiU3RvY2sgNzIxIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjcsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjp0cnVlLCJkdXJhdGlvbiI6Mn19LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1vZFRhcCI6dHJ1ZSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W10sImNhbGlicmF0ZWRLZXlzIjpbXSwiaXNFbmFibGVLZXlib2FyZEtleXMiOnRydWUsImlzR2FtZXBhZE92ZXJyaWRlIjp0cnVlLCJzaW5nbGVLZXlTbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOltdfSwiaW50ZXJydXB0S2V5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImludGVycnVwdHMiOlsiS0VZX0FOWSJdfSwiZHVhbEtleXByZXNzUHJpb3JpdHkiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5cyI6W119fQ==",
+        "hash": "57f7fac55eaefd2cd1587649b0aabc38"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 721,
+    "deviceName": "Razer Huntsman V3 Pro Mini 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 721",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjEiLCJuYW1lIjoiU3RvY2sgNzIxIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjcsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjpmYWxzZSwiZHVyYXRpb24iOjJ9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtb2RUYXAiOnRydWUsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "4ed0396b959e20b78019fe38f2d3398d"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 721,
+    "deviceName": "Razer Huntsman V3 Pro Mini 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 721",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjEiLCJuYW1lIjoiU3RvY2sgNzIxIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjcsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjpmYWxzZSwiZHVyYXRpb24iOjN9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtb2RUYXAiOnRydWUsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "431527101341ffd13cfdad6ebfa68aad"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 721,
+    "deviceName": "Razer Huntsman V3 Pro Mini 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 721",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjEiLCJuYW1lIjoiU3RvY2sgNzIxIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEyLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3JCb29zdCI6MS43NX19LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1vZFRhcCI6dHJ1ZSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W10sImNhbGlicmF0ZWRLZXlzIjpbXSwiaXNFbmFibGVLZXlib2FyZEtleXMiOnRydWUsImlzR2FtZXBhZE92ZXJyaWRlIjp0cnVlLCJzaW5nbGVLZXlTbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOltdfSwiaW50ZXJydXB0S2V5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImludGVycnVwdHMiOlsiS0VZX0FOWSJdfSwiZHVhbEtleXByZXNzUHJpb3JpdHkiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5cyI6W119fQ==",
+        "hash": "da9296284216b8ec5a7ca5017e451a32"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 721,
+    "deviceName": "Razer Huntsman V3 Pro Mini 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 721",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjEiLCJuYW1lIjoiU3RvY2sgNzIxIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE5LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiMwMDAwRkYiLCJpc1JhbmRvbSI6ZmFsc2UsImRpcmVjdGlvbiI6MX19LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1vZFRhcCI6dHJ1ZSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W10sImNhbGlicmF0ZWRLZXlzIjpbXSwiaXNFbmFibGVLZXlib2FyZEtleXMiOnRydWUsImlzR2FtZXBhZE92ZXJyaWRlIjp0cnVlLCJzaW5nbGVLZXlTbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOltdfSwiaW50ZXJydXB0S2V5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImludGVycnVwdHMiOlsiS0VZX0FOWSJdfSwiZHVhbEtleXByZXNzUHJpb3JpdHkiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5cyI6W119fQ==",
+        "hash": "70634936d83244e7f56a604192bacc18"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 721,
+    "deviceName": "Razer Huntsman V3 Pro Mini 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 721",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjEiLCJuYW1lIjoiU3RvY2sgNzIxIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE5LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6ZmFsc2UsImRpcmVjdGlvbiI6MX19LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1vZFRhcCI6dHJ1ZSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W10sImNhbGlicmF0ZWRLZXlzIjpbXSwiaXNFbmFibGVLZXlib2FyZEtleXMiOnRydWUsImlzR2FtZXBhZE92ZXJyaWRlIjp0cnVlLCJzaW5nbGVLZXlTbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOltdfSwiaW50ZXJydXB0S2V5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImludGVycnVwdHMiOlsiS0VZX0FOWSJdfSwiZHVhbEtleXByZXNzUHJpb3JpdHkiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5cyI6W119fQ==",
+        "hash": "8e5f2035e95c20c63a7c75d635dc7b0b"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 721,
+    "deviceName": "Razer Huntsman V3 Pro Mini 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 721",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjEiLCJuYW1lIjoiU3RvY2sgNzIxIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE5LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6dHJ1ZSwiZGlyZWN0aW9uIjoxfX0sInBvbGxpbmdSYXRlIjo4MDAwLCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MSwibW9kZSI6IkxBU1RfSU5QVVQifV19LCJib3R0b21EZWFkem9uZSI6eyJ2YWx1ZSI6Im1lZGl1bSJ9LCJjb250aW51b3VzUmFwaWRUcmlnZ2VyIjpmYWxzZSwibW9kVGFwIjp0cnVlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwiY2FsaWJyYXRlZEtleXMiOltdLCJpc0VuYWJsZUtleWJvYXJkS2V5cyI6dHJ1ZSwiaXNHYW1lcGFkT3ZlcnJpZGUiOnRydWUsInNpbmdsZUtleVNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W119LCJpbnRlcnJ1cHRLZXkiOnsiaXNFbmFibGVkIjpmYWxzZSwiaW50ZXJydXB0cyI6WyJLRVlfQU5ZIl19LCJkdWFsS2V5cHJlc3NQcmlvcml0eSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlzIjpbXX19",
+        "hash": "0f041edb6185d38e512aa460f17ca764"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 721,
+    "deviceName": "Razer Huntsman V3 Pro Mini 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 721",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjEiLCJuYW1lIjoiU3RvY2sgNzIxIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE5LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6ZmFsc2UsImRpcmVjdGlvbiI6MX19LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1vZFRhcCI6dHJ1ZSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W10sImNhbGlicmF0ZWRLZXlzIjpbXSwiaXNFbmFibGVLZXlib2FyZEtleXMiOnRydWUsImlzR2FtZXBhZE92ZXJyaWRlIjp0cnVlLCJzaW5nbGVLZXlTbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOltdfSwiaW50ZXJydXB0S2V5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImludGVycnVwdHMiOlsiS0VZX0FOWSJdfSwiZHVhbEtleXByZXNzUHJpb3JpdHkiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5cyI6W119fQ==",
+        "hash": "8e5f2035e95c20c63a7c75d635dc7b0b"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 721,
+    "deviceName": "Razer Huntsman V3 Pro Mini 8KHz",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 721",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjEiLCJuYW1lIjoiU3RvY2sgNzIxIiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE5LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6ZmFsc2UsImRpcmVjdGlvbiI6MH19LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1vZFRhcCI6dHJ1ZSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W10sImNhbGlicmF0ZWRLZXlzIjpbXSwiaXNFbmFibGVLZXlib2FyZEtleXMiOnRydWUsImlzR2FtZXBhZE92ZXJyaWRlIjp0cnVlLCJzaW5nbGVLZXlTbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOltdfSwiaW50ZXJydXB0S2V5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImludGVycnVwdHMiOlsiS0VZX0FOWSJdfSwiZHVhbEtleXByZXNzUHJpb3JpdHkiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5cyI6W119fQ==",
+        "hash": "5e1cc470bec292ccc02c9f0bb6ff9496"
+      }
+    ],
+    "macros": []
+  }
+]

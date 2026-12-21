@@ -1,0 +1,13 @@
+{
+  "productId": 746,
+  "deviceName": "Razer Huntsman V3 HE Magnetic Tenkeyless 8KHz",
+  "category": "KEYBOARD",
+  "profiles": [
+    {
+      "name": "Stock 746",
+      "payload": "eyJndWlkIjoiZml4dHVyZS03NDYiLCJuYW1lIjoiU3RvY2sgNzQ2IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjpmYWxzZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjozfSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwiY2FsaWJyYXRlZEtleXMiOltdLCJpc0VuYWJsZUtleWJvYXJkS2V5cyI6dHJ1ZSwiaXNHYW1lcGFkT3ZlcnJpZGUiOnRydWUsInNpbmdsZUtleVNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W119LCJpbnRlcnJ1cHRLZXkiOnsiaXNFbmFibGVkIjpmYWxzZSwiaW50ZXJydXB0cyI6WyJLRVlfQU5ZIl19LCJkdWFsS2V5cHJlc3NQcmlvcml0eSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlzIjpbXX19",
+      "hash": "cb6e741a8cc8e5243dad52dd80d9984f"
+    }
+  ],
+  "macros": []
+}

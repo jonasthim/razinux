@@ -586,7 +586,7 @@ impl AnalogKeyboardModel {
     }
 
     pub fn supports_saved_lighting(self) -> bool {
-        self.is_original()
+        !matches!(self, Self::HuntsmanV2Analog | Self::HuntsmanV3ProTenkeyless)
     }
 
     pub fn supports_saved_game_mode(self) -> bool {
@@ -749,7 +749,7 @@ impl ImportedKeyboardProfile {
 
     pub fn saved_effect_limits(&self) -> SavedEffectLimits {
         match self {
-            Self::HuntsmanV3Pro { family, .. } if family.is_original() => {
+            Self::HuntsmanV3Pro { family, .. } if family.supports_saved_lighting() => {
                 SavedEffectLimits::HUNTSMAN_V3_PRO
             }
             Self::HuntsmanV3Pro { .. } => SavedEffectLimits::new(&[], &[]),
