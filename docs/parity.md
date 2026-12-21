@@ -581,3 +581,5 @@ The [additional Ornata and Huntsman investigation](research/remaining-digital-ke
 The [additional Ornata, Huntsman and BlackWidow lighting investigation](research/remaining-digital-keyboards-iii-lighting.md) extends saved brightness and model-specific effect choices to the same five products. Physical application and per-key effect execution remain pending.
 
 The [additional BlackWidow Lite, Pro Type and Turret investigation](research/remaining-digital-keyboards-iv.md) adds saved ordinary-key assignments, both layers and linked macros for four products, including Game mode and measured compact tenkeyless geometry on the Turret models. Physical application, special keys and Lighting remain pending.
+
+The [additional BlackWidow Lite, Pro Type and Turret lighting investigation](research/remaining-digital-keyboards-iv-lighting.md) extends saved brightness and model-specific lighting to the same four products, including the original white-only Pro Type effects. Physical application remains pending.

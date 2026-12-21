@@ -128,7 +128,7 @@ impl SavedEffectControls {
     }
 
     fn show_fields(&mut self, ui: &mut Ui, id: Id, effect: &mut Effect, limits: SavedEffectLimits) {
-        if limits.fixed_defaults {
+        if !limits.fixed_defaults.is_empty() {
             return;
         }
         let id = id.with(effect.kind());

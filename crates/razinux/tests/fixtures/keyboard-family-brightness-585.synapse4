@@ -1,0 +1,13 @@
+{
+  "productId": 585,
+  "deviceName": "Razer Pro Type",
+  "category": "KEYBOARD",
+  "profiles": [
+    {
+      "name": "Stock 585",
+      "payload": "eyJndWlkIjoiZml4dHVyZS01ODUiLCJuYW1lIjoiU3RvY2sgNTg1Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6ZmFsc2UsInZhbHVlIjoxMDB9LCJxdWlja0VmZmVjdHMiOnsic2VsZWN0ZWRFZmZlY3RJZCI6MSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7ImNvbG9yMSI6IiNmZmZmZmYifX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hcHBpbmdzIjpbXX0=",
+      "hash": "9e8c6be60c09ea01ca4b0414924f1547"
+    }
+  ],
+  "macros": []
+}
