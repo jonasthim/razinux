@@ -46,7 +46,7 @@ impl DesktopApp {
             return;
         };
         if !self
-            .leviathan_playback
+            .audio_playback
             .gear_devices()
             .iter()
             .any(|device| device.parent.same_connection(&parent))
@@ -100,7 +100,7 @@ impl DesktopApp {
     pub(super) fn open_saved_audio_from_gear(&mut self, route: Route, parent: UsbParent) {
         self.navigate(route);
         if self.route == route {
-            self.leviathan_playback.restrict_to_gear_parent(parent);
+            self.audio_playback.restrict_to_gear_parent(parent);
         }
     }
 
@@ -119,10 +119,10 @@ impl DesktopApp {
         let Some(headset) = profile.imported_headsets.get(&device) else {
             return false;
         };
-        if self.leviathan_playback.gear_parent_selected()
+        if self.audio_playback.gear_parent_selected()
             && let Some(config) = self.native_service.as_ref()
         {
-            self.leviathan_playback.refresh(config, ui.ctx());
+            self.audio_playback.refresh(config, ui.ctx());
         }
         if let Some(route) = chrome::saved_headset_side(
             ui,
@@ -130,7 +130,7 @@ impl DesktopApp {
             profile,
             device,
             headset.model,
-            self.leviathan_playback.gear_connection(),
+            self.audio_playback.gear_connection(),
         ) {
             self.navigate(route);
         }
@@ -186,7 +186,7 @@ impl DesktopApp {
             headset::show_live_playback(
                 ui,
                 content,
-                &mut self.leviathan_playback,
+                &mut self.audio_playback,
                 config,
                 &draft.base,
                 interactive,

@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 
+pub mod audio_blackshark_v2;
 pub mod audio_mabel;
 pub mod audio_nommo;
 mod audio_report;

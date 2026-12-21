@@ -268,7 +268,7 @@ pub(crate) fn show_saved_audio(
     if headset.spatial_audio.is_some() || headset.model.supports_saved_center_focus() {
         choices.push((SavedAudioPage::Spatial, "Spatial"));
     }
-    if options.live_playback && headset.model.leviathan_usb_product_id().is_some() {
+    if options.live_playback && headset.model.playback_usb_product_id().is_some() {
         choices.push((SavedAudioPage::LivePlayback, "Playback device"));
     }
     if !choices.iter().any(|(choice, _)| choice == page) {
@@ -522,28 +522,38 @@ pub(crate) fn show_saved_audio(
 pub(crate) fn show_live_playback(
     ui: &mut Ui,
     content: Rect,
-    control: &mut crate::native_leviathan::Control,
+    control: &mut crate::native_playback::Control,
     config: &crate::workspace_connection::ServiceConfig,
     saved: &razinux_core::workspace::ImportedHeadsetProfile,
     interactive: bool,
     dirty: bool,
 ) {
+    use crate::native_playback::{PlaybackIntent, PlaybackKind};
     use razinux_core::ipc::EqualizerRoutePhase;
-    let Some(product_id) = saved.model.leviathan_usb_product_id() else {
+    let Some(kind) = PlaybackKind::from_model(saved.model) else {
+        return;
+    };
+    let Some(product_id) = saved.model.playback_usb_product_id() else {
         return;
     };
     control.refresh(config, ui.ctx());
     let choices = control.targets(product_id);
-    let intent = saved.leviathan_stereo_intent();
+    let intent = PlaybackIntent::from_profile(saved, kind);
     let rect = body_rect(content);
     let card = Rect::from_min_size(
         Pos2::new(rect.left(), rect.top() + p::HEADER_HEIGHT),
         Vec2::new(rect.width(), h::EQ_CARD_HEIGHT),
     );
-    let id = Id::unique("leviathan-live-playback");
+    let id = Id::unique("live-playback-device");
     panel(ui, card);
     scope(ui, card.shrink(m::CARD_PADDING), id, |ui| {
-        ui.label(egui::RichText::new("Stereo playback").font(FontRole::SectionHeading.id()));
+        ui.label(
+            egui::RichText::new(match kind {
+                PlaybackKind::Leviathan => "Stereo playback",
+                PlaybackKind::BlackShark => "Playback equaliser",
+            })
+            .font(FontRole::SectionHeading.id()),
+        );
         let hint = |ui: &mut Ui, message: &str| {
             ui.label(
                 egui::RichText::new(message)
@@ -553,7 +563,12 @@ pub(crate) fn show_live_playback(
         };
         hint(
             ui,
-            "48 kHz stereo equaliser and centre focus through PipeWire.",
+            match kind {
+                PlaybackKind::Leviathan => {
+                    "48 kHz stereo equaliser and centre focus through PipeWire."
+                }
+                PlaybackKind::BlackShark => "48 kHz stereo software equaliser through PipeWire.",
+            },
         );
         ui.add_space(m::CARD_GAP);
         ui.label(egui::RichText::new("Playback device").font(FontRole::BodyStrong.id()));
@@ -561,9 +576,9 @@ pub(crate) fn show_live_playback(
             hint(
                 ui,
                 control.observation_error().unwrap_or(if control.gear_parent_selected() {
-                    "Waiting for the selected USB speaker. Return to Gear to choose another connection."
+                    match kind { PlaybackKind::Leviathan => "Waiting for the selected USB speaker. Return to Gear to choose another connection.", PlaybackKind::BlackShark => "Waiting for the selected USB headset. Return to Gear to choose another connection." }
                 } else {
-                    "Waiting for a matching connected stereo speaker."
+                    match kind { PlaybackKind::Leviathan => "Waiting for a matching connected stereo speaker.", PlaybackKind::BlackShark => "Waiting for a matching connected stereo headset." }
                 }),
             );
         } else {
@@ -583,27 +598,38 @@ pub(crate) fn show_live_playback(
             });
         }
         ui.add_space(m::CARD_GAP);
-        ui.label(egui::RichText::new("Speaker reference").font(FontRole::BodyStrong.id()));
-        let reference = match control.reference() {
+        ui.label(egui::RichText::new(kind.reference_label()).font(FontRole::BodyStrong.id()));
+        let reference = match control.reference(kind) {
             Some(Ok(true)) => "Verified reference available",
-            Some(Ok(false)) => {
-                "Choose an official Leviathan V2 driver installer or verified speaker configuration."
-            }
+            Some(Ok(false)) => kind.choose_message(),
             Some(Err(message)) => message,
-            None => "Checking speaker reference…",
+            None => match kind {
+                PlaybackKind::Leviathan => "Checking speaker reference…",
+                PlaybackKind::BlackShark => "Checking headphone reference…",
+            },
         };
         hint(ui, reference);
         let import_enabled = interactive && !control.busy();
         if live_button(
             ui,
             id,
-            "Import speaker reference",
+            kind.import_label(),
             w::ButtonKind::Normal,
             import_enabled,
         ) {
-            control.browse(config);
+            control.browse(config, kind);
         }
         ui.add_space(m::CARD_GAP);
+        if kind == PlaybackKind::BlackShark {
+            hint(
+                ui,
+                if saved.model == razinux_core::workspace::SavedHeadsetModel::BlackSharkV2Pro2023 {
+                    "Applies the saved software curve. Firmware presets and playback enhancements require further mapping."
+                } else {
+                    "Applies the saved software curve. Playback enhancements require further mapping."
+                },
+            );
+        }
         let route = control.selected_route().map(|route| match &route.phase {
             EqualizerRoutePhase::Starting => "Starting playback processing",
             EqualizerRoutePhase::FilterLoaded => "Playback filter loaded",

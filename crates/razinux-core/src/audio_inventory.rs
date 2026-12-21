@@ -36,7 +36,8 @@ pub struct UsbPlaybackDevice {
 }
 
 /// These model associations come from the explicit USB hardware IDs or USB
-/// configuration arguments in the pinned model-specific vendor driver INFs.
+/// configuration arguments in the pinned model-specific vendor driver INFs,
+/// and verified raw USB catalogue classifications from the background manager.
 /// See `docs/research/usb-audio-gear.md`. Saved profiles do not establish
 /// authority to write to the physical device.
 pub fn saved_usb_audio_model(parent: &UsbParent) -> Option<SavedHeadsetModel> {
@@ -51,6 +52,19 @@ pub fn saved_usb_audio_model(parent: &UsbParent) -> Option<SavedHeadsetModel> {
         0x056b | 0x056c => SavedHeadsetModel::KrakenV4,
         0x0532 => SavedHeadsetModel::LeviathanV2,
         0x05a3 => SavedHeadsetModel::LeviathanV2Variant1443,
+        0x0533 => SavedHeadsetModel::KrakenV3HyperSense,
+        0x0539 | 0x053a => SavedHeadsetModel::BarracudaPro,
+        0x053b | 0x053c => SavedHeadsetModel::Barracuda24,
+        0x0549 => SavedHeadsetModel::KrakenV3,
+        0x0554 => SavedHeadsetModel::KrakenKittyV2Pro,
+        0x055a => SavedHeadsetModel::NommoV2Pro,
+        0x055c => SavedHeadsetModel::NommoV2,
+        0x055e => SavedHeadsetModel::NommoV2X,
+        0x0583 => SavedHeadsetModel::BarracudaPro1411,
+        0x0584 => SavedHeadsetModel::Barracuda24Variant1412,
+        0x0592 | 0x0593 => SavedHeadsetModel::BarracudaV2Pro,
+        0x0574 => SavedHeadsetModel::BarracudaXChroma,
+        0x05b2 | 0x05b3 => SavedHeadsetModel::BarracudaV2X,
         _ => return None,
     };
     Some(model)
@@ -226,7 +240,7 @@ mod tests {
     }
 
     #[test]
-    fn only_explicit_driver_usb_ids_select_stock_models() {
+    fn recovered_driver_and_catalogue_usb_ids_select_stock_models() {
         for (product, model) in [
             (0x0528, SavedHeadsetModel::BlackSharkV2Pro2020),
             (0x0555, SavedHeadsetModel::BlackSharkV2Pro2023),
@@ -237,13 +251,32 @@ mod tests {
             (0x056c, SavedHeadsetModel::KrakenV4),
             (0x0532, SavedHeadsetModel::LeviathanV2),
             (0x05a3, SavedHeadsetModel::LeviathanV2Variant1443),
+            (0x0533, SavedHeadsetModel::KrakenV3HyperSense),
+            (0x0539, SavedHeadsetModel::BarracudaPro),
+            (0x053a, SavedHeadsetModel::BarracudaPro),
+            (0x053b, SavedHeadsetModel::Barracuda24),
+            (0x053c, SavedHeadsetModel::Barracuda24),
+            (0x0549, SavedHeadsetModel::KrakenV3),
+            (0x0554, SavedHeadsetModel::KrakenKittyV2Pro),
+            (0x055a, SavedHeadsetModel::NommoV2Pro),
+            (0x055c, SavedHeadsetModel::NommoV2),
+            (0x055e, SavedHeadsetModel::NommoV2X),
+            (0x0583, SavedHeadsetModel::BarracudaPro1411),
+            (0x0584, SavedHeadsetModel::Barracuda24Variant1412),
+            (0x0592, SavedHeadsetModel::BarracudaV2Pro),
+            (0x0593, SavedHeadsetModel::BarracudaV2Pro),
+            (0x0574, SavedHeadsetModel::BarracudaXChroma),
+            (0x05b2, SavedHeadsetModel::BarracudaV2X),
+            (0x05b3, SavedHeadsetModel::BarracudaV2X),
         ] {
             let parent = usb_sink(10, 1, 0x1532, product, true).usb.unwrap().parent;
             assert_eq!(saved_usb_audio_model(&parent), Some(model));
             assert!(SavedHeadsetModel::measured_stock_models().any(|candidate| candidate == model));
         }
         // A stock application catalogue ID is not in itself a physical USB mapping.
-        let unknown = usb_sink(10, 1, 0x1532, 1370, true).usb.unwrap().parent;
-        assert!(saved_usb_audio_model(&unknown).is_none());
+        for product in [0x052d, 0x0573, 0xffff] {
+            let unknown = usb_sink(10, 1, 0x1532, product, true).usb.unwrap().parent;
+            assert!(saved_usb_audio_model(&unknown).is_none());
+        }
     }
 }

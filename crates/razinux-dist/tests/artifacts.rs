@@ -236,6 +236,11 @@ fn builds_extractable_packages_with_access_licences_and_honest_provenance() {
         "Create local audio profiles from twenty measured headset and speaker stock configurations",
         "Gear USB playback discovery and saved audio configuration for driver-identified models",
         "Local import of verified BlackShark V2 Pro headphone configuration from both official driver installers",
+        "Reconstructed BlackShark V2 Pro 2023 hardware playback equaliser report codec",
+        "Desktop BlackShark V2 Pro software playback equaliser selection and explicit application",
+        "Gear saved audio configuration for twenty-one driver-identified USB product IDs",
+        "Gear saved audio configuration for all twenty measured stock models across twenty-six recovered USB product IDs",
+        "Gear reference classification for 395 distinct USB and dongle product IDs",
     ] {
         assert!(
             implemented.iter().any(|entry| entry == workflow),

@@ -8,16 +8,20 @@ use crate::{
 };
 use eframe::egui::Context;
 use razinux_audio::{
-    LEVIATHAN_REFERENCE_SOURCE_LIMIT, LeviathanEqConfig, import_leviathan_reference,
+    BLACKSHARK_REFERENCE_SOURCE_LIMIT, BlackSharkEqConfig, LEVIATHAN_REFERENCE_SOURCE_LIMIT,
+    LeviathanEqConfig, import_blackshark_reference, import_leviathan_reference,
 };
 use razinux_core::{
-    audio_inventory::{PlaybackObservation, UsbPlaybackDevice},
+    audio_inventory::{PlaybackObservation, UsbPlaybackDevice, supports_usb_playback_equalizer},
     inventory::UsbParent,
     ipc::{
-        EqualizerRoutePhase, EqualizerRouteStatus, LeviathanStereoRouteRequest,
-        PlaybackEqualizerSettings, PlaybackRouteKind,
+        EqualizerRoutePhase, EqualizerRouteRequest, EqualizerRouteStatus,
+        LeviathanStereoRouteRequest, PlaybackEqualizerSettings, PlaybackRouteKind,
     },
-    workspace::LeviathanStereoIntent,
+    workspace::{
+        BlackSharkEqualizerIntent, ImportedHeadsetProfile, LeviathanStereoIntent,
+        SavedHeadsetModel, WorkspaceError,
+    },
 };
 use std::{
     fs::File,
@@ -30,11 +34,123 @@ use std::{
 const REFRESH: Duration = Duration::from_secs(2);
 const MAX_AGE: Duration = Duration::from_secs(5);
 const REPAINT: Duration = Duration::from_millis(100);
-const REFERENCE_FILE: &str = "leviathan-speaker-reference.json";
-const REFERENCE_JSON_LIMIT: usize = 162_000;
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum PlaybackKind {
+    BlackShark,
+    Leviathan,
+}
 
-fn reference_path(config: &ServiceConfig) -> PathBuf {
-    config.state.join(REFERENCE_FILE)
+impl PlaybackKind {
+    pub fn from_model(model: SavedHeadsetModel) -> Option<Self> {
+        if model.blackshark_usb_product_id().is_some() {
+            Some(Self::BlackShark)
+        } else if model.leviathan_usb_product_id().is_some() {
+            Some(Self::Leviathan)
+        } else {
+            None
+        }
+    }
+    fn reference_path(self, config: &ServiceConfig) -> PathBuf {
+        config.state.join(match self {
+            Self::BlackShark => "blackshark-headphone-reference.json",
+            Self::Leviathan => "leviathan-speaker-reference.json",
+        })
+    }
+    fn source_limit(self) -> usize {
+        match self {
+            Self::BlackShark => BLACKSHARK_REFERENCE_SOURCE_LIMIT,
+            Self::Leviathan => LEVIATHAN_REFERENCE_SOURCE_LIMIT,
+        }
+    }
+    pub fn reference_label(self) -> &'static str {
+        match self {
+            Self::BlackShark => "Headphone reference",
+            Self::Leviathan => "Speaker reference",
+        }
+    }
+    pub fn import_label(self) -> &'static str {
+        match self {
+            Self::BlackShark => "Import headphone reference",
+            Self::Leviathan => "Import speaker reference",
+        }
+    }
+    fn import_message(self) -> &'static str {
+        match self {
+            Self::BlackShark => "Verified headphone reference imported",
+            Self::Leviathan => "Verified speaker reference imported",
+        }
+    }
+    pub fn choose_message(self) -> &'static str {
+        match self {
+            Self::BlackShark => {
+                "Choose an official BlackShark V2 Pro driver installer or verified headphone configuration."
+            }
+            Self::Leviathan => {
+                "Choose an official Leviathan V2 driver installer or verified speaker configuration."
+            }
+        }
+    }
+    fn from_parent(parent: &UsbParent) -> Self {
+        if supports_usb_playback_equalizer(parent) {
+            Self::BlackShark
+        } else {
+            Self::Leviathan
+        }
+    }
+    fn contains_target(
+        self,
+        observed: &PlaybackObservation,
+        parent: &UsbParent,
+        serial: u64,
+    ) -> bool {
+        match self {
+            Self::BlackShark => {
+                observed.contains_usb_equalizer_target(parent, observed.graph_cookie, serial)
+            }
+            Self::Leviathan => {
+                observed.contains_usb_leviathan_target(parent, observed.graph_cookie, serial)
+            }
+        }
+    }
+}
+
+#[derive(Debug, Clone, Copy)]
+pub(crate) enum PlaybackIntent {
+    BlackShark(BlackSharkEqualizerIntent),
+    Leviathan(LeviathanStereoIntent),
+}
+impl From<LeviathanStereoIntent> for PlaybackIntent {
+    fn from(intent: LeviathanStereoIntent) -> Self {
+        Self::Leviathan(intent)
+    }
+}
+impl From<BlackSharkEqualizerIntent> for PlaybackIntent {
+    fn from(intent: BlackSharkEqualizerIntent) -> Self {
+        Self::BlackShark(intent)
+    }
+}
+impl PlaybackIntent {
+    pub fn from_profile(
+        profile: &ImportedHeadsetProfile,
+        kind: PlaybackKind,
+    ) -> Result<Self, WorkspaceError> {
+        match kind {
+            PlaybackKind::BlackShark => profile.blackshark_equalizer_intent().map(Self::BlackShark),
+            PlaybackKind::Leviathan => profile.leviathan_stereo_intent().map(Self::Leviathan),
+        }
+    }
+    fn kind(self) -> PlaybackKind {
+        match self {
+            Self::BlackShark(_) => PlaybackKind::BlackShark,
+            Self::Leviathan(_) => PlaybackKind::Leviathan,
+        }
+    }
+    fn product_id(self) -> u16 {
+        match self {
+            Self::BlackShark(intent) => intent.product_id,
+            Self::Leviathan(intent) => intent.product_id,
+        }
+    }
 }
 
 fn read_regular(path: &Path, limit: usize) -> io::Result<Vec<u8>> {
@@ -46,32 +162,37 @@ fn read_regular(path: &Path, limit: usize) -> io::Result<Vec<u8>> {
     )?;
     let file = File::from(fd);
     if !file.metadata()?.is_file() {
-        return Err(io::Error::other("Choose a regular speaker reference file"));
+        return Err(io::Error::other("Choose a regular audio reference file"));
     }
     let mut bytes = Vec::new();
     file.take((limit + 1) as u64).read_to_end(&mut bytes)?;
     if bytes.len() > limit {
-        return Err(io::Error::other("Speaker reference exceeds the size limit"));
+        return Err(io::Error::other("Audio reference exceeds the size limit"));
     }
     Ok(bytes)
 }
 
-fn reference_available(path: &Path) -> Result<bool, String> {
-    match read_regular(path, REFERENCE_JSON_LIMIT) {
-        Ok(data) => LeviathanEqConfig::from_reference_json(&data)
-            .map(|_| true)
-            .map_err(|error| error.to_string()),
+fn reference_available(path: &Path, kind: PlaybackKind) -> Result<bool, String> {
+    match read_regular(path, 185_000) {
+        Ok(data) => match kind {
+            PlaybackKind::BlackShark => {
+                BlackSharkEqConfig::from_reference_json(&data).map(|_| true)
+            }
+            PlaybackKind::Leviathan => LeviathanEqConfig::from_reference_json(&data).map(|_| true),
+        }
+        .map_err(|error| error.to_string()),
         Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(false),
         Err(error) => Err(error.to_string()),
     }
 }
 
-fn import_file(source: &Path, destination: &Path) -> Result<(), String> {
-    let source = read_regular(source, LEVIATHAN_REFERENCE_SOURCE_LIMIT)
-        .map_err(|error| error.to_string())?;
-    let reference = import_leviathan_reference(&source).map_err(|error| error.to_string())?;
-    // The destination is exclusively Razinux's local reference file. The user
-    // explicitly requested import; an invalid source never replaces it.
+fn import_file(source: &Path, destination: &Path, kind: PlaybackKind) -> Result<(), String> {
+    let source = read_regular(source, kind.source_limit()).map_err(|error| error.to_string())?;
+    let reference = match kind {
+        PlaybackKind::BlackShark => import_blackshark_reference(&source),
+        PlaybackKind::Leviathan => import_leviathan_reference(&source),
+    }
+    .map_err(|error| error.to_string())?;
     atomic_files::write(destination, &reference, true)
 }
 
@@ -90,9 +211,9 @@ impl Target {
             .filter_map(|sink| {
                 let parent = &sink.usb.as_ref()?.parent;
                 if parent.product_id != product_id
-                    || !observed.contains_usb_leviathan_target(
+                    || !PlaybackKind::from_parent(parent).contains_target(
+                        observed,
                         parent,
-                        observed.graph_cookie,
                         sink.serial,
                     )
                 {
@@ -136,16 +257,23 @@ impl Target {
     fn route_matches(&self, status: &EqualizerRouteStatus) -> bool {
         status.graph_cookie == self.cookie
             && status.target_serial == self.serial
-            && matches!(
-                status.processor,
-                PlaybackRouteKind::LeviathanStereo | PlaybackRouteKind::LeviathanStereoEqualizer
-            )
+            && match PlaybackKind::from_parent(&self.parent) {
+                PlaybackKind::BlackShark => {
+                    status.processor == PlaybackRouteKind::BlackSharkEqualizer
+                }
+                PlaybackKind::Leviathan => matches!(
+                    status.processor,
+                    PlaybackRouteKind::LeviathanStereo
+                        | PlaybackRouteKind::LeviathanStereoEqualizer
+                ),
+            }
     }
 }
 
 struct Snapshot {
     observed: Result<PlaybackObservation, String>,
-    reference: Result<bool, String>,
+    speaker_reference: Result<bool, String>,
+    headphone_reference: Result<bool, String>,
     route: Result<Option<EqualizerRouteStatus>, String>,
 }
 
@@ -154,8 +282,8 @@ pub(crate) struct Control {
     read: ConnectionRead<Snapshot, ()>,
     action: ConnectionRead<EqualizerRouteStatus, ()>,
     snapshot: Option<(Instant, Result<Snapshot, String>)>,
-    picker: Option<(Picker, PathBuf)>,
-    importer: Option<atomic_files::Job>,
+    picker: Option<(Picker, PathBuf, PlaybackKind)>,
+    importer: Option<(atomic_files::Job, PlaybackKind)>,
     pub selected: Option<Target>,
     gear_parent: Option<UsbParent>,
     pub message: Option<Result<String, String>>,
@@ -180,12 +308,17 @@ impl Control {
             self.read.clear();
             self.snapshot = None;
         }
-        if let Some(result) = self.picker.as_ref().and_then(|(picker, _)| picker.poll()) {
-            let (_, destination) = self.picker.take().expect("picker returned a result");
+        if let Some(result) = self
+            .picker
+            .as_ref()
+            .and_then(|(picker, _, _)| picker.poll())
+        {
+            let (_, destination, kind) = self.picker.take().expect("picker returned a result");
             match result {
                 Ok(Some(source)) => {
-                    match atomic_files::Job::spawn(move || import_file(&source, &destination)) {
-                        Ok(job) => self.importer = Some(job),
+                    match atomic_files::Job::spawn(move || import_file(&source, &destination, kind))
+                    {
+                        Ok(job) => self.importer = Some((job, kind)),
                         Err(error) => self.message = Some(Err(error)),
                     }
                 }
@@ -193,9 +326,9 @@ impl Control {
                 Err(error) => self.message = Some(Err(error)),
             }
         }
-        if let Some(result) = self.importer.as_ref().and_then(atomic_files::Job::poll) {
-            self.importer = None;
-            self.message = Some(result.map(|()| "Verified speaker reference imported".into()));
+        if let Some(result) = self.importer.as_ref().and_then(|(job, _)| job.poll()) {
+            let (_, kind) = self.importer.take().expect("import returned a result");
+            self.message = Some(result.map(|()| kind.import_message().into()));
             self.read.clear();
             self.snapshot = None;
         }
@@ -210,7 +343,8 @@ impl Control {
             .as_ref()
             .is_none_or(|(at, _)| at.elapsed() >= REFRESH);
         if !self.busy() && !self.read.pending() && due {
-            let path = reference_path(config);
+            let speaker_path = PlaybackKind::Leviathan.reference_path(config);
+            let headphone_path = PlaybackKind::BlackShark.reference_path(config);
             let route_config = config.clone();
             self.read
                 .start_with((), config, "speaker-playback", move |client, cancelled| {
@@ -235,7 +369,14 @@ impl Control {
                     Ok(Snapshot {
                         observed,
                         route,
-                        reference: reference_available(&path),
+                        speaker_reference: reference_available(
+                            &speaker_path,
+                            PlaybackKind::Leviathan,
+                        ),
+                        headphone_reference: reference_available(
+                            &headphone_path,
+                            PlaybackKind::BlackShark,
+                        ),
                     })
                 });
         }
@@ -322,14 +463,13 @@ impl Control {
         choices
     }
 
-    pub fn reference(&self) -> Option<Result<bool, &str>> {
-        Some(
-            self.current()?
-                .reference
-                .as_ref()
-                .copied()
-                .map_err(String::as_str),
-        )
+    pub fn reference(&self, kind: PlaybackKind) -> Option<Result<bool, &str>> {
+        let snapshot = self.current()?;
+        let result = match kind {
+            PlaybackKind::BlackShark => &snapshot.headphone_reference,
+            PlaybackKind::Leviathan => &snapshot.speaker_reference,
+        };
+        Some(result.as_ref().copied().map_err(String::as_str))
     }
 
     pub fn route(&self) -> Option<&EqualizerRouteStatus> {
@@ -342,9 +482,9 @@ impl Control {
 
     pub fn activity(&self) -> Option<&'static str> {
         if self.importer.is_some() {
-            Some("Importing and verifying the speaker reference…")
+            Some("Importing and verifying the audio reference…")
         } else if self.picker.is_some() {
-            Some("Choose a speaker reference file")
+            Some("Choose an audio reference file")
         } else if self.action.pending() {
             Some("Waiting for playback service…")
         } else {
@@ -390,57 +530,76 @@ impl Control {
                 })
     }
 
-    pub fn can_apply(&self, intent: LeviathanStereoIntent) -> bool {
+    pub fn can_apply(&self, intent: impl Into<PlaybackIntent>) -> bool {
+        let intent = intent.into();
         !self.busy()
             && !self.read.pending()
             && !self.route_active()
-            && self.reference() == Some(Ok(true))
+            && self.reference(intent.kind()) == Some(Ok(true))
             && self
                 .selected
                 .as_ref()
                 .zip(self.current())
                 .is_some_and(|(target, snapshot)| {
-                    target.parent.product_id == intent.product_id
+                    target.parent.product_id == intent.product_id()
                         && self
                             .gear_parent
                             .as_ref()
                             .is_none_or(|parent| target.parent.same_connection(parent))
                         && snapshot.route.is_ok()
                         && snapshot.observed.as_ref().is_ok_and(|observed| {
-                            observed.contains_usb_leviathan_target(
-                                &target.parent,
-                                target.cookie,
-                                target.serial,
-                            )
+                            observed.graph_cookie == target.cookie
+                                && intent.kind().contains_target(
+                                    observed,
+                                    &target.parent,
+                                    target.serial,
+                                )
                         })
                 })
     }
 
-    pub fn browse(&mut self, config: &ServiceConfig) {
+    pub fn browse(&mut self, config: &ServiceConfig, kind: PlaybackKind) {
         if self.busy() {
             return;
         }
         self.message = None;
-        match Picker::start(Selection::OpenLeviathanReference) {
-            Ok(picker) => self.picker = Some((picker, reference_path(config))),
+        let selection = match kind {
+            PlaybackKind::BlackShark => Selection::OpenBlackSharkReference,
+            PlaybackKind::Leviathan => Selection::OpenLeviathanReference,
+        };
+        match Picker::start(selection) {
+            Ok(picker) => self.picker = Some((picker, kind.reference_path(config), kind)),
             Err(error) => self.message = Some(Err(error)),
         }
     }
 
-    pub fn apply(&mut self, config: &ServiceConfig, intent: LeviathanStereoIntent) {
+    pub fn apply(&mut self, config: &ServiceConfig, intent: PlaybackIntent) {
         if !self.can_apply(intent) {
             return;
         }
         let target = self.selected.clone().expect("validated selection");
-        let Some(request) = target.request(intent, &reference_path(config)) else {
-            return;
-        };
+        let reference = intent.kind().reference_path(config);
         self.message = None;
         self.action
-            .start_with((), config, "speaker-apply", move |client, _| {
-                client
-                    .start_usb_leviathan_stereo(target.parent, request, true)
-                    .map_err(|error| error.to_string())
+            .start_with((), config, "playback-apply", move |client, _| {
+                match intent {
+                    PlaybackIntent::Leviathan(intent) => {
+                        let request = target
+                            .request(intent, &reference)
+                            .ok_or("Playback device changed")?;
+                        client.start_usb_leviathan_stereo(target.parent, request, true)
+                    }
+                    PlaybackIntent::BlackShark(intent) => {
+                        let request = EqualizerRouteRequest {
+                            graph_cookie: target.cookie,
+                            target_serial: target.serial,
+                            reference: reference.as_os_str().as_bytes().to_vec(),
+                            gains: intent.gains,
+                        };
+                        client.start_usb_equalizer(target.parent, request, true)
+                    }
+                }
+                .map_err(|error| error.to_string())
             });
     }
 
@@ -520,7 +679,8 @@ mod tests {
                 Instant::now(),
                 Ok(Snapshot {
                     observed: Ok(observed),
-                    reference: Ok(true),
+                    speaker_reference: Ok(true),
+                    headphone_reference: Ok(false),
                     route: Ok(None),
                 }),
             )),
@@ -547,11 +707,11 @@ mod tests {
         assert_eq!(request.equalizer.unwrap().gains, intent().gains);
         let (_, snapshot) = control.snapshot.as_mut().unwrap();
         let snapshot = snapshot.as_mut().unwrap();
-        snapshot.reference = Ok(false);
+        snapshot.speaker_reference = Ok(false);
         assert!(!control.can_apply(intent()));
         let (_, snapshot) = control.snapshot.as_mut().unwrap();
         let snapshot = snapshot.as_mut().unwrap();
-        snapshot.reference = Ok(true);
+        snapshot.speaker_reference = Ok(true);
         snapshot.observed.as_mut().unwrap().sinks[0]
             .usb
             .as_mut()
@@ -567,7 +727,7 @@ mod tests {
         let (_, snapshot) = control.snapshot.as_mut().unwrap();
         let snapshot = snapshot.as_mut().unwrap();
         snapshot.observed = Err("No PipeWire graph".into());
-        assert_eq!(control.reference(), Some(Ok(true)));
+        assert_eq!(control.reference(PlaybackKind::Leviathan), Some(Ok(true)));
         assert_eq!(control.observation_error(), Some("No PipeWire graph"));
         assert!(control.targets(0x0532).is_empty());
         assert!(!control.can_apply(intent()));
@@ -596,6 +756,32 @@ mod tests {
     #[test]
     #[ignore = "requires a locally retained pinned official Leviathan driver installer"]
     fn desktop_applies_and_stops_the_saved_stereo_intent_through_the_resident() {
+        desktop_trial(
+            PlaybackKind::Leviathan,
+            0x0532,
+            include_bytes!("../../razinux/tests/fixtures/headset-stock-1330.synapse4"),
+            "RAZINUX_LEVIATHAN_UI_REFERENCE_SOURCE",
+        );
+    }
+
+    #[test]
+    #[ignore = "requires the locally acquired pinned official BlackShark installers"]
+    fn desktop_applies_and_stops_the_saved_blackshark_equalisers() {
+        desktop_trial(
+            PlaybackKind::BlackShark,
+            0x0528,
+            include_bytes!("../../razinux/tests/fixtures/headset-stock-1320.synapse4"),
+            "RAZINUX_BLACKSHARK_2020_INSTALLER",
+        );
+        desktop_trial(
+            PlaybackKind::BlackShark,
+            0x0555,
+            include_bytes!("../../razinux/tests/fixtures/headset-stock-1365.synapse4"),
+            "RAZINUX_BLACKSHARK_2023_INSTALLER",
+        );
+    }
+
+    fn desktop_trial(kind: PlaybackKind, product_id: u16, fixture: &[u8], source_var: &str) {
         use crate::{
             app::DesktopApp,
             ui::{state::Route, theme},
@@ -616,29 +802,54 @@ mod tests {
             executable: PathBuf::from("/unused/razinux"),
             devices: false,
         };
-        let source = PathBuf::from(
-            std::env::var_os("RAZINUX_LEVIATHAN_UI_REFERENCE_SOURCE")
-                .expect("pinned local installer"),
-        );
-        assert!(!reference_available(&reference_path(&config)).unwrap());
-        import_file(&source, &reference_path(&config)).unwrap();
-        assert!(reference_available(&reference_path(&config)).unwrap());
+        let source = PathBuf::from(std::env::var_os(source_var).expect("pinned local installer"));
+        assert!(!reference_available(&kind.reference_path(&config), kind).unwrap());
+        import_file(&source, &kind.reference_path(&config), kind).unwrap();
+        assert!(reference_available(&kind.reference_path(&config), kind).unwrap());
         let invalid = state.0.join("invalid.exe");
         std::fs::write(&invalid, b"invalid").unwrap();
-        assert!(import_file(&invalid, &reference_path(&config)).is_err());
-        assert!(reference_available(&reference_path(&config)).unwrap());
-        let first = sink(25, 0x0532, true);
+        assert!(import_file(&invalid, &kind.reference_path(&config), kind).is_err());
+        assert!(reference_available(&kind.reference_path(&config), kind).unwrap());
+        let first = sink(25, product_id, true);
         let parent = first.usb.as_ref().unwrap().parent.clone();
         let observed = PlaybackObservation {
             graph_cookie: 8,
             sinks: vec![first, sink(28, 0x05a3, true)],
         };
         let (started, calls) = mpsc::channel();
+        let speaker_started = started.clone();
         let server = Server::bind_state(&runtime.0, &state.0)
             .unwrap()
             .with_audio_playback_reader(move || Ok(observed.clone()))
             .with_leviathan_stereo_route(move |request, usb, cancelled, ready| {
-                started.send((request, usb)).unwrap();
+                speaker_started
+                    .send((
+                        request.graph_cookie,
+                        request.target_serial,
+                        request.equalizer.unwrap(),
+                        request.dialogue_level,
+                        usb,
+                    ))
+                    .unwrap();
+                ready();
+                while !cancelled.load(Ordering::Acquire) {
+                    thread::park_timeout(Duration::from_millis(10));
+                }
+                Ok(())
+            })
+            .with_equalizer_route(move |request, usb, cancelled, ready| {
+                started
+                    .send((
+                        request.graph_cookie,
+                        request.target_serial,
+                        PlaybackEqualizerSettings {
+                            reference: request.reference,
+                            gains: request.gains,
+                        },
+                        None,
+                        usb,
+                    ))
+                    .unwrap();
                 ready();
                 while !cancelled.load(Ordering::Acquire) {
                     thread::park_timeout(Duration::from_millis(10));
@@ -648,12 +859,10 @@ mod tests {
         let shutdown = server.shutdown_handle();
         let server_thread = thread::spawn(move || server.run());
         let mut app = DesktopApp::demo();
-        let mut bundle = Synapse4File::from_bytes(include_bytes!(
-            "../../razinux/tests/fixtures/headset-stock-1330.synapse4"
-        ))
-        .unwrap()
-        .draft_headset_profile(0)
-        .unwrap();
+        let mut bundle = Synapse4File::from_bytes(fixture)
+            .unwrap()
+            .draft_headset_profile(0)
+            .unwrap();
         let (&device, headset) = bundle.profile.imported_headsets.first_key_value().unwrap();
         let mut edited = headset.clone();
         assert!(
@@ -663,8 +872,14 @@ mod tests {
                 .unwrap()
                 .select_preset(edited.model, "movie")
         );
-        assert!(edited.set_center_focus(true));
-        let intent = edited.leviathan_stereo_intent().unwrap();
+        if kind == PlaybackKind::Leviathan {
+            assert!(edited.set_center_focus(true));
+        }
+        let intent = PlaybackIntent::from_profile(&edited, kind).unwrap();
+        let (gains, dialogue_level) = match intent {
+            PlaybackIntent::Leviathan(value) => (value.gains, value.dialogue_level),
+            PlaybackIntent::BlackShark(value) => (value.gains, None),
+        };
         bundle.profile.imported_headsets.insert(device, edited);
         let profile = app
             .workspace
@@ -739,18 +954,17 @@ mod tests {
         );
         frame(
             &mut app,
-            Some(Id::unique("leviathan-live-playback").with("Apply to device")),
+            Some(Id::unique("live-playback-device").with("Apply to device")),
         );
-        let (request, usb) = calls.recv_timeout(Duration::from_secs(5)).unwrap();
+        let (cookie, serial, settings, level, usb) =
+            calls.recv_timeout(Duration::from_secs(5)).unwrap();
         assert_eq!(usb, Some(parent));
-        assert_eq!(request.graph_cookie, 8);
-        assert_eq!(request.target_serial, 25);
-        assert_eq!(request.dialogue_level, intent.dialogue_level);
+        assert_eq!((cookie, serial, level), (8, 25, dialogue_level));
         assert_eq!(
-            request.equalizer.unwrap(),
+            settings,
             PlaybackEqualizerSettings {
-                reference: reference_path(&config).as_os_str().as_bytes().to_vec(),
-                gains: intent.gains
+                reference: kind.reference_path(&config).as_os_str().as_bytes().to_vec(),
+                gains
             }
         );
         let until = Instant::now() + Duration::from_secs(8);
@@ -767,7 +981,7 @@ mod tests {
         }
         frame(
             &mut app,
-            Some(Id::unique("leviathan-live-playback").with("Stop processing")),
+            Some(Id::unique("live-playback-device").with("Stop processing")),
         );
         let until = Instant::now() + Duration::from_secs(8);
         loop {
