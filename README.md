@@ -48,6 +48,11 @@ The 0.1.94 release consolidates five milestones with saved microphone EQ for bot
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.99](docs/releases/v0.1.99.md) | Saved microphone EQ presets and custom bands for three Kraken V3 family headsets. | Physical DSP and endpoint application remain pending. |
+| [0.1.98](docs/releases/v0.1.98.md) | Saved sidetone and three independent microphone enhancements for three Kraken V3 family headsets. | Physical DSP and endpoint application remain pending. |
+| [0.1.97](docs/releases/v0.1.97.md) | Saved independent playback enhancements for three Kraken V3 family headsets. | Physical DSP and endpoint application remain pending. |
+| [0.1.96](docs/releases/v0.1.96.md) | Saved standard and esports playback EQ for Kraken V3 HyperSense, V3 and Kitty V2 Pro. | Physical audio endpoint routing and application remain pending. |
+| [0.1.95](docs/releases/v0.1.95.md) | Reconstructed BlackShark V3 Pro ANC control packet codec. | Physical ANC application and device routing remain pending. |
 | [0.1.94](docs/releases/v0.1.94.md) | Saved game/chat balance and reconstructed balance packets for six BlackShark V3 variants. | Physical device application and routing remain pending. |
 | [0.1.93](docs/releases/v0.1.93.md) | Reconstructed BlackShark V3 sidetone and microphone equaliser packet codec for six products. | Physical device admission, routing and controls remain pending. |
 | [0.1.92](docs/releases/v0.1.92.md) | Saved exclusive microphone normalisation, voice clarity, ambient noise reduction and sensitivity for six BlackShark V3 variants. | Other audio controls and physical DSP remain pending. |

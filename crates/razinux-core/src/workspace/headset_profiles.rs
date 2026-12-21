@@ -23,6 +23,9 @@ pub enum SavedHeadsetModel {
     BlackSharkV3ProPlayStation,
     BlackSharkV3PlayStation,
     KrakenV3Pro,
+    KrakenV3HyperSense,
+    KrakenV3,
+    KrakenKittyV2Pro,
     KrakenV4,
 }
 
@@ -39,6 +42,9 @@ impl SavedHeadsetModel {
             4124 => Some(Self::BlackSharkV3ProPlayStation),
             4126 => Some(Self::BlackSharkV3PlayStation),
             1325 => Some(Self::KrakenV3Pro),
+            1331 => Some(Self::KrakenV3HyperSense),
+            1353 => Some(Self::KrakenV3),
+            1364 => Some(Self::KrakenKittyV2Pro),
             1387 => Some(Self::KrakenV4),
             _ => None,
         }
@@ -56,6 +62,9 @@ impl SavedHeadsetModel {
             Self::BlackSharkV3ProPlayStation => "BlackShark V3 Pro PS",
             Self::BlackSharkV3PlayStation => "BlackShark V3 PS",
             Self::KrakenV3Pro => "Razer Kraken V3 Pro",
+            Self::KrakenV3HyperSense => "Razer Kraken V3 HyperSense",
+            Self::KrakenV3 => "Razer Kraken V3",
+            Self::KrakenKittyV2Pro => "Razer Kraken Kitty V2 Pro",
             Self::KrakenV4 => "Razer Kraken V4",
         }
     }
@@ -74,6 +83,9 @@ impl SavedHeadsetModel {
                 | Self::BlackSharkV2Pro2023
                 | Self::BlackSharkV2HyperSpeed
                 | Self::KrakenV3Pro
+                | Self::KrakenV3HyperSense
+                | Self::KrakenV3
+                | Self::KrakenKittyV2Pro
                 | Self::KrakenV4
         )
     }
@@ -102,8 +114,9 @@ impl SavedHeadsetModel {
         let fortnite = match self {
             Self::BlackSharkV2Pro2020
             | Self::BlackSharkV2Pro2023
-            | Self::BlackSharkV2HyperSpeed => "fortnite",
-            Self::KrakenV3Pro => "fornite",
+            | Self::BlackSharkV2HyperSpeed
+            | Self::KrakenKittyV2Pro => "fortnite",
+            Self::KrakenV3Pro | Self::KrakenV3HyperSense | Self::KrakenV3 => "fornite",
             _ => return None,
         };
         Some(["apexLegends", "callOfDuty", "csgo", fortnite, "valorant"])
@@ -584,7 +597,13 @@ impl SavedMicrophoneEqMode {
     pub const fn choices(model: SavedHeadsetModel) -> &'static [Self] {
         match model {
             SavedHeadsetModel::KrakenV4 => &Self::PRESETS,
-            model if model.supports_saved_playback_equalizer() => &Self::EDITABLE,
+            SavedHeadsetModel::BlackSharkV2Pro2020
+            | SavedHeadsetModel::BlackSharkV2Pro2023
+            | SavedHeadsetModel::BlackSharkV2HyperSpeed
+            | SavedHeadsetModel::KrakenV3Pro
+            | SavedHeadsetModel::KrakenV3HyperSense
+            | SavedHeadsetModel::KrakenV3
+            | SavedHeadsetModel::KrakenKittyV2Pro => &Self::EDITABLE,
             _ => &[],
         }
     }
@@ -607,19 +626,31 @@ impl SavedMicrophoneEqMode {
         Some(match (model, self) {
             (_, Self::Default | Self::Custom) => [0; 10],
             (BlackSharkV2HyperSpeed, Self::MicBoost) => [2, 4, 6, 7, 7, 7, 7, 6, 4, 2],
-            (KrakenV3Pro | BlackSharkV2Pro2020 | BlackSharkV2Pro2023, Self::MicBoost) => {
-                [0, 2, 3, 4, 5, 5, 5, 4, 3, 1]
-            }
+            (
+                KrakenV3Pro | KrakenV3HyperSense | KrakenV3 | BlackSharkV2Pro2020
+                | BlackSharkV2Pro2023,
+                Self::MicBoost,
+            ) => [0, 2, 3, 4, 5, 5, 5, 4, 3, 1],
+            (KrakenKittyV2Pro, Self::MicBoost) => [0, 3, 5, 5, 5, 5, 5, 5, 4, 3],
             (KrakenV4, Self::MicBoost) => [1, 2, 2, 3, 3, 3, 3, 3, 2, 1],
             (
-                BlackSharkV2HyperSpeed | KrakenV3Pro | BlackSharkV2Pro2020 | BlackSharkV2Pro2023,
+                BlackSharkV2HyperSpeed
+                | KrakenV3Pro
+                | KrakenV3HyperSense
+                | KrakenV3
+                | BlackSharkV2Pro2020
+                | BlackSharkV2Pro2023,
                 Self::Broadcast,
             ) => [4, 4, 4, 3, -2, -7, -4, -2, -3, -5],
+            (KrakenKittyV2Pro, Self::Broadcast) => [4, 4, 4, 0, 0, 0, 0, 2, 2, 2],
             (KrakenV4, Self::Broadcast) => [2, 1, 0, -2, -2, -2, -1, 0, 0, 0],
             (BlackSharkV2HyperSpeed, Self::Conference) => [-8, -6, -5, -3, -1, 1, 3, 2, 1, 0],
-            (KrakenV3Pro | BlackSharkV2Pro2020 | BlackSharkV2Pro2023, Self::Conference) => {
-                [-8, -7, -5, -3, -1, 1, 3, 2, 1, 0]
-            }
+            (
+                KrakenV3Pro | KrakenV3HyperSense | KrakenV3 | BlackSharkV2Pro2020
+                | BlackSharkV2Pro2023,
+                Self::Conference,
+            ) => [-8, -7, -5, -3, -1, 1, 3, 2, 1, 0],
+            (KrakenKittyV2Pro, Self::Conference) => [-5, -2, 2, 2, 2, 2, 2, -3, -5, -5],
             (KrakenV4, Self::Conference) => [-6, -4, -2, 0, 1, 2, 2, 2, 2, 1],
             _ => return None,
         })

@@ -211,3 +211,108 @@ fn exact_reference_game_chat_balance_packets() {
         Err(ReplyError::InvalidGameChatBalance(21))
     );
 }
+
+#[test]
+fn exact_reference_active_noise_cancellation_packets() {
+    use razinux_protocol::audio_valkyrie::AncStatus;
+
+    let routes: Vec<ReferenceRoute> =
+        serde_json::from_str(include_str!("fixtures/audio-valkyrie-anc-reference.json")).unwrap();
+    let cases = [
+        (
+            "getANCStatusAndLevel",
+            Command::GetActiveNoiseCancellation,
+            Ok(Response::ActiveNoiseCancellation {
+                status: AncStatus::Off,
+                level: 1,
+            }),
+        ),
+        (
+            "getANCStatusAndLevel",
+            Command::GetActiveNoiseCancellation,
+            Ok(Response::ActiveNoiseCancellation {
+                status: AncStatus::On,
+                level: 4,
+            }),
+        ),
+        (
+            "getANCStatusAndLevel",
+            Command::GetActiveNoiseCancellation,
+            Ok(Response::ActiveNoiseCancellation {
+                status: AncStatus::Ambient,
+                level: 3,
+            }),
+        ),
+        (
+            "setANCStatusAndLevel",
+            Command::SetActiveNoiseCancellation {
+                status: AncStatus::Off,
+                level: 4,
+            },
+            Ok(Response::AncAcknowledged([0, 4])),
+        ),
+        (
+            "setANCStatusAndLevel",
+            Command::SetActiveNoiseCancellation {
+                status: AncStatus::On,
+                level: 1,
+            },
+            Ok(Response::AncAcknowledged([1, 1])),
+        ),
+        (
+            "setANCStatusAndLevel",
+            Command::SetActiveNoiseCancellation {
+                status: AncStatus::On,
+                level: 4,
+            },
+            Ok(Response::AncAcknowledged([1, 4])),
+        ),
+        (
+            "setANCStatusAndLevel",
+            Command::SetActiveNoiseCancellation {
+                status: AncStatus::Ambient,
+                level: 3,
+            },
+            Ok(Response::AncAcknowledged([80, 3])),
+        ),
+        (
+            "getANCStatusAndLevel-busy",
+            Command::GetActiveNoiseCancellation,
+            Err(ReplyError::DeviceStatus {
+                status: 3,
+                retry: true,
+            }),
+        ),
+    ];
+    assert_eq!(routes.len(), 3);
+    for reference in &routes {
+        let route = match reference.route.as_str() {
+            "wired" | "receiver-direct" => Route::Direct,
+            "receiver-headset" => Route::ReceiverHeadset,
+            _ => panic!("unknown reference route"),
+        };
+        assert_eq!(reference.cases.len(), cases.len());
+        for (reference, (operation, command, decoded)) in reference.cases.iter().zip(cases) {
+            assert_eq!(reference.operation, operation);
+            assert_eq!(command.encode(route).unwrap().as_slice(), reference.request);
+            assert_eq!(command.decode(&reference.synthetic_reply), decoded);
+        }
+    }
+
+    for level in [0, 5, 255] {
+        assert_eq!(
+            Command::SetActiveNoiseCancellation {
+                status: AncStatus::On,
+                level
+            }
+            .encode(Route::Direct),
+            Err(EncodeError::InvalidAncLevel(level))
+        );
+    }
+    let mut report = routes[0].cases[0].synthetic_reply.clone();
+    report[13] = 2;
+    assert_eq!(
+        Command::GetActiveNoiseCancellation.decode(&report),
+        Err(ReplyError::InvalidAncStatus(2))
+    );
+}

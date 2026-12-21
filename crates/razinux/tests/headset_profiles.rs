@@ -39,6 +39,24 @@ const BLACKSHARK_REFERENCE: [(SavedHeadsetModel, &[u8], &[u8]); 2] = [
     ),
 ];
 
+const KRAKEN_REFERENCE: [(SavedHeadsetModel, &[u8], &[u8]); 3] = [
+    (
+        SavedHeadsetModel::KrakenV3HyperSense,
+        include_bytes!("fixtures/headset-stock-1331.synapse4"),
+        include_bytes!("fixtures/headset-editor-sequence-1331.synapse4"),
+    ),
+    (
+        SavedHeadsetModel::KrakenV3,
+        include_bytes!("fixtures/headset-stock-1353.synapse4"),
+        include_bytes!("fixtures/headset-editor-sequence-1353.synapse4"),
+    ),
+    (
+        SavedHeadsetModel::KrakenKittyV2Pro,
+        include_bytes!("fixtures/headset-stock-1364.synapse4"),
+        include_bytes!("fixtures/headset-editor-sequence-1364.synapse4"),
+    ),
+];
+
 #[test]
 fn exact_headset_exports_preserve_all_saved_playback_banks() {
     assert_eq!(
@@ -238,7 +256,10 @@ fn saved_eq_edits_match_original_renderer_and_middleware_sequence() {
             BLACKSHARK_REFERENCE[1].1,
             include_bytes!("fixtures/headset-editor-sequence-1365.synapse4").as_slice(),
         ),
-    ] {
+    ]
+    .into_iter()
+    .chain(KRAKEN_REFERENCE)
+    {
         let stock = Synapse4File::from_bytes(stock)
             .unwrap()
             .draft_headset_profile(0)
@@ -334,10 +355,14 @@ fn saved_playback_enhancements_match_original_exports_and_preserve_eq() {
         include_bytes!("fixtures/headset-enhancement-1325.synapse4").as_slice(),
         include_bytes!("fixtures/headset-enhancement-1320.synapse4").as_slice(),
         include_bytes!("fixtures/headset-enhancement-1365.synapse4").as_slice(),
+        include_bytes!("fixtures/headset-enhancement-1331.synapse4").as_slice(),
+        include_bytes!("fixtures/headset-enhancement-1353.synapse4").as_slice(),
+        include_bytes!("fixtures/headset-enhancement-1364.synapse4").as_slice(),
     ];
     for ((model, stock, _), output) in REFERENCE
         .into_iter()
         .chain(BLACKSHARK_REFERENCE)
+        .chain(KRAKEN_REFERENCE)
         .zip(outputs)
     {
         let stock = Synapse4File::from_bytes(stock)
@@ -435,10 +460,14 @@ fn saved_microphone_settings_match_original_writers_and_preserve_playback() {
         include_bytes!("fixtures/headset-microphone-1325.synapse4").as_slice(),
         include_bytes!("fixtures/headset-microphone-1320.synapse4").as_slice(),
         include_bytes!("fixtures/headset-microphone-1365.synapse4").as_slice(),
+        include_bytes!("fixtures/headset-microphone-1331.synapse4").as_slice(),
+        include_bytes!("fixtures/headset-microphone-1353.synapse4").as_slice(),
+        include_bytes!("fixtures/headset-microphone-1364.synapse4").as_slice(),
     ];
     for ((model, stock, _), output) in REFERENCE
         .into_iter()
         .chain(BLACKSHARK_REFERENCE)
+        .chain(KRAKEN_REFERENCE)
         .zip(outputs)
     {
         let stock = Synapse4File::from_bytes(stock)
@@ -518,6 +547,9 @@ fn saved_microphone_equalizer_matches_measured_presets_and_custom_edits() {
         (REFERENCE[2].0, 1325, REFERENCE[2].1),
         (BLACKSHARK_REFERENCE[0].0, 1320, BLACKSHARK_REFERENCE[0].1),
         (BLACKSHARK_REFERENCE[1].0, 1365, BLACKSHARK_REFERENCE[1].1),
+        (KRAKEN_REFERENCE[0].0, 1331, KRAKEN_REFERENCE[0].1),
+        (KRAKEN_REFERENCE[1].0, 1353, KRAKEN_REFERENCE[1].1),
+        (KRAKEN_REFERENCE[2].0, 1364, KRAKEN_REFERENCE[2].1),
     ] {
         let stock = Synapse4File::from_bytes(stock)
             .unwrap()
@@ -536,6 +568,32 @@ fn saved_microphone_equalizer_matches_measured_presets_and_custom_edits() {
         for &mode in SavedMicrophoneEqMode::choices(model) {
             assert!(equalizer.select_mode(model, mode));
             expected.push(equalizer.clone());
+            let expected_gains = match (model, mode) {
+                (SavedHeadsetModel::KrakenV3HyperSense | SavedHeadsetModel::KrakenV3, MicBoost) => {
+                    Some([0, 2, 3, 4, 5, 5, 5, 4, 3, 1])
+                }
+                (
+                    SavedHeadsetModel::KrakenV3HyperSense | SavedHeadsetModel::KrakenV3,
+                    Broadcast,
+                ) => Some([4, 4, 4, 3, -2, -7, -4, -2, -3, -5]),
+                (
+                    SavedHeadsetModel::KrakenV3HyperSense | SavedHeadsetModel::KrakenV3,
+                    Conference,
+                ) => Some([-8, -7, -5, -3, -1, 1, 3, 2, 1, 0]),
+                (SavedHeadsetModel::KrakenKittyV2Pro, MicBoost) => {
+                    Some([0, 3, 5, 5, 5, 5, 5, 5, 4, 3])
+                }
+                (SavedHeadsetModel::KrakenKittyV2Pro, Broadcast) => {
+                    Some([4, 4, 4, 0, 0, 0, 0, 2, 2, 2])
+                }
+                (SavedHeadsetModel::KrakenKittyV2Pro, Conference) => {
+                    Some([-5, -2, 2, 2, 2, 2, 2, -3, -5, -5])
+                }
+                _ => None,
+            };
+            if let Some(gains) = expected_gains {
+                assert_eq!(equalizer.gains(model), Some(gains));
+            }
         }
         if model == SavedHeadsetModel::KrakenV4 {
             assert!(!equalizer.select_mode(model, Custom));
@@ -546,9 +604,11 @@ fn saved_microphone_equalizer_matches_measured_presets_and_custom_edits() {
             expected.push(equalizer.clone());
             let mut custom = equalizer.gains(model).unwrap();
             let first_edited_band = match model {
-                SavedHeadsetModel::BlackSharkV2Pro2020 | SavedHeadsetModel::BlackSharkV2Pro2023 => {
-                    0
-                }
+                SavedHeadsetModel::BlackSharkV2Pro2020
+                | SavedHeadsetModel::BlackSharkV2Pro2023
+                | SavedHeadsetModel::KrakenV3HyperSense
+                | SavedHeadsetModel::KrakenV3
+                | SavedHeadsetModel::KrakenKittyV2Pro => 0,
                 _ => 2,
             };
             custom[first_edited_band] = -12;
@@ -919,5 +979,22 @@ fn modern_blackshark_game_chat_balance_matches_original_saved_exports() {
         let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
         assert_eq!(reopened.profiles[0].imported_headsets[&device], edited);
         assert!(reopened.profiles[0].devices.is_empty());
+    }
+}
+
+#[test]
+fn newly_mapped_kraken_profiles_admit_the_measured_playback_and_microphone_controls() {
+    for (model, stock, _) in KRAKEN_REFERENCE {
+        let bundle = Synapse4File::from_bytes(stock)
+            .unwrap()
+            .draft_headset_profile(0)
+            .unwrap();
+        let profile = bundle.profile.imported_headsets.values().next().unwrap();
+        assert_eq!(profile.model, model);
+        assert!(profile.playback_equalizer.is_some());
+        assert!(profile.playback_enhancements.is_some());
+        assert!(profile.microphone.is_some());
+        assert!(profile.microphone_equalizer.is_some());
+        assert!(profile.game_chat_balance.is_none());
     }
 }

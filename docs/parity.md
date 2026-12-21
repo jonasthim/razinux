@@ -649,3 +649,13 @@ The [BlackShark V3 saved microphone enhancement investigation](research/blacksha
 The [BlackShark V3 microphone transport investigation](research/blackshark-v3-microphone-transport.md) recovers sidetone and microphone EQ packets for six product configurations and verifies the Rust codec against original methods with inert responses. Physical device routing, firmware correspondence and application remain pending.
 
 The [BlackShark V3 game/chat balance investigation](research/blackshark-v3-game-chat-balance.md) adds an editable saved 0–20 balance with the original profile storage precedence and matching packet codec. Physical device routing and applied balance remain pending.
+
+The [BlackShark V3 Pro active noise cancellation investigation](research/blackshark-v3-pro-anc-transport.md) establishes the global ANC state and exact request codec for three Pro products. Physical device routing, firmware readback and acoustic validation remain pending.
+
+The [Kraken V3 family saved playback equaliser investigation](research/kraken-v3-family-saved-playback-eq.md) adds standard and esports EQ banks for three more headsets, with their original renderer ranges and product-specific preset identifiers. Physical audio endpoint application remains pending.
+
+The [Kraken V3 family playback enhancements investigation](research/kraken-v3-family-saved-playback-enhancements.md) adds saved bass boost, sound normalisation and voice clarity for three products with independent switches and levels. Physical DSP application remains pending.
+
+The [Kraken V3 family microphone enhancement investigation](research/kraken-v3-family-saved-microphone-enhancements.md) adds saved sidetone and independent volume normalisation, voice clarity and ambient noise reduction. Physical microphone and DSP application remain pending.
+
+The [Kraken V3 family microphone equaliser investigation](research/kraken-v3-family-saved-microphone-eq.md) adds saved microphone presets and editable ten-band custom values to three products. The Kitty V2 Pro renderer uses distinct preset gains. Physical DSP equivalence remains pending.
