@@ -2709,7 +2709,7 @@ checksum = "20675572f6f24e9e76ef639bc5552774ed45f1c30e2951e1e99c59888861c539"
 
 [[package]]
 name = "razinux"
-version = "0.1.101"
+version = "0.1.102"
 dependencies = [
  "async-io",
  "futures-lite",
@@ -2730,7 +2730,7 @@ dependencies = [
 
 [[package]]
 name = "razinux-audio"
-version = "0.1.101"
+version = "0.1.102"
 dependencies = [
  "serde",
  "serde_json",
@@ -2739,7 +2739,7 @@ dependencies = [
 
 [[package]]
 name = "razinux-core"
-version = "0.1.101"
+version = "0.1.102"
 dependencies = [
  "base64",
  "md-5",
@@ -2752,7 +2752,7 @@ dependencies = [
 
 [[package]]
 name = "razinux-dist"
-version = "0.1.101"
+version = "0.1.102"
 dependencies = [
  "razinux-setup",
  "rpm",
@@ -2761,7 +2761,7 @@ dependencies = [
 
 [[package]]
 name = "razinux-gui"
-version = "0.1.101"
+version = "0.1.102"
 dependencies = [
  "async-io",
  "base64",
@@ -2781,7 +2781,7 @@ dependencies = [
 
 [[package]]
 name = "razinux-platform"
-version = "0.1.101"
+version = "0.1.102"
 dependencies = [
  "async-io",
  "evdev",
@@ -2802,7 +2802,7 @@ dependencies = [
 
 [[package]]
 name = "razinux-protocol"
-version = "0.1.101"
+version = "0.1.102"
 dependencies = [
  "md-5",
  "ryu-js",
@@ -2812,7 +2812,7 @@ dependencies = [
 
 [[package]]
 name = "razinux-service"
-version = "0.1.101"
+version = "0.1.102"
 dependencies = [
  "nix 0.30.1",
  "razinux-core",
@@ -2823,7 +2823,7 @@ dependencies = [
 
 [[package]]
 name = "razinux-setup"
-version = "0.1.101"
+version = "0.1.102"
 dependencies = [
  "nix 0.30.1",
 ]

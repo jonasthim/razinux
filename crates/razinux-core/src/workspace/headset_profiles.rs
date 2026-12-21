@@ -30,6 +30,8 @@ pub enum SavedHeadsetModel {
     BarracudaPro,
     Barracuda24,
     BarracudaV2X,
+    BarracudaPro1411,
+    Barracuda24Variant1412,
 }
 
 impl SavedHeadsetModel {
@@ -52,6 +54,8 @@ impl SavedHeadsetModel {
             1337 => Some(Self::BarracudaPro),
             1339 => Some(Self::Barracuda24),
             1459 => Some(Self::BarracudaV2X),
+            1411 => Some(Self::BarracudaPro1411),
+            1412 => Some(Self::Barracuda24Variant1412),
             _ => None,
         }
     }
@@ -75,6 +79,8 @@ impl SavedHeadsetModel {
             Self::BarracudaPro => "Razer Barracuda Pro",
             Self::Barracuda24 => "Razer Barracuda 2.4",
             Self::BarracudaV2X => "Razer Barracuda V2 X",
+            Self::BarracudaPro1411 => "Razer Barracuda Pro (1411)",
+            Self::Barracuda24Variant1412 => "Razer Barracuda 2.4 (1412)",
         }
     }
 
@@ -100,20 +106,30 @@ impl SavedHeadsetModel {
                 | Self::BarracudaPro
                 | Self::Barracuda24
                 | Self::BarracudaV2X
+                | Self::BarracudaPro1411
+                | Self::Barracuda24Variant1412
         )
     }
 
     pub const fn supports_saved_playback_enhancements(self) -> bool {
         !matches!(
             self,
-            Self::BarracudaPro | Self::Barracuda24 | Self::BarracudaV2X
+            Self::BarracudaPro
+                | Self::Barracuda24
+                | Self::BarracudaV2X
+                | Self::BarracudaPro1411
+                | Self::Barracuda24Variant1412
         )
     }
 
     pub const fn supports_saved_microphone_enhancements(self) -> bool {
         !matches!(
             self,
-            Self::BarracudaPro | Self::Barracuda24 | Self::BarracudaV2X
+            Self::BarracudaPro
+                | Self::Barracuda24
+                | Self::BarracudaV2X
+                | Self::BarracudaPro1411
+                | Self::Barracuda24Variant1412
         )
     }
 
@@ -151,7 +167,9 @@ impl SavedHeadsetModel {
             | Self::BlackSharkV2HyperSpeed
             | Self::KrakenKittyV2Pro
             | Self::BarracudaPro
-            | Self::Barracuda24 => "fortnite",
+            | Self::Barracuda24
+            | Self::BarracudaPro1411
+            | Self::Barracuda24Variant1412 => "fortnite",
             Self::KrakenV3Pro | Self::KrakenV3HyperSense | Self::KrakenV3 => "fornite",
             _ => return None,
         };

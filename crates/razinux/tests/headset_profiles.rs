@@ -57,7 +57,7 @@ const KRAKEN_REFERENCE: [(SavedHeadsetModel, &[u8], &[u8]); 3] = [
     ),
 ];
 
-const BARRACUDA_REFERENCE: [(SavedHeadsetModel, &[u8], &[u8]); 2] = [
+const BARRACUDA_REFERENCE: [(SavedHeadsetModel, &[u8], &[u8]); 4] = [
     (
         SavedHeadsetModel::BarracudaPro,
         include_bytes!("fixtures/headset-stock-1337.synapse4"),
@@ -67,6 +67,16 @@ const BARRACUDA_REFERENCE: [(SavedHeadsetModel, &[u8], &[u8]); 2] = [
         SavedHeadsetModel::Barracuda24,
         include_bytes!("fixtures/headset-stock-1339.synapse4"),
         include_bytes!("fixtures/headset-editor-sequence-1339.synapse4"),
+    ),
+    (
+        SavedHeadsetModel::BarracudaPro1411,
+        include_bytes!("fixtures/headset-stock-1411.synapse4"),
+        include_bytes!("fixtures/headset-editor-sequence-1411.synapse4"),
+    ),
+    (
+        SavedHeadsetModel::Barracuda24Variant1412,
+        include_bytes!("fixtures/headset-stock-1412.synapse4"),
+        include_bytes!("fixtures/headset-editor-sequence-1412.synapse4"),
     ),
 ];
 

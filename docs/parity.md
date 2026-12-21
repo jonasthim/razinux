@@ -663,3 +663,5 @@ The [Kraken V3 family microphone equaliser investigation](research/kraken-v3-fam
 The [original Barracuda saved playback equaliser investigation](research/barracuda-original-saved-playback-eq.md) adds saved standard and esports EQ banks for product IDs 1337 and 1339. Physical endpoint application remains pending.
 
 The [Barracuda V2 X saved equaliser investigation](research/barracuda-v2-x-saved-playback-eq.md) adds its measured single standard bank and −6 to +6 dB editing range. Physical audio endpoint routing and application remain pending.
+
+The [updated Barracuda playback equaliser investigation](research/barracuda-updated-saved-playback-eq.md) adds saved standard and esports EQ banks for independently pinned product IDs 1411 and 1412. Physical endpoint application remains pending.
