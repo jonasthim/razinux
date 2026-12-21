@@ -187,7 +187,9 @@ pub(crate) fn saved_digital_geometry(
     }
     let mut keys = geometry(Position::Ansi, |usage| (saved_keyboard_name(usage), None));
     let positions = match model {
-        DigitalKeyboardModel::BlackWidowV3MiniHyperSpeed => MINI_POSITIONS,
+        DigitalKeyboardModel::BlackWidowV3MiniHyperSpeed
+        | DigitalKeyboardModel::BlackWidowV4MiniHyperSpeed => MINI_POSITIONS,
+        DigitalKeyboardModel::Joro => JORO_POSITIONS,
         DigitalKeyboardModel::BlackWidowV475 => COMPACT_POSITIONS,
         DigitalKeyboardModel::HuntsmanMini => HUNTSMAN_MINI_POSITIONS,
         DigitalKeyboardModel::TurretXboxOne | DigitalKeyboardModel::TurretGearsOfWar5 => {
@@ -195,6 +197,12 @@ pub(crate) fn saved_digital_geometry(
         }
         _ => {
             keys.retain(|key| model.input_usages().contains(&key.usage) || key.usage == 227);
+            if matches!(
+                model,
+                DigitalKeyboardModel::ProTypeUltra | DigitalKeyboardModel::CynosaPro
+            ) {
+                keys.push(display_only_key(0, 11.25, 5.25, 1.25, 1.));
+            }
             return keys;
         }
     };
@@ -202,22 +210,8 @@ pub(crate) fn saved_digital_geometry(
         .iter()
         .map(|position| {
             let (usage, x, y, width, height) = *position;
-            let mut key = if usage == 0 {
-                LayoutKey {
-                    #[cfg(feature = "keyboard-onboard-key-write-lab")]
-                    selector: None,
-                    usage,
-                    definition: KeyDefinition {
-                        code: "display-only-fn".into(),
-                        name: "Fn".into(),
-                        label: "Fn".into(),
-                        x,
-                        y,
-                        width,
-                        height,
-                        top_overhang: None,
-                    },
-                }
+            let mut key = if usage < 4 {
+                display_only_key(usage, x, y, width, height)
             } else {
                 keys.remove(
                     keys.iter()
@@ -238,6 +232,121 @@ pub(crate) fn saved_digital_geometry(
 // display-only controls at usage 0 and 227 have no admitted input mapping.
 type PhysicalKeyPosition = (u8, f32, f32, f32, f32);
 // The Turret uses the measured compact tenkeyless layout, including its display-only Fn key.
+// Reserved usages are local display identities for the two Fn keys and the
+// unadmitted Screen Lock and Copilot controls. They never enter the editable set.
+fn display_only_key(usage: u8, x: f32, y: f32, width: f32, height: f32) -> LayoutKey {
+    let (label, name) = match usage {
+        2 => ("Lock", "Screen Lock"),
+        3 => ("AI", "Copilot"),
+        _ => ("Fn", "Fn"),
+    };
+    LayoutKey {
+        #[cfg(feature = "keyboard-onboard-key-write-lab")]
+        selector: None,
+        usage,
+        definition: KeyDefinition {
+            code: format!("display-only-{usage}"),
+            name: name.into(),
+            label: label.into(),
+            x,
+            y,
+            width,
+            height,
+            top_overhang: None,
+        },
+    }
+}
+
+// Joro's half-height function row and bottom-row controls follow the original geometry.
+const JORO_POSITIONS: &[PhysicalKeyPosition] = &[
+    (41, 0.00, 0.00, 1.00, 0.50),
+    (58, 1.00, 0.00, 1.00, 0.50),
+    (59, 2.00, 0.00, 1.00, 0.50),
+    (60, 3.00, 0.00, 1.00, 0.50),
+    (61, 4.00, 0.00, 1.00, 0.50),
+    (62, 5.00, 0.00, 1.00, 0.50),
+    (63, 6.00, 0.00, 1.00, 0.50),
+    (64, 7.00, 0.00, 1.00, 0.50),
+    (65, 8.00, 0.00, 1.00, 0.50),
+    (66, 9.00, 0.00, 1.00, 0.50),
+    (67, 10.00, 0.00, 1.00, 0.50),
+    (68, 11.00, 0.00, 1.00, 0.50),
+    (69, 12.00, 0.00, 1.00, 0.50),
+    (73, 13.00, 0.00, 1.00, 0.50),
+    (76, 14.00, 0.00, 1.00, 0.50),
+    (2, 15.00, 0.00, 1.00, 0.50),
+    (53, 0.00, 0.50, 1.00, 1.00),
+    (30, 1.00, 0.50, 1.00, 1.00),
+    (31, 2.00, 0.50, 1.00, 1.00),
+    (32, 3.00, 0.50, 1.00, 1.00),
+    (33, 4.00, 0.50, 1.00, 1.00),
+    (34, 5.00, 0.50, 1.00, 1.00),
+    (35, 6.00, 0.50, 1.00, 1.00),
+    (36, 7.00, 0.50, 1.00, 1.00),
+    (37, 8.00, 0.50, 1.00, 1.00),
+    (38, 9.00, 0.50, 1.00, 1.00),
+    (39, 10.00, 0.50, 1.00, 1.00),
+    (45, 11.00, 0.50, 1.00, 1.00),
+    (46, 12.00, 0.50, 1.00, 1.00),
+    (42, 13.00, 0.50, 1.50, 1.00),
+    (75, 14.50, 0.50, 1.00, 1.00),
+    (43, 0.00, 1.50, 1.50, 1.00),
+    (20, 1.50, 1.50, 1.00, 1.00),
+    (26, 2.50, 1.50, 1.00, 1.00),
+    (8, 3.50, 1.50, 1.00, 1.00),
+    (21, 4.50, 1.50, 1.00, 1.00),
+    (23, 5.50, 1.50, 1.00, 1.00),
+    (28, 6.50, 1.50, 1.00, 1.00),
+    (24, 7.50, 1.50, 1.00, 1.00),
+    (12, 8.50, 1.50, 1.00, 1.00),
+    (18, 9.50, 1.50, 1.00, 1.00),
+    (19, 10.50, 1.50, 1.00, 1.00),
+    (47, 11.50, 1.50, 1.00, 1.00),
+    (48, 12.50, 1.50, 1.00, 1.00),
+    (49, 13.50, 1.50, 1.00, 1.00),
+    (78, 14.50, 1.50, 1.00, 1.00),
+    (57, 0.00, 2.50, 1.75, 1.00),
+    (4, 1.75, 2.50, 1.00, 1.00),
+    (22, 2.75, 2.50, 1.00, 1.00),
+    (7, 3.75, 2.50, 1.00, 1.00),
+    (9, 4.75, 2.50, 1.00, 1.00),
+    (10, 5.75, 2.50, 1.00, 1.00),
+    (11, 6.75, 2.50, 1.00, 1.00),
+    (13, 7.75, 2.50, 1.00, 1.00),
+    (14, 8.75, 2.50, 1.00, 1.00),
+    (15, 9.75, 2.50, 1.00, 1.00),
+    (51, 10.75, 2.50, 1.00, 1.00),
+    (52, 11.75, 2.50, 1.00, 1.00),
+    (40, 12.75, 2.50, 1.75, 1.00),
+    (74, 14.50, 2.50, 1.00, 1.00),
+    (225, 0.00, 3.50, 2.25, 1.00),
+    (29, 2.25, 3.50, 1.00, 1.00),
+    (27, 3.25, 3.50, 1.00, 1.00),
+    (6, 4.25, 3.50, 1.00, 1.00),
+    (25, 5.25, 3.50, 1.00, 1.00),
+    (5, 6.25, 3.50, 1.00, 1.00),
+    (17, 7.25, 3.50, 1.00, 1.00),
+    (16, 8.25, 3.50, 1.00, 1.00),
+    (54, 9.25, 3.50, 1.00, 1.00),
+    (55, 10.25, 3.50, 1.00, 1.00),
+    (56, 11.25, 3.50, 1.00, 1.00),
+    (229, 12.25, 3.50, 1.25, 1.00),
+    (82, 13.50, 3.50, 1.00, 1.00),
+    (77, 14.50, 3.50, 1.00, 1.00),
+    (224, 0.00, 4.50, 1.00, 1.00),
+    (227, 2.00, 4.50, 1.00, 1.00),
+    (226, 3.00, 4.50, 1.00, 1.00),
+    (44, 4.00, 4.50, 4.50, 1.00),
+    (230, 8.50, 4.50, 1.00, 1.00),
+    (3, 9.50, 4.50, 1.00, 1.00),
+    (0, 1.00, 4.50, 1.00, 1.00),
+    (1, 10.50, 4.50, 1.00, 1.00),
+    (228, 11.50, 4.50, 1.00, 1.00),
+    (80, 12.50, 4.50, 1.00, 1.00),
+    (81, 13.50, 4.50, 1.00, 1.00),
+    (79, 14.50, 4.50, 1.00, 1.00),
+];
+
 // Product 617 selects a separate Japanese 65-control layout. Its Enter key has a
 // top-left overhang, and the international control legends use readable labels.
 const JAPANESE_MINI_POSITIONS: &[(PhysicalKeyPosition, &str, &str)] = &[
@@ -844,6 +953,10 @@ fn saved_digital_geometry_matches_each_measured_layout() {
         DigitalKeyboardModel::TurretGearsOfWar5,
         DigitalKeyboardModel::HuntsmanMini,
         DigitalKeyboardModel::HuntsmanMiniJapanese,
+        DigitalKeyboardModel::ProTypeUltra,
+        DigitalKeyboardModel::CynosaPro,
+        DigitalKeyboardModel::BlackWidowV4MiniHyperSpeed,
+        DigitalKeyboardModel::Joro,
     ] {
         let keys = saved_digital_geometry(model);
         let editable: BTreeSet<_> = keys
