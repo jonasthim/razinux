@@ -10,12 +10,13 @@ pub use razinux_protocol::naga_pro::stages::{
     Observation as DpiStageBank, StageRecord as DpiStage,
 };
 use serde::{Deserialize, Serialize};
-pub const VERSION: u16 = 183;
+pub const VERSION: u16 = 185;
 
 mod equalizer;
 pub use equalizer::{
     EQUALIZER_BANDS, EqualizerGains, EqualizerRoutePhase, EqualizerRouteRequest,
-    EqualizerRouteStatus,
+    EqualizerRouteStatus, LeviathanStereoRouteRequest, PlaybackEqualizerSettings,
+    PlaybackRouteKind,
 };
 
 /// The exact saved mouse assignment to play.
@@ -310,6 +311,15 @@ pub enum RequestBody {
     UsbEqualizerRouteStart {
         device: crate::inventory::UsbParent,
         request: EqualizerRouteRequest,
+        consent: bool,
+    },
+    LeviathanStereoRouteStart {
+        request: LeviathanStereoRouteRequest,
+        consent: bool,
+    },
+    UsbLeviathanStereoRouteStart {
+        device: crate::inventory::UsbParent,
+        request: LeviathanStereoRouteRequest,
         consent: bool,
     },
     EqualizerRouteObserve,

@@ -1,6 +1,8 @@
 use super::{Client, workspace::error};
 use razinux_core::{
-    audio_inventory::{PlaybackObservation, supports_usb_playback_equalizer},
+    audio_inventory::{
+        PlaybackObservation, supports_usb_leviathan_stereo, supports_usb_playback_equalizer,
+    },
     inventory::UsbParent,
     ipc::{ErrorCode, MAX_FRAME, RequestBody, Response, ResponseBody, VERSION},
 };
@@ -68,6 +70,30 @@ impl Access {
         if !self
             .sample()?
             .contains_usb_equalizer_target(device, graph_cookie, serial)
+        {
+            return Err((
+                ErrorCode::Unavailable,
+                "The selected stereo sink or USB connection changed".into(),
+            ));
+        }
+        Ok(())
+    }
+
+    pub(super) fn check_leviathan_target(
+        &self,
+        device: &UsbParent,
+        graph_cookie: u32,
+        serial: u64,
+    ) -> Result<(), Failure> {
+        if !supports_usb_leviathan_stereo(device) {
+            return Err((
+                ErrorCode::InvalidRequest,
+                "This USB device has no mapped Leviathan stereo path".into(),
+            ));
+        }
+        if !self
+            .sample()?
+            .contains_usb_leviathan_target(device, graph_cookie, serial)
         {
             return Err((
                 ErrorCode::Unavailable,

@@ -82,7 +82,9 @@ pub fn command(args: &[OsString]) -> ExitCode {
                         }
                     }
                 })?;
-            server = server.with_equalizer_route(crate::resident_equalizer::run);
+            server = server
+                .with_equalizer_route(crate::resident_equalizer::run)
+                .with_leviathan_stereo_route(crate::resident_equalizer::run_leviathan);
             server = server.with_recording(std::sync::Arc::new(
                 razinux::resident_recording::NativeProvider::new(&crate::worker_executable()?)?,
             ));

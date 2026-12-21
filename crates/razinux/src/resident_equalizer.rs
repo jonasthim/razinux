@@ -1,7 +1,10 @@
 use crate::blackshark_eq_cli::snapshot;
 use razinux_core::{
     inventory::UsbParent,
-    ipc::{EqualizerGains, EqualizerRouteRequest},
+    ipc::{
+        EqualizerGains, EqualizerRouteRequest, LeviathanStereoRouteRequest,
+        PlaybackEqualizerSettings,
+    },
 };
 use rustix::fs::{MemfdFlags, OFlags, fcntl_getfl, fcntl_setfl};
 use serde::{Deserialize, Serialize};
@@ -22,6 +25,14 @@ const POLL_INTERVAL: Duration = Duration::from_millis(50);
 #[serde(deny_unknown_fields)]
 pub(crate) struct Preparation {
     pub gains: EqualizerGains,
+    pub usb: Option<UsbParent>,
+}
+
+#[derive(Deserialize, Serialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct LeviathanPreparation {
+    pub dialogue_level: Option<u8>,
+    pub equalizer: Option<PlaybackEqualizerSettings>,
     pub usb: Option<UsbParent>,
 }
 
@@ -79,24 +90,71 @@ pub(crate) fn run(
         })?,
         MemfdFlags::CLOEXEC,
     )?;
-    let mut child = RouteChild(
-        Command::new(crate::worker_executable()?)
-            .arg("--internal-prepare-resident-eq")
-            .arg(std::process::id().to_string())
-            .arg("--target-serial")
-            .arg(request.target_serial.to_string())
-            .arg("--target-cookie")
-            .arg(request.graph_cookie.to_string())
-            .arg("--reference")
-            .arg(OsStr::from_bytes(&request.reference))
-            .arg("--gains")
-            .arg("/proc/self/fd/0")
-            .arg("--consent")
-            .stdin(Stdio::from(preparation))
-            .stdout(Stdio::piped())
-            .stderr(Stdio::null())
-            .spawn()?,
-    );
+    let mut command = Command::new(crate::worker_executable()?);
+    command
+        .arg("--internal-prepare-resident-eq")
+        .arg(std::process::id().to_string())
+        .arg("--target-serial")
+        .arg(request.target_serial.to_string())
+        .arg("--target-cookie")
+        .arg(request.graph_cookie.to_string())
+        .arg("--reference")
+        .arg(OsStr::from_bytes(&request.reference))
+        .arg("--gains")
+        .arg("/proc/self/fd/0")
+        .arg("--consent")
+        .stdin(Stdio::from(preparation))
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null());
+    watch_child(command, cancel, filter_loaded)
+}
+
+pub(crate) fn run_leviathan(
+    request: LeviathanStereoRouteRequest,
+    usb: Option<UsbParent>,
+    cancel: &AtomicBool,
+    filter_loaded: &dyn Fn(),
+) -> io::Result<()> {
+    if cancel.load(Ordering::Acquire) {
+        return Ok(());
+    }
+    let level = request
+        .dialogue_level
+        .map_or_else(|| "off".to_owned(), |value| value.to_string());
+    let preparation = snapshot(
+        "razinux-resident-leviathan-preparation",
+        &serde_json::to_vec(&LeviathanPreparation {
+            dialogue_level: request.dialogue_level,
+            equalizer: request.equalizer,
+            usb,
+        })?,
+        MemfdFlags::CLOEXEC,
+    )?;
+    let mut command = Command::new(crate::worker_executable()?);
+    command
+        .arg("--internal-prepare-resident-leviathan")
+        .arg(std::process::id().to_string())
+        .args([
+            "--target-serial",
+            &request.target_serial.to_string(),
+            "--target-cookie",
+            &request.graph_cookie.to_string(),
+            "--dialogue-level",
+            &level,
+            "--consent",
+        ])
+        .stdin(Stdio::from(preparation))
+        .stdout(Stdio::piped())
+        .stderr(Stdio::null());
+    watch_child(command, cancel, filter_loaded)
+}
+
+fn watch_child(
+    mut command: Command,
+    cancel: &AtomicBool,
+    filter_loaded: &dyn Fn(),
+) -> io::Result<()> {
+    let mut child = RouteChild(command.spawn()?);
     let mut stdout = child
         .0
         .stdout

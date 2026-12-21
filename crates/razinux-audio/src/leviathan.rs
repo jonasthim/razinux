@@ -1,3 +1,4 @@
+use crate::{EqError, GAINS, LeviathanEqConfig, equalizer::PlaybackEq};
 use std::f64::consts::PI;
 
 /// The sample rates measured against both Leviathan V2 native render drivers.
@@ -129,5 +130,114 @@ impl DialogBiquad {
         let output = b0 * state + b1 * previous + b2 * older;
         self.delay = [state, previous];
         output
+    }
+}
+
+pub const LEVIATHAN_STEREO_SAMPLE_RATE: u32 = 48_000;
+pub const LEVIATHAN_STEREO_LATENCY_FRAMES: usize = 512;
+
+/// The verified Leviathan V2 48 kHz stereo path with a fixed equalizer, spatial
+/// audio disabled and other enhancements disabled. Dialogue enhancement can
+/// be disabled or applied at a native level from 0 to 100.
+pub struct LeviathanStereoProcessor {
+    channels: [StereoChannel; 2],
+    delay: [[f32; 2]; LEVIATHAN_STEREO_LATENCY_FRAMES],
+    cursor: usize,
+}
+
+impl LeviathanStereoProcessor {
+    /// Prepare a stereo processor at the measured 48 kHz sample rate.
+    pub fn new(dialogue_level: Option<u8>) -> Result<Self, DialogEnhanceError> {
+        Ok(Self {
+            channels: [
+                StereoChannel::new(dialogue_level)?,
+                StereoChannel::new(dialogue_level)?,
+            ],
+            delay: [[0.0; 2]; LEVIATHAN_STEREO_LATENCY_FRAMES],
+            cursor: 0,
+        })
+    }
+
+    /// Prepare a fixed non-flat equalizer from the verified speaker configuration.
+    /// This begins a new stream and resets all filter history and latency.
+    pub fn with_equalizer(
+        mut self,
+        configuration: &LeviathanEqConfig,
+        gains_db: [f32; GAINS],
+    ) -> Result<Self, EqError> {
+        for channel in &mut self.channels {
+            channel.equalizer = Some(configuration.prepare(gains_db)?);
+        }
+        self.reset();
+        Ok(self)
+    }
+
+    /// Process one stereo frame. The first 512 frames are the measured latency.
+    pub fn frame(&mut self, input: [f32; 2]) -> [f32; 2] {
+        let output = [
+            self.channels[0].sample(input[0]),
+            self.channels[1].sample(input[1]),
+        ];
+        let delayed = std::mem::replace(&mut self.delay[self.cursor], output);
+        self.cursor = (self.cursor + 1) % LEVIATHAN_STEREO_LATENCY_FRAMES;
+        delayed
+    }
+
+    /// Clear both independent channels and the measured frame delay.
+    pub fn reset(&mut self) {
+        for channel in &mut self.channels {
+            channel.dc.delay = [0.0; 2];
+            if let Some(equalizer) = &mut channel.equalizer {
+                equalizer.reset();
+            }
+            if let Some(dialogue) = &mut channel.dialogue {
+                dialogue.reset();
+            }
+        }
+        self.delay.fill([0.0; 2]);
+        self.cursor = 0;
+    }
+}
+
+struct StereoChannel {
+    dc: DialogBiquad,
+    equalizer: Option<PlaybackEq>,
+    dialogue: Option<LeviathanDialogEnhance>,
+    output_gain: f64,
+}
+
+impl StereoChannel {
+    fn new(dialogue_level: Option<u8>) -> Result<Self, DialogEnhanceError> {
+        // Both independently generated speaker configurations specify these
+        // same 48 kHz DC-removal coefficients and -0.5 dB stereo output gain.
+        let dc = DialogBiquad::new(
+            [0.999074827623903, -1.998149655247807, 0.999074827623903],
+            [1.0, -1.998148799303698, 0.998150511191915],
+        );
+        let dialogue = dialogue_level
+            .map(|level| LeviathanDialogEnhance::new(LEVIATHAN_STEREO_SAMPLE_RATE, level))
+            .transpose()?;
+        Ok(Self {
+            dc,
+            equalizer: None,
+            dialogue,
+            output_gain: db_to_magnitude(-0.5),
+        })
+    }
+
+    fn sample(&mut self, input: f32) -> f32 {
+        let input = if input.is_finite() {
+            f64::from(input)
+        } else {
+            0.0
+        };
+        let mut sample = self.dc.sample(input) as f32;
+        if let Some(equalizer) = &mut self.equalizer {
+            sample = equalizer.sample(sample);
+        }
+        if let Some(dialogue) = &mut self.dialogue {
+            sample = dialogue.sample(sample);
+        }
+        (f64::from(sample) * self.output_gain) as f32
     }
 }

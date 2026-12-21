@@ -4,7 +4,7 @@ use razinux_core::{
     inventory::UsbParent,
     ipc::{
         EqualizerRoutePhase as Phase, EqualizerRouteRequest, EqualizerRouteStatus, ErrorCode,
-        RequestBody, ResponseBody,
+        LeviathanStereoRouteRequest, PlaybackRouteKind, RequestBody, ResponseBody,
     },
 };
 use std::{
@@ -16,19 +16,19 @@ use std::{
     thread::{self, JoinHandle},
 };
 
-type Provider = dyn Fn(EqualizerRouteRequest, Option<UsbParent>, &AtomicBool, &dyn Fn()) -> io::Result<()>
-    + Send
-    + Sync
-    + 'static;
+type Provider<T> =
+    dyn Fn(T, Option<UsbParent>, &AtomicBool, &dyn Fn()) -> io::Result<()> + Send + Sync + 'static;
 
 #[derive(Clone, Default)]
 pub(super) struct Access {
-    provider: Option<Arc<Provider>>,
+    provider: Option<Arc<Provider<EqualizerRouteRequest>>>,
+    leviathan_provider: Option<Arc<Provider<LeviathanStereoRouteRequest>>>,
     current: Arc<Mutex<Option<Route>>>,
 }
 
 impl Access {
     pub fn with_provider(
+        mut self,
         provider: impl Fn(
             EqualizerRouteRequest,
             Option<UsbParent>,
@@ -39,10 +39,28 @@ impl Access {
         + Sync
         + 'static,
     ) -> Self {
-        Self {
-            provider: Some(Arc::new(provider)),
-            ..Self::default()
-        }
+        self.provider = Some(Arc::new(provider));
+        self
+    }
+
+    pub fn with_leviathan_provider(
+        mut self,
+        provider: impl Fn(
+            LeviathanStereoRouteRequest,
+            Option<UsbParent>,
+            &AtomicBool,
+            &dyn Fn(),
+        ) -> io::Result<()>
+        + Send
+        + Sync
+        + 'static,
+    ) -> Self {
+        self.leviathan_provider = Some(Arc::new(provider));
+        self
+    }
+
+    fn available(&self) -> bool {
+        self.provider.is_some() || self.leviathan_provider.is_some()
     }
 
     pub fn active(&self) -> bool {
@@ -56,15 +74,24 @@ impl Access {
                 "Provide valid EQ inputs and explicit consent",
             );
         }
-        self.start_validated(request, None)
+        self.start_validated(
+            (request.graph_cookie, request.target_serial),
+            PlaybackRouteKind::BlackSharkEqualizer,
+            request,
+            None,
+            self.provider.as_ref(),
+        )
     }
 
-    fn start_validated(
+    fn start_validated<T: Send + 'static>(
         &self,
-        request: EqualizerRouteRequest,
+        target: (u32, u64),
+        kind: PlaybackRouteKind,
+        request: T,
         usb: Option<UsbParent>,
+        provider: Option<&Arc<Provider<T>>>,
     ) -> ResponseBody {
-        let Some(provider) = &self.provider else {
+        let Some(provider) = provider else {
             return unavailable();
         };
         let mut current = lock(&self.current);
@@ -76,8 +103,9 @@ impl Access {
         }
         let starting = EqualizerRouteStatus {
             job: ProfileId::new_v4(),
-            graph_cookie: request.graph_cookie,
-            target_serial: request.target_serial,
+            processor: kind,
+            graph_cookie: target.0,
+            target_serial: target.1,
             phase: Phase::Starting,
         };
         match Route::start(request, usb, starting.clone(), provider.clone()) {
@@ -106,13 +134,67 @@ impl Access {
             return unavailable();
         }
         match audio.check_equalizer_target(device, request.graph_cookie, request.target_serial) {
-            Ok(()) => self.start_validated(request, Some(device.clone())),
+            Ok(()) => self.start_validated(
+                (request.graph_cookie, request.target_serial),
+                PlaybackRouteKind::BlackSharkEqualizer,
+                request,
+                Some(device.clone()),
+                self.provider.as_ref(),
+            ),
+            Err((code, message)) => error(code, message),
+        }
+    }
+
+    pub fn start_leviathan(
+        &self,
+        request: LeviathanStereoRouteRequest,
+        consent: bool,
+    ) -> ResponseBody {
+        if !request.is_valid() || !consent {
+            return error(
+                ErrorCode::InvalidRequest,
+                "Provide valid Leviathan playback settings and explicit consent",
+            );
+        }
+        self.start_validated(
+            (request.graph_cookie, request.target_serial),
+            request.processor(),
+            request,
+            None,
+            self.leviathan_provider.as_ref(),
+        )
+    }
+
+    pub fn start_leviathan_for_usb(
+        &self,
+        audio: &super::audio_inventory::Access,
+        device: &UsbParent,
+        request: LeviathanStereoRouteRequest,
+        consent: bool,
+    ) -> ResponseBody {
+        if !request.is_valid() || !consent {
+            return error(
+                ErrorCode::InvalidRequest,
+                "Provide valid Leviathan playback settings and explicit consent",
+            );
+        }
+        if self.leviathan_provider.is_none() {
+            return unavailable();
+        }
+        match audio.check_leviathan_target(device, request.graph_cookie, request.target_serial) {
+            Ok(()) => self.start_validated(
+                (request.graph_cookie, request.target_serial),
+                request.processor(),
+                request,
+                Some(device.clone()),
+                self.leviathan_provider.as_ref(),
+            ),
             Err((code, message)) => error(code, message),
         }
     }
 
     pub fn observe(&self) -> ResponseBody {
-        if self.provider.is_none() {
+        if !self.available() {
             return unavailable();
         }
         ResponseBody::EqualizerRouteObserved {
@@ -121,7 +203,7 @@ impl Access {
     }
 
     pub fn stop(&self, job: ProfileId) -> ResponseBody {
-        if self.provider.is_none() {
+        if !self.available() {
             return unavailable();
         }
         let current = lock(&self.current);
@@ -135,7 +217,10 @@ impl Access {
 }
 
 fn unavailable() -> ResponseBody {
-    error(ErrorCode::Unavailable, "Resident equaliser is unavailable")
+    error(
+        ErrorCode::Unavailable,
+        "Resident playback processor is unavailable",
+    )
 }
 
 struct Route {
@@ -146,11 +231,11 @@ struct Route {
 }
 
 impl Route {
-    fn start(
-        request: EqualizerRouteRequest,
+    fn start<T: Send + 'static>(
+        request: T,
         usb: Option<UsbParent>,
         initial: EqualizerRouteStatus,
-        provider: Arc<Provider>,
+        provider: Arc<Provider<T>>,
     ) -> io::Result<Self> {
         let id = initial.job;
         let status = Arc::new(Mutex::new(initial));
@@ -260,6 +345,7 @@ impl Client {
         self.start_equalizer_request(
             RequestBody::EqualizerRouteStart { request, consent },
             target,
+            PlaybackRouteKind::BlackSharkEqualizer,
             FRAME_TIMEOUT,
         )
     }
@@ -278,6 +364,42 @@ impl Client {
                 consent,
             },
             target,
+            PlaybackRouteKind::BlackSharkEqualizer,
+            super::audio_inventory::OBSERVE_TIMEOUT,
+        )
+    }
+
+    pub fn start_leviathan_stereo(
+        &mut self,
+        request: LeviathanStereoRouteRequest,
+        consent: bool,
+    ) -> io::Result<EqualizerRouteStatus> {
+        let target = (request.target_serial, request.graph_cookie);
+        let kind = request.processor();
+        self.start_equalizer_request(
+            RequestBody::LeviathanStereoRouteStart { request, consent },
+            target,
+            kind,
+            FRAME_TIMEOUT,
+        )
+    }
+
+    pub fn start_usb_leviathan_stereo(
+        &mut self,
+        device: UsbParent,
+        request: LeviathanStereoRouteRequest,
+        consent: bool,
+    ) -> io::Result<EqualizerRouteStatus> {
+        let target = (request.target_serial, request.graph_cookie);
+        let kind = request.processor();
+        self.start_equalizer_request(
+            RequestBody::UsbLeviathanStereoRouteStart {
+                device,
+                request,
+                consent,
+            },
+            target,
+            kind,
             super::audio_inventory::OBSERVE_TIMEOUT,
         )
     }
@@ -286,12 +408,14 @@ impl Client {
         &mut self,
         body: RequestBody,
         target: (u64, u32),
+        kind: PlaybackRouteKind,
         budget: std::time::Duration,
     ) -> io::Result<EqualizerRouteStatus> {
         match self.request_with_budget(body, budget)? {
             ResponseBody::EqualizerRouteStarted { status }
                 if status.is_valid()
                     && status.phase == Phase::Starting
+                    && status.processor == kind
                     && (status.target_serial, status.graph_cookie) == target =>
             {
                 Ok(status)

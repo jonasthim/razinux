@@ -309,3 +309,126 @@ fn usb_equalizer_requires_the_selected_blackshark_in_a_fresh_graph() {
     shutdown.stop().unwrap();
     resident.join().unwrap().unwrap();
 }
+
+#[test]
+fn leviathan_route_shares_resident_ownership_and_validates_kind_and_level() {
+    use razinux_core::ipc::{
+        EqualizerRouteStatus, LeviathanStereoRouteRequest, PlaybackEqualizerSettings,
+        PlaybackRouteKind,
+    };
+
+    let runtime = PrivateDirectory::new();
+    let state = PrivateDirectory::new();
+    let starts = Arc::new(AtomicUsize::new(0));
+    let stopped = Arc::new(AtomicUsize::new(0));
+    let provider_starts = starts.clone();
+    let provider_stops = stopped.clone();
+    let server = Server::bind_state(&runtime.0, &state.0)
+        .unwrap()
+        .with_equalizer_route(|_, _, _, _| panic!("the wrong route provider was invoked"))
+        .with_leviathan_stereo_route(move |request, usb, cancel, ready| {
+            assert_eq!(request.dialogue_level, Some(100));
+            assert!(usb.is_none());
+            let index = provider_starts.fetch_add(1, Ordering::Release);
+            if index == 0 {
+                assert!(request.equalizer.is_none());
+            } else {
+                let settings = request.equalizer.unwrap();
+                assert_eq!(settings.reference, b"/reference.json");
+                assert_eq!(
+                    <[f32; EQUALIZER_BANDS]>::from(settings.gains),
+                    [6.0; EQUALIZER_BANDS]
+                );
+            }
+            ready();
+            while !cancel.load(Ordering::Acquire) {
+                thread::park_timeout(Duration::from_millis(10));
+            }
+            provider_stops.fetch_add(1, Ordering::Release);
+            Ok(())
+        });
+    let shutdown = server.shutdown_handle();
+    let worker = thread::spawn(move || server.run());
+    let connect = || Client::connect(&runtime.0).unwrap();
+    let request = LeviathanStereoRouteRequest {
+        graph_cookie: 8,
+        target_serial: 25,
+        dialogue_level: Some(100),
+        equalizer: None,
+    };
+    assert!(
+        connect()
+            .start_leviathan_stereo(request.clone(), false)
+            .is_err()
+    );
+    assert!(
+        connect()
+            .start_leviathan_stereo(
+                LeviathanStereoRouteRequest {
+                    dialogue_level: Some(101),
+                    ..request.clone()
+                },
+                true
+            )
+            .is_err()
+    );
+    let invalid = LeviathanStereoRouteRequest {
+        equalizer: Some(PlaybackEqualizerSettings {
+            reference: b"relative.json".to_vec(),
+            gains: EqualizerGains::try_from([6.0; EQUALIZER_BANDS]).unwrap(),
+        }),
+        ..request.clone()
+    };
+    assert!(connect().start_leviathan_stereo(invalid, true).is_err());
+    assert_eq!(starts.load(Ordering::Acquire), 0);
+    let route = connect()
+        .start_leviathan_stereo(request.clone(), true)
+        .unwrap();
+    assert_eq!(route.processor, PlaybackRouteKind::LeviathanStereo);
+    assert_eq!(route.phase, Phase::Starting);
+    let wait = |route: &EqualizerRouteStatus, phase| {
+        let deadline = Instant::now() + Duration::from_secs(3);
+        loop {
+            let status = connect().observe_equalizer().unwrap().unwrap();
+            assert_eq!(status.job, route.job);
+            assert_eq!(status.processor, route.processor);
+            if status.phase == phase {
+                return;
+            }
+            assert!(Instant::now() < deadline);
+            thread::sleep(Duration::from_millis(10));
+        }
+    };
+    wait(&route, Phase::FilterLoaded);
+    let other = EqualizerRouteRequest {
+        graph_cookie: 8,
+        target_serial: 25,
+        reference: b"/reference.json".to_vec(),
+        gains: EqualizerGains::try_from([0.0; EQUALIZER_BANDS]).unwrap(),
+    };
+    assert_eq!(
+        connect().start_equalizer(other, true).unwrap_err().kind(),
+        io::ErrorKind::WouldBlock
+    );
+    connect().stop_equalizer(route.job).unwrap();
+    wait(&route, Phase::Stopped);
+    assert_eq!(stopped.load(Ordering::Acquire), 1);
+    let request = LeviathanStereoRouteRequest {
+        equalizer: Some(PlaybackEqualizerSettings {
+            reference: b"/reference.json".to_vec(),
+            gains: EqualizerGains::try_from([6.0; EQUALIZER_BANDS]).unwrap(),
+        }),
+        ..request
+    };
+    let nonflat = connect().start_leviathan_stereo(request, true).unwrap();
+    assert_eq!(
+        nonflat.processor,
+        PlaybackRouteKind::LeviathanStereoEqualizer
+    );
+    wait(&nonflat, Phase::FilterLoaded);
+    connect().stop_equalizer(nonflat.job).unwrap();
+    wait(&nonflat, Phase::Stopped);
+    assert_eq!(stopped.load(Ordering::Acquire), 2);
+    shutdown.stop().unwrap();
+    worker.join().unwrap().unwrap();
+}

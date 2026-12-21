@@ -171,7 +171,22 @@ impl Server {
         + Sync
         + 'static,
     ) -> Self {
-        self.equalizer = super::equalizer::Access::with_provider(provider);
+        self.equalizer = self.equalizer.with_provider(provider);
+        self
+    }
+    pub fn with_leviathan_stereo_route(
+        mut self,
+        provider: impl Fn(
+            LeviathanStereoRouteRequest,
+            Option<UsbParent>,
+            &AtomicBool,
+            &dyn Fn(),
+        ) -> io::Result<()>
+        + Send
+        + Sync
+        + 'static,
+    ) -> Self {
+        self.equalizer = self.equalizer.with_leviathan_provider(provider);
         self
     }
     /// The provider must honour cancellation and bound its hardware I/O.
@@ -737,6 +752,14 @@ fn serve(
                     request,
                     consent,
                 } => equalizer.start_for_usb(&audio_inventory, &device, request, consent),
+                RequestBody::LeviathanStereoRouteStart { request, consent } => {
+                    equalizer.start_leviathan(request, consent)
+                }
+                RequestBody::UsbLeviathanStereoRouteStart {
+                    device,
+                    request,
+                    consent,
+                } => equalizer.start_leviathan_for_usb(&audio_inventory, &device, request, consent),
                 RequestBody::EqualizerRouteObserve => equalizer.observe(),
                 RequestBody::EqualizerRouteStop { job } => equalizer.stop(job),
                 RequestBody::ForegroundProfileObserve { generation } => {

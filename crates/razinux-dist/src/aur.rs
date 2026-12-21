@@ -49,8 +49,8 @@ pub(crate) fn stage(
         (
             "optdepends",
             [
-                "pipewire: BlackShark playback EQ",
-                "wireplumber>=0.5.18: BlackShark playback EQ routing",
+                "pipewire: Playback audio processing",
+                "wireplumber>=0.5.18: Selected-sink playback routing",
             ]
             .map(str::to_owned)
             .to_vec(),

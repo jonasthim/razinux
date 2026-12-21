@@ -461,6 +461,7 @@ pub fn build(input: &Build) -> io::Result<Vec<PathBuf>> {
             "Resident foreground profile selection on X11 and KDE Wayland",
             "One-shot resident playback of supported Linux macro actions",
             "Resident BlackShark playback equaliser on a selected stereo PipeWire route",
+            "Resident Leviathan V2 stereo equaliser and centre focus on a selected PipeWire sink",
         ],
         "rustc": input.toolchain.version,
         "third_party_packages": count,
@@ -582,7 +583,7 @@ pub fn build(input: &Build) -> io::Result<Vec<PathBuf>> {
             .sum::<u64>()
     );
     let pkginfo = format!(
-        "{pkginfo}optdepend = pipewire: BlackShark playback EQ\noptdepend = wireplumber>=0.5.18: BlackShark playback EQ routing\n"
+        "{pkginfo}optdepend = pipewire: Playback audio processing\noptdepend = wireplumber>=0.5.18: Selected-sink playback routing\n"
     );
     write(&native.join(".PKGINFO"), pkginfo.as_bytes(), 0o644)?;
     copy(

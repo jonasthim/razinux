@@ -52,6 +52,13 @@ The 0.1.129 release adds saved centre focus for both Leviathan V2 variants and t
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.136](docs/releases/v0.1.136.md) | Verified selected-sink and resident Leviathan stereo EQ and centre-focus routes. | Desktop and physical speaker application pending. |
+| [0.1.135](docs/releases/v0.1.135.md) | Verified the non-flat Leviathan stereo EQ and centre-focus LADSPA processor in PipeWire. | Selected-sink control integration and physical speaker application pending. |
+| [0.1.134](docs/releases/v0.1.134.md) | Verified non-flat Leviathan V2 stereo EQ and combined centre-focus processing at 48 kHz. | PipeWire integration and physical speaker application pending. |
+| [0.1.133](docs/releases/v0.1.133.md) | Resident Leviathan stereo centre-focus route, with isolated playback, stop and recovery verification. | Physical speaker and desktop integration pending. |
+| [0.1.132](docs/releases/v0.1.132.md) | Explicit Leviathan stereo centre-focus playback route, verified through WirePlumber and PipeWire. | Physical speaker trial pending. |
+| [0.1.131](docs/releases/v0.1.131.md) | Verified the Leviathan stereo LADSPA processor in an isolated PipeWire graph. | Physical device routing pending. |
+| [0.1.130](docs/releases/v0.1.130.md) | Verified Leviathan V2 flat-EQ stereo processing with centre focus. | Live PipeWire routing and physical audio application pending. |
 | [0.1.129](docs/releases/v0.1.129.md) | Reconstructed and verified Leviathan V2 dialogue filter at 44.1 and 48 kHz. | Full speaker routing and physical audio application pending. |
 | [0.1.128](docs/releases/v0.1.128.md) | Saved centre focus for both Leviathan V2 variants. | Physical rendering pending. |
 | [0.1.127](docs/releases/v0.1.127.md) | Saved spatial audio for both Leviathan V2 variants with coupled EQ reapplication. | Physical spatial rendering pending. |
