@@ -48,6 +48,9 @@ The 0.1.71 release consolidates six milestones covering twelve additional keyboa
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.74](docs/releases/v0.1.74.md) | Saved analogue Keys editors, both layers, Rapid Trigger and Snap Tap for five further current Huntsman keyboards. | Special controls, dynamic sensitivity, Lighting, Game mode and physical application remain pending. |
+| [0.1.73](docs/releases/v0.1.73.md) | Saved analogue keys, two-stage assignments, Rapid Trigger and Snap Tap for Huntsman V3 Pro 8KHz and Huntsman Signature Edition. | Lighting, Game mode, special controls and physical application remain pending. |
+| [0.1.72](docs/releases/v0.1.72.md) | Saved brightness and twelve quick effects for BlackWidow V4 Pro 75%, Reclusa X Mini and BlackWidow V4 75% Xbox. | Pro Type Ergo shared lighting, per-key layers and physical application remain pending. |
 | [0.1.71](docs/releases/v0.1.71.md) | Saved ordinary keys, both layers and macro links for Pro Type Ergo, Reclusa X Mini and BlackWidow V4 75% Xbox. | Global Game mode, Lighting, special keys and physical application remain pending. |
 | [0.1.70](docs/releases/v0.1.70.md) | Saved brightness and twelve quick effects for four further BlackWidow V4 variants. | Pro 75% Lighting, per-key layers and physical application remain pending. |
 | [0.1.69](docs/releases/v0.1.69.md) | Saved ordinary keys, both layers, macro links and Game mode for five further BlackWidow V4 variants. | Dial, media, other special controls, Lighting and physical application remain pending. |

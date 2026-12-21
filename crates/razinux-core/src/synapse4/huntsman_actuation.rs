@@ -7,9 +7,9 @@ use super::{
     saved_game_mode,
 };
 use crate::workspace::{
-    ActuationPair, ImportedKeyboardProfile, ProfileBundle, SavedEffectLimits, SavedKeyActuation,
-    SavedKeyboardAction, SavedKeyboardActuation, SavedKeyboardLayer, SavedRapidTrigger,
-    SavedSnapTap, SavedSnapTapMode,
+    ActuationPair, AnalogKeyboardModel, ImportedKeyboardProfile, ProfileBundle, SavedEffectLimits,
+    SavedKeyActuation, SavedKeyboardAction, SavedKeyboardActuation, SavedKeyboardLayer,
+    SavedRapidTrigger, SavedSnapTap, SavedSnapTapMode,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -20,6 +20,7 @@ pub const HUNTSMAN_V3_PRO_PROFILE_PRODUCT: u32 = 678;
 pub struct HuntsmanProfileImport {
     pub bundle: ProfileBundle,
     pub skipped_macro_assignments: usize,
+    pub skipped_key_assignments: usize,
 }
 
 #[derive(Debug, Serialize)]
@@ -92,7 +93,7 @@ impl Synapse4File {
     }
 
     pub fn draft_huntsman_profile_report(&self, index: usize) -> io::Result<HuntsmanProfileImport> {
-        self.require_huntsman_v3_pro()?;
+        let family = self.require_huntsman_v3_pro()?;
         let Some(Record::Decoded { name, payload, .. }) = self.profiles.get(index) else {
             return Err(invalid("Choose an existing, decoded profile record"));
         };
@@ -126,8 +127,17 @@ impl Synapse4File {
             .and_then(Value::as_array)
             .ok_or_else(|| invalid("Invalid saved keyboard mappings"))?;
         let mut keys = Vec::new();
+        let mut skipped_key_assignments = 0;
         for (index, row) in mappings.iter().enumerate() {
             if row.get("inputType").and_then(Value::as_str) != Some("AnalogInput") {
+                continue;
+            }
+            if row
+                .get("inputID")
+                .and_then(Value::as_str)
+                .is_some_and(|input| !family.admits_input(input))
+            {
+                skipped_key_assignments += 1;
                 continue;
             }
             if let Some(key) = saved_key(row)
@@ -136,16 +146,26 @@ impl Synapse4File {
                 keys.push(key);
             }
         }
+        let mapped_extras = family.supports_saved_lighting_and_game_mode();
         let mut keyboard = ImportedKeyboardProfile::HuntsmanV3Pro {
+            family,
             actuation: SavedKeyboardActuation {
                 profile,
                 continuous_rapid_trigger,
                 keys,
             },
             snap_tap,
-            brightness: profile_brightness(payload, "brightness")?,
-            quick_effect: profile_effect_for(payload, SavedEffectLimits::HUNTSMAN_V3_PRO),
-            game_mode: payload.get("gamingMode").and_then(saved_game_mode),
+            brightness: if mapped_extras {
+                profile_brightness(payload, "brightness")?
+            } else {
+                None
+            },
+            quick_effect: mapped_extras
+                .then(|| profile_effect_for(payload, SavedEffectLimits::HUNTSMAN_V3_PRO))
+                .flatten(),
+            game_mode: mapped_extras
+                .then(|| payload.get("gamingMode").and_then(saved_game_mode))
+                .flatten(),
         };
         let macro_assignments = keyboard.macro_ids().count();
         let macros = self.link_keyboard_macros(&mut keyboard)?;
@@ -156,17 +176,19 @@ impl Synapse4File {
         Ok(HuntsmanProfileImport {
             bundle,
             skipped_macro_assignments,
+            skipped_key_assignments,
         })
     }
 
-    fn require_huntsman_v3_pro(&self) -> io::Result<()> {
-        if self.product_id != HUNTSMAN_V3_PRO_PROFILE_PRODUCT || self.category != "KEYBOARD" {
-            return Err(io::Error::new(
-                io::ErrorKind::InvalidInput,
-                "Expected a Huntsman V3 Pro keyboard export (Synapse product 678)",
-            ));
-        }
-        Ok(())
+    fn require_huntsman_v3_pro(&self) -> io::Result<AnalogKeyboardModel> {
+        AnalogKeyboardModel::from_product(self.product_id)
+            .filter(|_| self.category == "KEYBOARD")
+            .ok_or_else(|| {
+                io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "Expected a supported Huntsman analogue keyboard export",
+                )
+            })
     }
 }
 

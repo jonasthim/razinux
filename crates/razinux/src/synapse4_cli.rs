@@ -324,6 +324,9 @@ pub(super) fn prepare_huntsman_v3_pro(args: &[OsString]) -> ExitCode {
         "Huntsman V3 Pro",
         |file, index| {
             let import = file.draft_huntsman_profile_report(index)?;
+            if import.skipped_key_assignments > 0 {
+                eprintln!("Skipped {} key assignments", import.skipped_key_assignments);
+            }
             if import.skipped_macro_assignments > 0 {
                 eprintln!(
                     "Skipped {} macro assignments",

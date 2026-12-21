@@ -8480,3 +8480,101 @@ fn cobra_pro_imports_linked_macros_and_deduplicates_shared_records() {
             .contains("Conflicting macro records")
     );
 }
+
+#[test]
+fn modern_huntsman_saved_profiles_preserve_model_and_measured_settings() {
+    use SavedKeyboardLayer::{Base, Second};
+    use razinux_core::workspace::{
+        AnalogKeyboardModel, ImportedKeyboardProfile, SavedKeyboardLayer,
+    };
+
+    for (fixture, expected, key_count) in [
+        (
+            include_bytes!("fixtures/huntsman-8khz-saved-profile.synapse4").as_slice(),
+            AnalogKeyboardModel::HuntsmanV3Pro8Khz,
+            102,
+        ),
+        (
+            include_bytes!("fixtures/huntsman-signature-saved-profile.synapse4").as_slice(),
+            AnalogKeyboardModel::HuntsmanSignatureEdition,
+            82,
+        ),
+        (
+            include_bytes!("fixtures/huntsman-analogue-720.synapse4").as_slice(),
+            AnalogKeyboardModel::HuntsmanV3ProTenkeyless8Khz,
+            82,
+        ),
+        (
+            include_bytes!("fixtures/huntsman-analogue-721.synapse4").as_slice(),
+            AnalogKeyboardModel::HuntsmanV3ProMini8Khz,
+            59,
+        ),
+        (
+            include_bytes!("fixtures/huntsman-analogue-740.synapse4").as_slice(),
+            AnalogKeyboardModel::HuntsmanV3HeMagneticMini,
+            66,
+        ),
+        (
+            include_bytes!("fixtures/huntsman-analogue-741.synapse4").as_slice(),
+            AnalogKeyboardModel::HuntsmanV3Tenkeyless8Khz,
+            85,
+        ),
+        (
+            include_bytes!("fixtures/huntsman-analogue-746.synapse4").as_slice(),
+            AnalogKeyboardModel::HuntsmanV3HeMagneticTenkeyless,
+            85,
+        ),
+    ] {
+        let file = Synapse4File::from_bytes(fixture).unwrap();
+        let report = file.draft_huntsman_profile_report(0).unwrap();
+        assert_eq!(report.skipped_key_assignments, 0);
+        assert_eq!(report.skipped_macro_assignments, 0);
+        assert!(report.bundle.profile.devices.is_empty());
+        let keyboard = report
+            .bundle
+            .profile
+            .imported_keyboards
+            .values()
+            .next()
+            .unwrap();
+        assert_eq!(keyboard.analog_family(), Some(expected));
+        assert_eq!(keyboard.name(), expected.name());
+        assert_eq!(expected.input_usages().len(), key_count);
+        assert!(keyboard.brightness().is_none());
+        assert!(keyboard.quick_effect().is_none());
+        assert!(keyboard.game_mode().is_none());
+        let ImportedKeyboardProfile::HuntsmanV3Pro {
+            actuation,
+            snap_tap,
+            ..
+        } = keyboard
+        else {
+            panic!("expected a Huntsman profile");
+        };
+        assert_eq!(actuation.keys.len(), 4);
+        assert_eq!(actuation.continuous_rapid_trigger, Some(true));
+        let pair = snap_tap.as_ref().unwrap();
+        assert!(pair.enabled);
+        assert_eq!((&*pair.first_key, &*pair.second_key), ("KEY_E", "KEY_F"));
+        for (layer, primary, secondary) in [(Base, 49140, 65520), (Second, 19656, 58968)] {
+            let a = actuation
+                .keys
+                .iter()
+                .find(|row| row.input_id == "KEY_A" && row.layer == layer)
+                .unwrap();
+            assert_eq!(a.thresholds[0].as_ref().unwrap().actuation, primary);
+            assert_eq!(a.thresholds[1].as_ref().unwrap().actuation, secondary);
+            assert_eq!(a.stage_assignments.iter().flatten().count(), 2);
+            let e = actuation
+                .keys
+                .iter()
+                .find(|row| row.input_id == "KEY_E" && row.layer == layer)
+                .unwrap();
+            assert_eq!(e.thresholds[0].as_ref().unwrap().actuation, 32760);
+            assert!(e.rapid_trigger.is_some());
+        }
+        let serialized = serde_json::to_vec(keyboard).unwrap();
+        let restored: ImportedKeyboardProfile = serde_json::from_slice(&serialized).unwrap();
+        assert_eq!(&restored, keyboard);
+    }
+}

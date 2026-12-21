@@ -603,3 +603,9 @@ The [additional BlackWidow V4 variants investigation](research/remaining-digital
 The [additional BlackWidow V4 lighting investigation](research/remaining-digital-keyboards-vi-lighting.md) verifies saved brightness and twelve model-specific quick effects for the Pro, Low-profile HyperSpeed, Low-profile Tenkeyless HyperSpeed and Tenkeyless HyperSpeed profiles. Pro 75% Lighting, per-key layers, live sampling and physical application remain pending.
 
 The [current SVG-based keyboard layout investigation](research/modern-svg-digital-keyboards.md) verifies saved ordinary-key editing for Pro Type Ergo, Reclusa X Mini and BlackWidow V4 75% Xbox. Global Game mode, Lighting, special controls and physical application remain pending.
+
+The [current Chroma renderer investigation](research/modern-chroma-keyboard-lighting.md) verifies saved brightness and twelve quick effects for BlackWidow V4 Pro 75%, Reclusa X Mini and BlackWidow V4 75% Xbox. Pro Type Ergo uses a shared device-level lighting contract. Per-key layers, live sampling and physical application remain pending.
+
+The [modern Huntsman analogue profile investigation](research/modern-huntsman-analogue.md) extends the saved Keys editor to Huntsman V3 Pro 8KHz and Huntsman Signature Edition. Both measured US layouts, two-stage key assignments, Rapid Trigger, Continuous Rapid Trigger and Snap Tap are available for saved profiles. Lighting, Game mode, special controls and device application remain pending.
+
+The [additional modern analogue keyboard investigation](research/additional-modern-huntsman-analogue.md) extends the saved Keys editor to Huntsman V3 Pro Tenkeyless 8KHz, Pro Mini 8KHz, HE Magnetic Mini 65% 8KHz, V3 Tenkeyless 8KHz and HE Magnetic Tenkeyless 8KHz. Their standard saved analogue settings and measured US physical layouts are covered. Additional controls, dynamic sensitivity modes, Lighting, Game mode and hardware application remain pending.

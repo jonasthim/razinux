@@ -363,10 +363,16 @@ fn preview(
         .iter()
         .map(|key| (key.usage, key.definition.name.clone()))
         .collect();
-    let geometry = saved.digital_family().map_or_else(
-        || standard_geometry,
-        keyboard_geometry::saved_digital_geometry,
-    );
+    let geometry = if let Some(model) = saved.digital_family() {
+        keyboard_geometry::saved_digital_geometry(model)
+    } else if let Some(model) = saved
+        .analog_family()
+        .filter(|model| *model != razinux_core::workspace::AnalogKeyboardModel::HuntsmanV3Pro)
+    {
+        keyboard_geometry::saved_analog_geometry(model)
+    } else {
+        standard_geometry
+    };
     names.extend(
         geometry
             .iter()
@@ -379,6 +385,10 @@ fn preview(
                 && saved
                     .digital_family()
                     .is_none_or(|model| model.input_usages().contains(&key.usage))
+                && saved.analog_family().is_none_or(|model| {
+                    model == razinux_core::workspace::AnalogKeyboardModel::HuntsmanV3Pro
+                        || model.input_usages().contains(&key.usage)
+                })
         })
         .map(|key| key.usage.to_string())
         .collect();
