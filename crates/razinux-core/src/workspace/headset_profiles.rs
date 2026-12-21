@@ -49,10 +49,6 @@ impl SavedHeadsetModel {
         }
     }
 
-    pub fn supports_saved_microphone_equalizer(self) -> bool {
-        !matches!(self, Self::BlackSharkV2Pro2020 | Self::BlackSharkV2Pro2023)
-    }
-
     pub fn enhancements_exclusive(self) -> bool {
         self == Self::KrakenV4
     }
@@ -479,7 +475,6 @@ impl SavedMicrophoneEqMode {
     pub const fn choices(model: SavedHeadsetModel) -> &'static [Self] {
         match model {
             SavedHeadsetModel::KrakenV4 => &Self::PRESETS,
-            SavedHeadsetModel::BlackSharkV2Pro2020 | SavedHeadsetModel::BlackSharkV2Pro2023 => &[],
             _ => &Self::EDITABLE,
         }
     }
@@ -502,16 +497,20 @@ impl SavedMicrophoneEqMode {
         Some(match (model, self) {
             (_, Self::Default | Self::Custom) => [0; 10],
             (BlackSharkV2HyperSpeed, Self::MicBoost) => [2, 4, 6, 7, 7, 7, 7, 6, 4, 2],
-            (KrakenV3Pro, Self::MicBoost) => [0, 2, 3, 4, 5, 5, 5, 4, 3, 1],
-            (KrakenV4, Self::MicBoost) => [1, 2, 2, 3, 3, 3, 3, 3, 2, 1],
-            (BlackSharkV2HyperSpeed | KrakenV3Pro, Self::Broadcast) => {
-                [4, 4, 4, 3, -2, -7, -4, -2, -3, -5]
+            (KrakenV3Pro | BlackSharkV2Pro2020 | BlackSharkV2Pro2023, Self::MicBoost) => {
+                [0, 2, 3, 4, 5, 5, 5, 4, 3, 1]
             }
+            (KrakenV4, Self::MicBoost) => [1, 2, 2, 3, 3, 3, 3, 3, 2, 1],
+            (
+                BlackSharkV2HyperSpeed | KrakenV3Pro | BlackSharkV2Pro2020 | BlackSharkV2Pro2023,
+                Self::Broadcast,
+            ) => [4, 4, 4, 3, -2, -7, -4, -2, -3, -5],
             (KrakenV4, Self::Broadcast) => [2, 1, 0, -2, -2, -2, -1, 0, 0, 0],
             (BlackSharkV2HyperSpeed, Self::Conference) => [-8, -6, -5, -3, -1, 1, 3, 2, 1, 0],
-            (KrakenV3Pro, Self::Conference) => [-8, -7, -5, -3, -1, 1, 3, 2, 1, 0],
+            (KrakenV3Pro | BlackSharkV2Pro2020 | BlackSharkV2Pro2023, Self::Conference) => {
+                [-8, -7, -5, -3, -1, 1, 3, 2, 1, 0]
+            }
             (KrakenV4, Self::Conference) => [-6, -4, -2, 0, 1, 2, 2, 2, 2, 1],
-            (BlackSharkV2Pro2020 | BlackSharkV2Pro2023, _) => return None,
         })
     }
 }
@@ -593,12 +592,6 @@ impl ImportedHeadsetProfile {
         if !self.playback_equalizer.validate(self.model) {
             return Err(WorkspaceError::Invalid(
                 "Invalid imported headset equaliser".into(),
-            ));
-        }
-        if !self.model.supports_saved_microphone_equalizer() && self.microphone_equalizer.is_some()
-        {
-            return Err(WorkspaceError::Invalid(
-                "Saved microphone equaliser is unavailable for this model".into(),
             ));
         }
         if self

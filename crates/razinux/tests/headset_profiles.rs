@@ -481,6 +481,8 @@ fn saved_microphone_equalizer_matches_measured_presets_and_custom_edits() {
         (REFERENCE[0].0, 1390, REFERENCE[0].1),
         (REFERENCE[1].0, 1387, REFERENCE[1].1),
         (REFERENCE[2].0, 1325, REFERENCE[2].1),
+        (BLACKSHARK_REFERENCE[0].0, 1320, BLACKSHARK_REFERENCE[0].1),
+        (BLACKSHARK_REFERENCE[1].0, 1365, BLACKSHARK_REFERENCE[1].1),
     ] {
         let stock = Synapse4File::from_bytes(stock)
             .unwrap()
@@ -508,7 +510,13 @@ fn saved_microphone_equalizer_matches_measured_presets_and_custom_edits() {
             assert!(equalizer.select_mode(model, Default));
             expected.push(equalizer.clone());
             let mut custom = equalizer.gains(model).unwrap();
-            custom[2] = -12;
+            let first_edited_band = match model {
+                SavedHeadsetModel::BlackSharkV2Pro2020 | SavedHeadsetModel::BlackSharkV2Pro2023 => {
+                    0
+                }
+                _ => 2,
+            };
+            custom[first_edited_band] = -12;
             assert!(equalizer.set_gains(model, custom));
             expected.push(equalizer.clone());
             custom[9] = 12;

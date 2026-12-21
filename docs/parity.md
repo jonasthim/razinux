@@ -639,3 +639,5 @@ The [BlackShark V2 Pro saved playback EQ investigation](research/blackshark-v2-p
 The [BlackShark V2 Pro playback enhancement investigation](research/blackshark-v2-pro-saved-playback-enhancements.md) adds saved independent playback enhancement controls to both generations. Microphone controls and endpoint application remain pending.
 
 The [BlackShark V2 Pro saved microphone investigation](research/blackshark-v2-pro-saved-microphone.md) adds saved sidetone and microphone enhancements to both generations. Microphone EQ, input sensitivity, actual monitoring and Linux DSP equivalence remain pending.
+
+The [BlackShark V2 Pro saved microphone EQ investigation](research/blackshark-v2-pro-saved-microphone-eq.md) adds the five original renderer modes and editable ten-band custom settings for both generations. The 1320 middleware factory and renderer expose different band frequencies. Physical DSP equivalence remains pending.
