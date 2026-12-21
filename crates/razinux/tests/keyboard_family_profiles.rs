@@ -298,6 +298,13 @@ fn original_keyboard_exports_reopen_with_the_correct_family_and_assignments() {
             include_bytes!("fixtures/keyboard-family-stock-2595.synapse4").as_slice(),
             include_bytes!("fixtures/keyboard-family-edited-2595.synapse4").as_slice(),
         ),
+        (
+            599,
+            DigitalKeyboardModel::HuntsmanMini,
+            59,
+            include_bytes!("fixtures/keyboard-family-stock-599.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-599.synapse4").as_slice(),
+        ),
     ] {
         for (is_edited, bytes) in [(false, stock), (true, edited)] {
             let file = Synapse4File::from_bytes(bytes).unwrap();

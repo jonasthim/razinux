@@ -48,6 +48,7 @@ The 0.1.50 release consolidates saved Lighting for twenty-two more mouse product
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.62](docs/releases/v0.1.62.md) | Saved ordinary keys, both layers, macro links and common Game mode settings for the US Huntsman Mini. | Lighting, Fn+Z, Japanese layout and physical application remain pending. |
 | [0.1.61](docs/releases/v0.1.61.md) | Saved brightness and model-specific effects for BlackWidow Lite, Pro Type and both Turret keyboards. | Physical device application, per-key layers and live audio or screen sampling remain pending. |
 | [0.1.60](docs/releases/v0.1.60.md) | Saved ordinary keys, both layers and macro links for BlackWidow Lite, Pro Type and both Turret keyboards. | Physical device application, lighting and special keys remain pending. |
 | [0.1.59](docs/releases/v0.1.59.md) | Saved brightness and model-specific quick effects for five further Ornata, Huntsman and BlackWidow products. | Physical device application, per-key layers and live audio or screen sampling remain pending. |

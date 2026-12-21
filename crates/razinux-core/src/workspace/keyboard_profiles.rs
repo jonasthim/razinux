@@ -88,6 +88,7 @@ pub enum DigitalKeyboardModel {
     ProType,
     TurretXboxOne,
     TurretGearsOfWar5,
+    HuntsmanMini,
 }
 
 impl DigitalKeyboardModel {
@@ -134,6 +135,7 @@ impl DigitalKeyboardModel {
             585 => Some(Self::ProType),
             574 => Some(Self::TurretXboxOne),
             2595 => Some(Self::TurretGearsOfWar5),
+            599 => Some(Self::HuntsmanMini),
             _ => None,
         }
     }
@@ -181,15 +183,16 @@ impl DigitalKeyboardModel {
             Self::ProType => "Razer Pro Type",
             Self::TurretXboxOne => "Turret Keyboard Xbox One Edition",
             Self::TurretGearsOfWar5 => "Turret Keyboard Gears Of War 5 Edition",
+            Self::HuntsmanMini => "Razer Huntsman Mini",
         }
     }
 
     pub fn supports_saved_brightness(self) -> bool {
-        !matches!(self, Self::HuntsmanElite)
+        !matches!(self, Self::HuntsmanElite | Self::HuntsmanMini)
     }
 
     pub fn supports_saved_effects(self) -> bool {
-        !matches!(self, Self::HuntsmanElite)
+        !matches!(self, Self::HuntsmanElite | Self::HuntsmanMini)
     }
 
     pub fn saved_effect_limits(self) -> SavedEffectLimits {
@@ -252,10 +255,16 @@ impl DigitalKeyboardModel {
             }
             Self::BlackWidowV3MiniHyperSpeed => MINI_DIGITAL_INPUTS,
             Self::BlackWidowV475 => COMPACT_DIGITAL_INPUTS,
+            Self::HuntsmanMini => HUNTSMAN_MINI_DIGITAL_INPUTS,
         }
     }
 }
 
+const HUNTSMAN_MINI_DIGITAL_INPUTS: &[u8] = &[
+    4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
+    29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 51, 52, 54,
+    55, 56, 57, 101, 224, 225, 226, 228, 229, 230,
+];
 const FULL_SIZE_DIGITAL_INPUTS: &[u8] = &[
     4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
     29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 51, 52, 53,

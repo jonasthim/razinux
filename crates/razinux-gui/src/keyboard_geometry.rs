@@ -186,6 +186,7 @@ pub(crate) fn saved_digital_geometry(
     let positions = match model {
         DigitalKeyboardModel::BlackWidowV3MiniHyperSpeed => MINI_POSITIONS,
         DigitalKeyboardModel::BlackWidowV475 => COMPACT_POSITIONS,
+        DigitalKeyboardModel::HuntsmanMini => HUNTSMAN_MINI_POSITIONS,
         DigitalKeyboardModel::TurretXboxOne | DigitalKeyboardModel::TurretGearsOfWar5 => {
             TURRET_POSITIONS
         }
@@ -234,6 +235,70 @@ pub(crate) fn saved_digital_geometry(
 // display-only controls at usage 0 and 227 have no admitted input mapping.
 type PhysicalKeyPosition = (u8, f32, f32, f32, f32);
 // The Turret uses the measured compact tenkeyless layout, including its display-only Fn key.
+// The original US Huntsman Mini uses a five-row, fifteen-key-wide layout.
+const HUNTSMAN_MINI_POSITIONS: &[PhysicalKeyPosition] = &[
+    (41, 0.00, 0.00, 1.00, 1.00),
+    (30, 1.00, 0.00, 1.00, 1.00),
+    (31, 2.00, 0.00, 1.00, 1.00),
+    (32, 3.00, 0.00, 1.00, 1.00),
+    (33, 4.00, 0.00, 1.00, 1.00),
+    (34, 5.00, 0.00, 1.00, 1.00),
+    (35, 6.00, 0.00, 1.00, 1.00),
+    (36, 7.00, 0.00, 1.00, 1.00),
+    (37, 8.00, 0.00, 1.00, 1.00),
+    (38, 9.00, 0.00, 1.00, 1.00),
+    (39, 10.00, 0.00, 1.00, 1.00),
+    (45, 11.00, 0.00, 1.00, 1.00),
+    (46, 12.00, 0.00, 1.00, 1.00),
+    (42, 13.00, 0.00, 2.00, 1.00),
+    (43, 0.00, 1.00, 1.50, 1.00),
+    (20, 1.50, 1.00, 1.00, 1.00),
+    (26, 2.50, 1.00, 1.00, 1.00),
+    (8, 3.50, 1.00, 1.00, 1.00),
+    (21, 4.50, 1.00, 1.00, 1.00),
+    (23, 5.50, 1.00, 1.00, 1.00),
+    (28, 6.50, 1.00, 1.00, 1.00),
+    (24, 7.50, 1.00, 1.00, 1.00),
+    (12, 8.50, 1.00, 1.00, 1.00),
+    (18, 9.50, 1.00, 1.00, 1.00),
+    (19, 10.50, 1.00, 1.00, 1.00),
+    (47, 11.50, 1.00, 1.00, 1.00),
+    (48, 12.50, 1.00, 1.00, 1.00),
+    (49, 13.50, 1.00, 1.50, 1.00),
+    (57, 0.00, 2.00, 1.75, 1.00),
+    (4, 1.75, 2.00, 1.00, 1.00),
+    (22, 2.75, 2.00, 1.00, 1.00),
+    (7, 3.75, 2.00, 1.00, 1.00),
+    (9, 4.75, 2.00, 1.00, 1.00),
+    (10, 5.75, 2.00, 1.00, 1.00),
+    (11, 6.75, 2.00, 1.00, 1.00),
+    (13, 7.75, 2.00, 1.00, 1.00),
+    (14, 8.75, 2.00, 1.00, 1.00),
+    (15, 9.75, 2.00, 1.00, 1.00),
+    (51, 10.75, 2.00, 1.00, 1.00),
+    (52, 11.75, 2.00, 1.00, 1.00),
+    (40, 12.75, 2.00, 2.25, 1.00),
+    (225, 0.00, 3.00, 2.25, 1.00),
+    (29, 2.25, 3.00, 1.00, 1.00),
+    (27, 3.25, 3.00, 1.00, 1.00),
+    (6, 4.25, 3.00, 1.00, 1.00),
+    (25, 5.25, 3.00, 1.00, 1.00),
+    (5, 6.25, 3.00, 1.00, 1.00),
+    (17, 7.25, 3.00, 1.00, 1.00),
+    (16, 8.25, 3.00, 1.00, 1.00),
+    (54, 9.25, 3.00, 1.00, 1.00),
+    (55, 10.25, 3.00, 1.00, 1.00),
+    (56, 11.25, 3.00, 1.00, 1.00),
+    (229, 12.25, 3.00, 2.75, 1.00),
+    (224, 0.00, 4.00, 1.25, 1.00),
+    (227, 1.25, 4.00, 1.25, 1.00),
+    (226, 2.50, 4.00, 1.25, 1.00),
+    (44, 3.75, 4.00, 6.25, 1.00),
+    (230, 10.00, 4.00, 1.25, 1.00),
+    (0, 11.25, 4.00, 1.25, 1.00),
+    (101, 12.50, 4.00, 1.25, 1.00),
+    (228, 13.75, 4.00, 1.25, 1.00),
+];
 const TURRET_POSITIONS: &[PhysicalKeyPosition] = &[
     (41, 0.00, 0.00, 1.00, 1.00),
     (58, 2.00, 0.00, 1.00, 1.00),
@@ -678,6 +743,7 @@ fn saved_digital_geometry_matches_each_measured_layout() {
         DigitalKeyboardModel::ProType,
         DigitalKeyboardModel::TurretXboxOne,
         DigitalKeyboardModel::TurretGearsOfWar5,
+        DigitalKeyboardModel::HuntsmanMini,
     ] {
         let keys = saved_digital_geometry(model);
         let editable: BTreeSet<_> = keys
