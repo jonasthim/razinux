@@ -52,6 +52,11 @@ The 0.1.122 release consolidates eight milestones with saved playback EQ and spa
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.127](docs/releases/v0.1.127.md) | Saved spatial audio for both Leviathan V2 variants with coupled EQ reapplication. | Physical spatial rendering pending. |
+| [0.1.126](docs/releases/v0.1.126.md) | Saved playback equaliser for both Leviathan V2 products. | Physical speaker application pending. |
+| [0.1.125](docs/releases/v0.1.125.md) | Reconstructed Nommo V2 subwoofer report codec. | Physical transport and readback pending. |
+| [0.1.124](docs/releases/v0.1.124.md) | Corrected saved Nommo device classification in the desktop side pane. | Saved audio editor retained. |
+| [0.1.123](docs/releases/v0.1.123.md) | Saved subwoofer level for Nommo V2 Pro and Nommo V2. | Physical subwoofer application pending. |
 | [0.1.122](docs/releases/v0.1.122.md) | Saved spatial audio for Nommo V2 X with its coupled EQ behaviour. | Physical spatial rendering pending. |
 | [0.1.121](docs/releases/v0.1.121.md) | Saved spatial audio for Nommo V2 Pro and Nommo V2. | Physical spatial rendering pending. |
 | [0.1.120](docs/releases/v0.1.120.md) | Saved playback EQ for all three Nommo V2 speakers. | Physical routing and application pending. |

@@ -52,8 +52,7 @@ impl DesktopApp {
         let Some(headset) = profile.imported_headsets.get(&device) else {
             return false;
         };
-        if let Some(route) =
-            chrome::saved_headset_side(ui, window, profile, device, headset.model.name())
+        if let Some(route) = chrome::saved_headset_side(ui, window, profile, device, headset.model)
         {
             self.navigate(route);
         }

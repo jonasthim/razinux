@@ -705,3 +705,9 @@ The [Nommo V2 saved playback equaliser investigation](research/nommo-v2-saved-pl
 The [Nommo V2 spatial audio investigation](research/nommo-v2-saved-spatial-audio.md) adds saved spatial audio for the V2 Pro and V2 speakers, preserving their saved equaliser banks. Physical spatial rendering remains pending.
 
 The [Nommo V2 X coupled spatial investigation](research/nommo-v2-x-coupled-spatial-audio.md) adds its saved spatial setting and the Standard EQ reapplication. Physical spatial rendering remains pending.
+
+The [Nommo V2 subwoofer investigation](research/nommo-v2-saved-subwoofer.md) adds saved subwoofer level for the V2 Pro and V2 speakers. The [subwoofer report investigation](research/nommo-v2-subwoofer-transport.md) establishes the offline packet codec. Physical firmware-gated application remains pending.
+
+The [Leviathan V2 playback equaliser investigation](research/leviathan-v2-saved-playback-eq.md) adds saved EQ for both products. Physical speaker application remains pending.
+
+The [Leviathan V2 spatial audio investigation](research/leviathan-v2-saved-spatial-audio.md) adds saved spatial audio and the measured Standard EQ reapplication. Physical spatial rendering remains pending.
