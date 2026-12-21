@@ -1,0 +1,13 @@
+{
+  "productId": 89,
+  "deviceName": "Razer Lancehead",
+  "category": "MOUSE",
+  "profiles": [
+    {
+      "name": "Stock 89",
+      "payload": "eyJndWlkIjoiZml4dHVyZS04OSIsIm5hbWUiOiJTdG9jayA4OSIsImRwaSI6eyJ4IjoxODAwLCJ5IjoxODAwfSwiYnJpZ2h0bmVzcyI6eyJpc0VuYWJsZWQiOnRydWUsInZhbHVlIjoxMDB9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyJ9LCJyZWdpb25JZCI6MH0sImRwaVN0YWdlcyI6eyJzdGFnZXMiOlt7IngiOjgwMCwieSI6ODAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9LHsieCI6MTgwMCwieSI6MTgwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfSx7IngiOjQ1MDAsInkiOjQ1MDAsImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZX0seyJ4Ijo5MDAwLCJ5Ijo5MDAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9LHsieCI6MTYwMDAsInkiOjE2MDAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9XSwiYWN0aXZlIjoyLCJlbmFibGUiOnRydWUsImNvdW50Ijo1fSwicG9sbGluZ1JhdGUiOjUwMCwicG9sbGluZ1JhdGVXaXJlbGVzcyI6NTAwLCJtYXBwaW5ncyI6W119",
+      "hash": "82a368d84ff461c006b026561143c56b"
+    }
+  ],
+  "macros": []
+}

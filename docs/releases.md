@@ -2328,3 +2328,20 @@ The product page was deployed from Pages commit `0945877b7ff439c39bd5164e31d8b99
 [Nonpublishing preview](https://github.com/jonasthim/razinux/actions/runs/50689827061) ·
 [Publication](https://github.com/jonasthim/razinux/actions/runs/50690106815) ·
 [Product page](https://razinux.thim.dev/)
+
+## Verified 0.1.43 release
+
+The regular release adds saved Buttons and macro editing for twenty-five more mouse catalogue products, including four explicit wheel-mode editors. All twenty-nine exact packaged desktop trials passed and the PR and main packaged executables matched byte for byte. The AppImage upgrade retired the protocol 106 resident and reopened the workspace using protocol 108. The binary AUR recipe rebuilt against the accepted Arch package. All ten public downloads matched the accepted build of `dd2d22c7b7719d58b0d23a3a735b48bcf1720d3d`.
+
+- Packaged desktop acceptance SHA-256 `3c7ce07c35b8bdab5606a5f740bc2061d02fa6b68b34193ead7b701666fd5d80`.
+- AppImage upgrade receipt SHA-256 `445445c53e5c9e9b3b4677322ed9b95e2a858457e56509e80b27a14c4ffc36d9`.
+- Public download verification SHA-256 `36b021582653a2422a90dbedd760d46f72fd268a9e02aa02b5ad513a55d54033`.
+
+The product page was deployed from Pages commit `5171bfafa61f1fe536c52077cfebf80522863cb1`. Its live HTTPS HTML SHA-256 `783e98f30024b248fa96ae915bacdd7b494017ec07bc592d45c9c40023a42a8d` matched the source with 91 device cards. Physical application and firmware defaults remain pending.
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.43) ·
+[Release notes](releases/v0.1.43.md) ·
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/50690478882) ·
+[Nonpublishing preview](https://github.com/jonasthim/razinux/actions/runs/50692093955) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/50692714999) ·
+[Product page](https://razinux.thim.dev/)

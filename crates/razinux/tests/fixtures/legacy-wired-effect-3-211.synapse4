@@ -1,0 +1,13 @@
+{
+  "productId": 211,
+  "deviceName": "Mira",
+  "category": "MOUSE",
+  "profiles": [
+    {
+      "name": "Stock 211",
+      "payload": "eyJndWlkIjoiZml4dHVyZS0yMTEiLCJuYW1lIjoiU3RvY2sgMjExIiwiZHBpIjp7IngiOjE2MDAsInkiOjE2MDB9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMzfSwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJxdWlja0VmZmVjdHMiOnsic2VsZWN0ZWRFZmZlY3RJZCI6Mywic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7fSwicmVnaW9uSWQiOjB9LCJsZWRQb3dlclNldHRpbmdzIjp7ImlkbGVTdGF0ZSI6MSwiaWRsZVZhbHVlIjo2MH0sImxvd1Bvd2VyTW9kZSI6NSwibWFwcGluZ3MiOltdLCJkcGlTdGFnZXMiOnsic3RhZ2VzIjpbeyJ4Ijo0MDAsInkiOjQwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfSx7IngiOjgwMCwieSI6ODAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9LHsieCI6MTYwMCwieSI6MTYwMCwiaW5kZXBlbmRlbnQiOmZhbHNlLCJ2aXNpYmxlIjp0cnVlfSx7IngiOjMyMDAsInkiOjMyMDAsImluZGVwZW5kZW50IjpmYWxzZSwidmlzaWJsZSI6dHJ1ZX0seyJ4Ijo2NDAwLCJ5Ijo2NDAwLCJpbmRlcGVuZGVudCI6ZmFsc2UsInZpc2libGUiOnRydWV9XSwiYWN0aXZlIjozLCJlbmFibGUiOnRydWUsImNvdW50Ijo1fSwicG9sbGluZ1JhdGVXaXJlbGVzcyI6MTAwMCwicG9sbGluZ1JhdGUiOjEwMDAsInNtYXJ0RGltbWluZyI6eyJ2YWx1ZSI6MjUsImlzRW5hYmxlZCI6dHJ1ZX19",
+      "hash": "7d3f813cbacf734d0a99c6d98579c16d"
+    }
+  ],
+  "macros": []
+}

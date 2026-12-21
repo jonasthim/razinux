@@ -44,10 +44,14 @@ wired plates and the twelve-button plate through the linked receiver.
 
 ## What you can use today
 
-The 0.1.41 release consolidates development milestones 0.1.38–0.1.40 with saved Performance for thirty additional mouse products. The 0.1.37 release consolidates development milestones 0.1.34–0.1.36 for nine older wired mouse variants. The preceding 0.1.33 release consolidated milestones 0.1.19–0.1.32. The linked notes retain each milestone’s validation scope.
+The 0.1.43 release consolidates the saved Buttons editors for twenty-five additional mice. The 0.1.41 release consolidates development milestones 0.1.38–0.1.40 with saved Performance for thirty additional mouse products. The 0.1.37 release consolidates development milestones 0.1.34–0.1.36 for nine older wired mouse variants. The preceding 0.1.33 release consolidated milestones 0.1.19–0.1.32. The linked notes retain each milestone’s validation scope.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.50](docs/releases/v0.1.50.md) | Saved quick effects for both Pro Click V2 application profiles, with independent effects and optional original values. | Device-level brightness, DPI and physical application remain pending. |
+| [0.1.49](docs/releases/v0.1.49.md) | Saved quick effects for Basilisk V4 Pro, V4 HyperSpeed and Krakoff, with brightness for both Basilisk variants. | Physical device application and receiver lighting remain pending. |
+| [0.1.48](docs/releases/v0.1.48.md) | Saved brightness and quick effects for seven additional modern mouse models, including rotational Wave. | Physical device application and receiver lighting remain pending. |
+| [0.1.47](docs/releases/v0.1.47.md) | Saved brightness and model-specific quick effects for ten additional older mouse products. | Physical device application, receiver lighting and active Audio Meter processing remain pending. |
 | [0.1.46](docs/releases/v0.1.46.md) | Saved Pro Click V2 application-profile Buttons and optional application polling fields, with ordinary chords from the combined editor. | Separate device-level settings, physical application and advanced actions remain pending. |
 | [0.1.45](docs/releases/v0.1.45.md) | Saved Buttons for Naga V3 Pro with distinct 2-, 6- and 12-button plate mappings on both layers. | Physical device application, plate detection and advanced action types remain pending. |
 | [0.1.44](docs/releases/v0.1.44.md) | Saved Buttons for four further mouse products, with dedicated second-layer holds, fixed wheel-mode controls and stored AI prompt assignments. | Physical device application, AI launching and advanced assignment types remain pending. |

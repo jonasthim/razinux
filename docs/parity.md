@@ -547,3 +547,13 @@ The [Naga V3 Pro Buttons investigation](research/naga-v3-saved-buttons.md) prese
 The regular [0.1.41 release](releases.md#verified-0141-release) passed 68 isolated packaged desktop trials, verified the AppImage upgrade and binary AUR payload, and published all ten byte-matched assets. The product page lists 91 device cards. These software and packaging checks leave the physical application scope unchanged.
 
 The [Pro Click V2 application-profile investigation](research/pro-click-v2-application-profiles.md) adds saved Buttons and macro editing for both models, preserves optional application polling fields, and retains the absence of device-level settings. Device-level Performance, physical application and advanced assignment types remain pending.
+
+The regular [0.1.43 release](releases.md#verified-0143-release) passed 29 packaged desktop trials for twenty-five additional saved Buttons editors and four wheel-mode choices, verified AppImage upgrade and AUR packaging, and published all ten byte-matched assets.
+
+The [additional older mouse Lighting investigation](research/remaining-older-mouse-lighting.md) adds saved brightness and model-specific quick effects for ten more mouse products. Physical application, receiver behavior and active Audio Meter processing remain pending.
+
+The [additional modern mouse Lighting investigation](research/remaining-modern-mouse-lighting.md) adds saved brightness and measured quick effects for seven more mouse products. Five include rotational Wave, Starlight and Tidal. Physical application, receiver behavior and active Audio Meter processing remain pending.
+
+The [additional lazy Lighting view investigation](research/remaining-lazy-mouse-lighting.md) adds saved quick effects for three further mouse products and saved brightness for two. Product 221 retains its absence of a saved brightness field. Physical application, receiver behavior and active Audio Meter processing remain pending.
+
+The [Pro Click V2 application-profile lighting investigation](research/pro-click-application-lighting.md) distinguishes the two models’ nested quick effects from their device-level brightness. Saved quick effects are editable independently per application profile. Device-level brightness, DPI and physical application remain pending.

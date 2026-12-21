@@ -470,7 +470,6 @@ fn valid_imported_mouse_settings(mouse: &super::ImportedMouseProfile) -> bool {
             && mouse.performance.is_none()
             && mouse.brightness.is_none()
             && mouse.smart_dimming.is_none()
-            && mouse.quick_effect.is_none()
             && mouse.scroll_wheel.is_none()
             && mouse.naga_v2_wheel.is_none()
             && mouse.sensor.is_none()
