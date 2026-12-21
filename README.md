@@ -48,6 +48,7 @@ The 0.1.43 release consolidates the saved Buttons editors for twenty-five additi
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.51](docs/releases/v0.1.51.md) | Saved device-level brightness defaults for both Pro Click V2 models, independently of application effects. | Physical device pairing and application, device-level DPI and active lighting remain pending. |
 | [0.1.50](docs/releases/v0.1.50.md) | Saved quick effects for both Pro Click V2 application profiles, with independent effects and optional original values. | Device-level brightness, DPI and physical application remain pending. |
 | [0.1.49](docs/releases/v0.1.49.md) | Saved quick effects for Basilisk V4 Pro, V4 HyperSpeed and Krakoff, with brightness for both Basilisk variants. | Physical device application and receiver lighting remain pending. |
 | [0.1.48](docs/releases/v0.1.48.md) | Saved brightness and quick effects for seven additional modern mouse models, including rotational Wave. | Physical device application and receiver lighting remain pending. |

@@ -107,6 +107,17 @@ impl Macro {
 }
 impl Workspace {
     pub fn validate(&self) -> Result<(), WorkspaceError> {
+        if self
+            .mouse_device_defaults
+            .iter()
+            .any(|(product, defaults)| {
+                SavedMouseModel::application_profile_product(*product).is_none()
+                    || !SAVED_BRIGHTNESS_RANGE.contains(u16::from(defaults.brightness.percent))
+            })
+        {
+            return Err(bad("Invalid saved device-level defaults"));
+        }
+
         if self.profiles.len() > MAX_PROFILES
             || self.macros.len() > MAX_MACROS
             || self.rules.len() > MAX_RULES

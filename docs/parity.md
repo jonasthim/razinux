@@ -557,3 +557,7 @@ The [additional modern mouse Lighting investigation](research/remaining-modern-m
 The [additional lazy Lighting view investigation](research/remaining-lazy-mouse-lighting.md) adds saved quick effects for three further mouse products and saved brightness for two. Product 221 retains its absence of a saved brightness field. Physical application, receiver behavior and active Audio Meter processing remain pending.
 
 The [Pro Click V2 application-profile lighting investigation](research/pro-click-application-lighting.md) distinguishes the two models’ nested quick effects from their device-level brightness. Saved quick effects are editable independently per application profile. Device-level brightness, DPI and physical application remain pending.
+
+Both Pro Click V2 models now also expose [workspace-level device brightness defaults](research/pro-click-application-lighting.md#workspace-level-device-brightness) shared across application profiles for the same model. Physical identity pairing and live application remain pending.
+
+The regular [0.1.46 release](releases.md#verified-0146-release) passed 36 packaged desktop trials covering seven further saved Buttons editors and prior editor regressions. All ten public downloads, the AppImage upgrade and binary AUR recipe passed. The product page now lists 93 device cards.

@@ -10,6 +10,7 @@ impl ProfileBundle {
             active_profile: Some(self.profile.id),
             fallback_profile: Some(self.profile.id),
             app_switching: false,
+            mouse_device_defaults: Default::default(),
         }
         .validate()
     }

@@ -1401,6 +1401,13 @@ pub struct Capture {
     pub marks: Vec<Mark>,
 }
 
+/// Local device-level defaults for an application-profile mouse model.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SavedMouseDeviceDefaults {
+    pub brightness: SavedBrightness,
+}
+
 /// Validated editable intent, independent of which devices are currently connected.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -1411,6 +1418,47 @@ pub struct Workspace {
     pub active_profile: Option<uuid::Uuid>,
     pub fallback_profile: Option<uuid::Uuid>,
     pub app_switching: bool,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub mouse_device_defaults: BTreeMap<u32, SavedMouseDeviceDefaults>,
+}
+
+impl Workspace {
+    pub fn application_mouse_product(&self, profile: uuid::Uuid, device: DeviceId) -> Option<u32> {
+        let mouse = self
+            .profiles
+            .iter()
+            .find(|saved| saved.id == profile)?
+            .imported_mice
+            .get(&device)?;
+        mouse.application_profile.as_ref()?;
+        mouse
+            .source_product_id
+            .filter(|product| SavedMouseModel::application_profile_product(*product).is_some())
+    }
+
+    pub fn editable_mouse_lighting(
+        &self,
+        profile: uuid::Uuid,
+        device: DeviceId,
+    ) -> Option<(SavedBrightnessSlider, SavedMouseLighting)> {
+        let mouse = self
+            .profiles
+            .iter()
+            .find(|saved| saved.id == profile)?
+            .imported_mice
+            .get(&device)?;
+        let (slider, mut lighting) = mouse.editable_lighting()?;
+        if let Some(product) = self.application_mouse_product(profile, device) {
+            lighting.brightness = Some(self.mouse_device_defaults.get(&product).map_or(
+                SavedBrightness {
+                    enabled: true,
+                    percent: 33,
+                },
+                |defaults| defaults.brightness,
+            ));
+        }
+        Some((slider, lighting))
+    }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum WorkspaceError {

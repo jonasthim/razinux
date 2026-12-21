@@ -347,14 +347,11 @@ impl Workspace {
                 expected,
                 edited,
             } => {
-                let saved = self.profile_mut(profile)?;
-                let mouse = saved
-                    .imported_mice
-                    .get_mut(&device)
-                    .ok_or(WorkspaceError::Missing)?;
-                let (_, current) = mouse.editable_lighting().ok_or_else(|| {
-                    WorkspaceError::Invalid("Saved lighting is unavailable".into())
-                })?;
+                let (_, current) =
+                    self.editable_mouse_lighting(profile, device)
+                        .ok_or_else(|| {
+                            WorkspaceError::Invalid("Saved lighting is unavailable".into())
+                        })?;
                 if current != expected {
                     return Err(WorkspaceError::Conflict);
                 }
@@ -363,9 +360,31 @@ impl Workspace {
                         "Saved lighting is outside the profile limits".into(),
                     ));
                 }
-                mouse.brightness = edited.brightness;
-                mouse.smart_dimming = edited.smart_dimming;
-                mouse.quick_effect = edited.quick_effect;
+                let application_product = self.application_mouse_product(profile, device);
+                if let Some(product) = application_product
+                    && edited.brightness != current.brightness
+                {
+                    self.mouse_device_defaults.insert(
+                        product,
+                        SavedMouseDeviceDefaults {
+                            brightness: edited.brightness.ok_or_else(|| {
+                                WorkspaceError::Invalid("Missing device brightness".into())
+                            })?,
+                        },
+                    );
+                }
+                let saved = self.profile_mut(profile)?;
+                let mouse = saved
+                    .imported_mice
+                    .get_mut(&device)
+                    .ok_or(WorkspaceError::Missing)?;
+                if application_product.is_none() {
+                    mouse.brightness = edited.brightness;
+                    mouse.smart_dimming = edited.smart_dimming;
+                }
+                if edited.quick_effect != current.quick_effect {
+                    mouse.quick_effect = edited.quick_effect;
+                }
                 result.profile = Some(saved.id);
             }
             WorkspaceEdit::EditMouseBindings {

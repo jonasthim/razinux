@@ -75,13 +75,7 @@ pub(super) fn saved_mouse_lighting(
     profile: ProfileId,
     device: DeviceId,
 ) -> Option<(SavedBrightnessSlider, SavedMouseLighting)> {
-    workspace
-        .profiles
-        .iter()
-        .find(|saved| saved.id == profile)?
-        .imported_mice
-        .get(&device)?
-        .editable_lighting()
+    workspace.editable_mouse_lighting(profile, device)
 }
 
 pub(super) struct LightingDraft {
@@ -552,7 +546,13 @@ impl DesktopApp {
                 slider,
                 &mut edited,
                 &mut draft.effects,
-                caption,
+                lighting::SavedLightingContext {
+                    preview_caption: caption,
+                    device_brightness: self
+                        .workspace
+                        .application_mouse_product(profile, device)
+                        .is_some(),
+                },
             );
         });
         if interactive && draft.baseline.permits_edit(edited) {
@@ -590,7 +590,12 @@ impl DesktopApp {
         if changes == 0 {
             return;
         }
-        let action = overlays::dock(
+        let device_brightness_changed = self
+            .workspace
+            .application_mouse_product(profile, device)
+            .is_some()
+            && lighting.is_some_and(|draft| draft.baseline.brightness != draft.edited.brightness);
+        let action = overlays::dock_with_save_label(
             ui,
             content,
             DockState::Unsaved {
@@ -598,6 +603,12 @@ impl DesktopApp {
                 can_apply: false,
             },
             "",
+            true,
+            if device_brightness_changed {
+                "Save settings"
+            } else {
+                "Save to profile"
+            },
         );
         #[cfg(feature = "naga-lighting-editor")]
         if matches!(action, Some(DockAction::Discard | DockAction::Save))

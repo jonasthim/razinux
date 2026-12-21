@@ -23,6 +23,24 @@ pub(crate) fn dock_with_save(
     profile_name: &str,
     can_save: bool,
 ) -> Option<DockAction> {
+    dock_with_save_label(
+        ui,
+        content,
+        state,
+        profile_name,
+        can_save,
+        "Save to profile",
+    )
+}
+
+pub(crate) fn dock_with_save_label(
+    ui: &Ui,
+    content: Rect,
+    state: DockState,
+    profile_name: &str,
+    can_save: bool,
+    save_label: &str,
+) -> Option<DockAction> {
     let (label, can_apply, applied) = match state {
         DockState::Hidden => return None,
         DockState::Unsaved { changes, can_apply } => (
@@ -40,7 +58,7 @@ pub(crate) fn dock_with_save(
     let mut buttons = vec![
         ("Discard", DockAction::Discard, ButtonKind::Ghost, true),
         (
-            "Save to profile",
+            save_label,
             DockAction::Save,
             if applied || !can_apply {
                 ButtonKind::Primary

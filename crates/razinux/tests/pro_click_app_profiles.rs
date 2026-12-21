@@ -246,6 +246,30 @@ fn application_profile_effects_are_independent_of_device_brightness() {
             .unwrap()
             .profile
             .unwrap();
+        let (_, baseline) = workspace.editable_mouse_lighting(profile, device).unwrap();
+        assert_eq!(
+            baseline.brightness,
+            Some(razinux_core::workspace::SavedBrightness {
+                enabled: true,
+                percent: 33
+            })
+        );
+        let other_device = *workspace
+            .export_profile(other)
+            .unwrap()
+            .profile
+            .imported_mice
+            .first_key_value()
+            .unwrap()
+            .0;
+        assert_eq!(
+            workspace
+                .editable_mouse_lighting(other, other_device)
+                .unwrap()
+                .1
+                .brightness,
+            baseline.brightness
+        );
         let mut edit = baseline;
         for (key, kind) in [
             ("1", Kind::Static),
@@ -362,7 +386,7 @@ fn application_profile_effects_are_independent_of_device_brightness() {
         let illegal = razinux_core::workspace::SavedMouseLighting {
             brightness: Some(razinux_core::workspace::SavedBrightness {
                 enabled: true,
-                percent: 25,
+                percent: 101,
             }),
             ..edit
         };
@@ -376,7 +400,88 @@ fn application_profile_effects_are_independent_of_device_brightness() {
                 })
                 .is_err()
         );
+        assert!(workspace.mouse_device_defaults.is_empty());
+        let before = edit;
+        let new_brightness = razinux_core::workspace::SavedBrightness {
+            enabled: true,
+            percent: 25,
+        };
+        edit.brightness = Some(new_brightness);
+        workspace
+            .edit(WorkspaceEdit::EditSavedMouseLighting {
+                profile,
+                device,
+                expected: before,
+                edited: edit,
+            })
+            .unwrap();
+        assert_eq!(
+            workspace
+                .editable_mouse_lighting(other, other_device)
+                .unwrap()
+                .1
+                .brightness,
+            Some(new_brightness)
+        );
+        assert!(
+            workspace
+                .export_profile(other)
+                .unwrap()
+                .profile
+                .imported_mice[&other_device]
+                .quick_effect
+                .is_none()
+        );
+        let (_, before_other) = workspace
+            .editable_mouse_lighting(other, other_device)
+            .unwrap();
+        let other_brightness = razinux_core::workspace::SavedBrightness {
+            enabled: false,
+            percent: 25,
+        };
+        let edited_other = razinux_core::workspace::SavedMouseLighting {
+            brightness: Some(other_brightness),
+            ..before_other
+        };
+        workspace
+            .edit(WorkspaceEdit::EditSavedMouseLighting {
+                profile: other,
+                device: other_device,
+                expected: before_other,
+                edited: edited_other,
+            })
+            .unwrap();
+        assert_eq!(
+            workspace
+                .editable_mouse_lighting(profile, device)
+                .unwrap()
+                .1
+                .brightness,
+            Some(other_brightness)
+        );
+        assert!(
+            workspace
+                .edit(WorkspaceEdit::EditSavedMouseLighting {
+                    profile,
+                    device,
+                    expected: edit,
+                    edited: before
+                })
+                .is_err()
+        );
         let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+        assert_eq!(
+            reopened.mouse_device_defaults[&product].brightness,
+            other_brightness
+        );
+        assert_eq!(
+            reopened
+                .editable_mouse_lighting(other, other_device)
+                .unwrap()
+                .1
+                .brightness,
+            Some(other_brightness)
+        );
         expected
             .imported_mice
             .get_mut(&device)

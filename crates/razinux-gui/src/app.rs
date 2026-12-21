@@ -103,6 +103,7 @@ impl DesktopApp {
             active_profile: Some(backend.active_profile),
             fallback_profile: Some(backend.active_profile),
             app_switching: true,
+            mouse_device_defaults: Default::default(),
         };
         Self::with_workspace(Box::new(backend), workspace)
     }
