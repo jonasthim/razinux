@@ -8558,10 +8558,7 @@ fn modern_huntsman_saved_profiles_preserve_model_and_measured_settings() {
             keyboard.quick_effect().is_some(),
             expected.supports_saved_lighting()
         );
-        assert_eq!(
-            keyboard.game_mode().is_some(),
-            expected == AnalogKeyboardModel::HuntsmanV3ProTenkeyless
-        );
+        assert!(keyboard.game_mode().is_some());
         let ImportedKeyboardProfile::HuntsmanV3Pro {
             actuation,
             snap_tap,
@@ -8944,6 +8941,69 @@ fn legacy_analogue_game_mode_import_and_edits_follow_reference_callbacks() {
         assert_eq!(
             decode_profile(&encode_profile(&bundle).unwrap()).unwrap(),
             bundle
+        );
+    }
+}
+
+#[test]
+fn modern_analogue_game_mode_import_edits_only_saved_profile_preferences() {
+    use razinux_core::workspace::{
+        AnalogKeyboardModel, SavedGameModeEdit, SavedGameModeSetting, SavedGameModeState,
+        WorkspaceError,
+    };
+    for product in [719, 720, 721, 728, 740, 741, 742, 746, 756] {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!(
+            "tests/fixtures/keyboard-family-game-mode-{product}.synapse4"
+        ));
+        let file = Synapse4File::from_bytes(&std::fs::read(path).unwrap()).unwrap();
+        let bundle = file.draft_huntsman_actuation_profile(0).unwrap();
+        let (&device, keyboard) = bundle.profile.imported_keyboards.first_key_value().unwrap();
+        let family = AnalogKeyboardModel::from_product(product).unwrap();
+        assert_eq!(keyboard.analog_family(), Some(family));
+        assert!(keyboard.game_mode_is_global());
+        let mode = keyboard.game_mode().unwrap();
+        assert_eq!(mode.state, SavedGameModeState::InGame);
+        assert!(mode.focus_only());
+        assert_eq!(mode.alt_tab_disabled, Some(true));
+        assert_eq!(mode.alt_f4_disabled, Some(true));
+        let mut expected = keyboard.clone();
+        assert!(!expected.edit_game_mode(SavedGameModeSetting::Enabled(false)));
+        assert!(expected.edit_game_mode(SavedGameModeSetting::FocusOnly(false)));
+        assert!(expected.edit_game_mode(SavedGameModeSetting::AltTab(false)));
+        assert_eq!(expected.game_mode().unwrap().state, SavedGameModeState::On);
+        let mut workspace = Workspace::default();
+        let profile = workspace
+            .import_profile(bundle, ImportConflict::Reject)
+            .unwrap();
+        let edit = |changes| WorkspaceEdit::EditHuntsmanSettings {
+            profile,
+            device,
+            changes: vec![],
+            continuous_rapid_trigger: None,
+            snap_tap: None,
+            game_mode: Some(SavedGameModeEdit {
+                expected: mode,
+                changes,
+            }),
+            brightness: None,
+            quick_effect: None,
+        };
+        assert!(matches!(
+            workspace.edit(edit(vec![SavedGameModeSetting::Enabled(false)])),
+            Err(WorkspaceError::Invalid(_))
+        ));
+        workspace
+            .edit(edit(vec![
+                SavedGameModeSetting::FocusOnly(false),
+                SavedGameModeSetting::AltTab(false),
+            ]))
+            .unwrap();
+        let saved = workspace.export_profile(profile).unwrap();
+        assert_eq!(saved.profile.imported_keyboards[&device], expected);
+        assert!(saved.profile.devices.is_empty());
+        assert_eq!(
+            decode_profile(&encode_profile(&saved).unwrap()).unwrap(),
+            saved
         );
     }
 }

@@ -659,7 +659,13 @@ impl DesktopApp {
         let actions = if matches!(self.route, Route::SavedKeyboardOverview(..))
             && let Some(game_mode) = draft.edited.game_mode()
         {
-            keyboard::show_saved_overview(ui, content, &data, game_mode)
+            keyboard::show_saved_overview(
+                ui,
+                content,
+                &data,
+                game_mode,
+                draft.edited.game_mode_is_global(),
+            )
         } else {
             keyboard::show_saved_keys(ui, content, &data, &mut draft.page, &options)
         };

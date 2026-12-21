@@ -118,11 +118,19 @@ pub(crate) fn show_saved_overview(
     content: Rect,
     data: &PageData<'_>,
     game_mode: razinux_core::workspace::SavedGameMode,
+    global_game_mode: bool,
 ) -> Vec<PageAction> {
     let DeviceSettings::Keyboard(settings) = data.settings else {
         return vec![];
     };
-    overview::show_saved(ui, body_rect(content), data, settings, game_mode)
+    overview::show_saved(
+        ui,
+        body_rect(content),
+        data,
+        settings,
+        game_mode,
+        global_game_mode,
+    )
 }
 
 pub(crate) use keys::{SavedAnalogOptions, SavedKeysOptions, SavedStageView};

@@ -623,3 +623,5 @@ The [Huntsman V2 Analog Rapid Trigger investigation](research/huntsman-v2-rapid-
 The [legacy analogue Game mode investigation](research/legacy-analogue-game-mode.md) adds saved per-profile options to products 614 and 679. Nine newer analogue products declare distinct global Game mode state, which still needs implementation.
 
 The [current analogue keyboard Lighting investigation](research/modern-analogue-saved-lighting.md) adds saved brightness and thirteen quick effects for products 719, 720, 721, 728, 740, 741, 742, 746 and 756. Physical application, per-key Chroma layers and global Game mode remain pending.
+
+The [current analogue Game mode preference investigation](research/modern-analogue-game-mode-preferences.md) adds saved focus and shortcut preferences to the nine current analogue products. Device-wide enable state and live application remain pending.

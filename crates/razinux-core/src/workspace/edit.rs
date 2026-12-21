@@ -219,7 +219,7 @@ impl Workspace {
                     edit.apply(saved)?;
                 }
                 if let Some(edit) = game_mode {
-                    edit.apply(saved_game_mode)?;
+                    edit.apply_for(saved_game_mode, family.supports_global_game_mode())?;
                 }
                 if let Some(edit) = brightness {
                     let saved = keyboard.brightness_mut().ok_or_else(|| {
