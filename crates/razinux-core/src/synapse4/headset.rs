@@ -17,9 +17,25 @@ impl Synapse4File {
         let Some(Record::Decoded { name, payload, .. }) = self.profiles.get(index) else {
             return Err(invalid("Choose an existing, decoded profile record"));
         };
-        let playback_equalizer = Equalizer::deserialize(&payload["audioEqualizer"])
-            .map_err(invalid)?
-            .into_saved()?;
+        let game_chat_balance = if model.supports_saved_game_chat_balance() {
+            payload
+                .get("gameChatBalance")
+                .map(GameChatBalance::deserialize)
+                .transpose()
+                .map_err(invalid)?
+                .map(|balance| balance.balance_mode)
+        } else {
+            None
+        };
+        let playback_equalizer = if model.supports_saved_playback_equalizer() {
+            Some(
+                Equalizer::deserialize(&payload["audioEqualizer"])
+                    .map_err(invalid)?
+                    .into_saved()?,
+            )
+        } else {
+            None
+        };
         let playback_enhancements = match (
             payload.get("bassBoost"),
             payload.get("soundNormalization"),
@@ -39,19 +55,27 @@ impl Synapse4File {
             (None, None, None) => None,
             _ => return Err(invalid("Incomplete saved playback enhancements")),
         };
+        let exclusive = model.microphone_enhancements_exclusive();
+        let extra = if exclusive {
+            payload.get("micSensitivity")
+        } else {
+            payload.get("micSideTone")
+        };
         let microphone = match (
-            payload.get("micSideTone"),
+            extra,
             payload.get("micVolumeNormalization"),
             payload.get("micVoiceClarity"),
             payload
                 .get("ambientNoiseReduction")
                 .or_else(|| payload.get("micAmbientNoiseReduction")),
         ) {
-            (Some(sidetone), Some(normalisation), Some(voice), Some(noise)) => {
+            (Some(extra), Some(normalisation), Some(voice), Some(noise)) => {
+                let extra = Enhancement::deserialize(extra)
+                    .map_err(invalid)?
+                    .into_saved();
                 Some(SavedMicrophoneSettings {
-                    sidetone: Enhancement::deserialize(sidetone)
-                        .map_err(invalid)?
-                        .into_saved(),
+                    sidetone: (!exclusive).then_some(extra),
+                    sensitivity: exclusive.then_some(extra),
                     volume_normalisation: Enhancement::deserialize(normalisation)
                         .map_err(invalid)?
                         .into_saved(),
@@ -65,16 +89,15 @@ impl Synapse4File {
             }
             _ => None,
         };
-        let microphone_equalizer = model
-            .supports_saved_microphone_equalizer()
-            .then(|| payload.get("micEqualizer"))
-            .flatten()
+        let microphone_equalizer = payload
+            .get("micEqualizer")
             .and_then(|value| MicrophoneEqualizer::deserialize(value).ok())
             .and_then(|eq| eq.into_saved(model));
         let bundle = ProfileBundle::unbound_headset(
             name.clone(),
             ImportedHeadsetProfile {
                 model,
+                game_chat_balance,
                 playback_equalizer,
                 playback_enhancements,
                 microphone,
@@ -84,6 +107,12 @@ impl Synapse4File {
         bundle.validate().map_err(invalid)?;
         Ok(bundle)
     }
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct GameChatBalance {
+    balance_mode: u16,
 }
 
 #[derive(Deserialize)]

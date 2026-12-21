@@ -155,10 +155,14 @@ pub(super) fn show(
                                 (device, keyboard.name(), Some("Not assigned"), summary)
                             });
                         let headsets = profile.imported_headsets.iter().map(|(device, headset)| {
-                            let summary = headset.playback_equalizer.selected_preset().map_or_else(
-                                || "Saved equaliser".to_owned(),
-                                |preset| format!("{} EQ", preset.label()),
-                            );
+                            let summary = headset
+                                .playback_equalizer
+                                .as_ref()
+                                .and_then(|equalizer| equalizer.selected_preset())
+                                .map_or_else(
+                                    || "Saved audio".to_owned(),
+                                    |preset| format!("{} EQ", preset.label()),
+                                );
                             (device, headset.model.name(), Some("Not assigned"), summary)
                         });
                         for (device, label, status, value) in

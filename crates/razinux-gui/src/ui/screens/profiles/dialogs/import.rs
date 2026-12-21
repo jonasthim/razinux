@@ -363,7 +363,8 @@ pub(super) fn show(
     }
     if bundle.profile.imported_headsets.len() == 1
         && let Some(headset) = bundle.profile.imported_headsets.values().next()
-        && let Some(preset) = headset.playback_equalizer.selected_preset()
+        && let Some(equalizer) = headset.playback_equalizer.as_ref()
+        && let Some(preset) = equalizer.selected_preset()
     {
         w::key_value(ui, "Playback equaliser", preset.label());
         w::key_value(ui, "Saved bands", &preset.current_db.len().to_string());

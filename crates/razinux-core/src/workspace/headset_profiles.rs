@@ -16,6 +16,12 @@ pub enum SavedHeadsetModel {
     BlackSharkV2Pro2020,
     BlackSharkV2Pro2023,
     BlackSharkV2HyperSpeed,
+    BlackSharkV3Pro,
+    BlackSharkV3,
+    BlackSharkV3ProXbox,
+    BlackSharkV3Xbox,
+    BlackSharkV3ProPlayStation,
+    BlackSharkV3PlayStation,
     KrakenV3Pro,
     KrakenV4,
 }
@@ -26,6 +32,12 @@ impl SavedHeadsetModel {
             1320 => Some(Self::BlackSharkV2Pro2020),
             1365 => Some(Self::BlackSharkV2Pro2023),
             1390 => Some(Self::BlackSharkV2HyperSpeed),
+            1398 => Some(Self::BlackSharkV3Pro),
+            1401 => Some(Self::BlackSharkV3),
+            2638 => Some(Self::BlackSharkV3ProXbox),
+            2641 => Some(Self::BlackSharkV3Xbox),
+            4124 => Some(Self::BlackSharkV3ProPlayStation),
+            4126 => Some(Self::BlackSharkV3PlayStation),
             1325 => Some(Self::KrakenV3Pro),
             1387 => Some(Self::KrakenV4),
             _ => None,
@@ -37,6 +49,12 @@ impl SavedHeadsetModel {
             Self::BlackSharkV2Pro2020 => "Razer BlackShark V2 Pro (2020)",
             Self::BlackSharkV2Pro2023 => "Razer BlackShark V2 Pro (2023)",
             Self::BlackSharkV2HyperSpeed => "Razer BlackShark V2 HyperSpeed",
+            Self::BlackSharkV3Pro => "BlackShark V3 Pro",
+            Self::BlackSharkV3 => "BlackShark V3",
+            Self::BlackSharkV3ProXbox => "BlackShark V3 Pro Xbox",
+            Self::BlackSharkV3Xbox => "BlackShark V3 Xbox",
+            Self::BlackSharkV3ProPlayStation => "BlackShark V3 Pro PS",
+            Self::BlackSharkV3PlayStation => "BlackShark V3 PS",
             Self::KrakenV3Pro => "Razer Kraken V3 Pro",
             Self::KrakenV4 => "Razer Kraken V4",
         }
@@ -49,12 +67,35 @@ impl SavedHeadsetModel {
         }
     }
 
-    pub fn supports_saved_microphone_equalizer(self) -> bool {
-        !matches!(self, Self::BlackSharkV2Pro2020 | Self::BlackSharkV2Pro2023)
+    pub const fn supports_saved_playback_equalizer(self) -> bool {
+        matches!(
+            self,
+            Self::BlackSharkV2Pro2020
+                | Self::BlackSharkV2Pro2023
+                | Self::BlackSharkV2HyperSpeed
+                | Self::KrakenV3Pro
+                | Self::KrakenV4
+        )
+    }
+
+    pub const fn supports_saved_game_chat_balance(self) -> bool {
+        matches!(
+            self,
+            Self::BlackSharkV3Pro
+                | Self::BlackSharkV3
+                | Self::BlackSharkV3ProXbox
+                | Self::BlackSharkV3Xbox
+                | Self::BlackSharkV3ProPlayStation
+                | Self::BlackSharkV3PlayStation
+        )
+    }
+
+    pub const fn microphone_enhancements_exclusive(self) -> bool {
+        !self.supports_saved_playback_equalizer()
     }
 
     pub fn enhancements_exclusive(self) -> bool {
-        self == Self::KrakenV4
+        self == Self::KrakenV4 || !self.supports_saved_playback_equalizer()
     }
 
     fn esports_presets(self) -> Option<[&'static str; 5]> {
@@ -63,7 +104,7 @@ impl SavedHeadsetModel {
             | Self::BlackSharkV2Pro2023
             | Self::BlackSharkV2HyperSpeed => "fortnite",
             Self::KrakenV3Pro => "fornite",
-            Self::KrakenV4 => return None,
+            _ => return None,
         };
         Some(["apexLegends", "callOfDuty", "csgo", fortnite, "valorant"])
     }
@@ -271,6 +312,12 @@ impl SavedHeadsetEqualizer {
 }
 
 /// The vendor's three playback enhancement sliders use integral 10–100 levels.
+pub const HEADSET_GAME_CHAT_BALANCE: crate::device::Range = crate::device::Range {
+    min: 0,
+    max: 20,
+    step: 1,
+};
+
 pub const HEADSET_ENHANCEMENT_LEVEL: crate::device::Range = crate::device::Range {
     min: 10,
     max: 100,
@@ -372,15 +419,30 @@ pub enum SavedMicrophoneControl {
     VolumeNormalisation,
     VoiceClarity,
     NoiseReduction,
+    Sensitivity,
 }
 
 impl SavedMicrophoneControl {
-    pub const ALL: [Self; 4] = [
+    const INDEPENDENT: [Self; 4] = [
         Self::Sidetone,
         Self::VolumeNormalisation,
         Self::VoiceClarity,
         Self::NoiseReduction,
     ];
+    const EXCLUSIVE: [Self; 4] = [
+        Self::VolumeNormalisation,
+        Self::VoiceClarity,
+        Self::NoiseReduction,
+        Self::Sensitivity,
+    ];
+
+    pub const fn choices(model: SavedHeadsetModel) -> &'static [Self] {
+        if model.microphone_enhancements_exclusive() {
+            &Self::EXCLUSIVE
+        } else {
+            &Self::INDEPENDENT
+        }
+    }
 
     pub const fn label(self) -> &'static str {
         match self {
@@ -388,6 +450,7 @@ impl SavedMicrophoneControl {
             Self::VolumeNormalisation => "Volume normalisation",
             Self::VoiceClarity => "Voice clarity",
             Self::NoiseReduction => "Ambient noise reduction",
+            Self::Sensitivity => "Microphone sensitivity",
         }
     }
 
@@ -398,6 +461,11 @@ impl SavedMicrophoneControl {
                 max: 100,
                 step: 1,
             },
+            Self::Sensitivity => crate::device::Range {
+                min: 1,
+                max: 5,
+                step: 1,
+            },
             _ => HEADSET_ENHANCEMENT_LEVEL,
         }
     }
@@ -406,37 +474,62 @@ impl SavedMicrophoneControl {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SavedMicrophoneSettings {
-    pub sidetone: SavedAudioLevel,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sidetone: Option<SavedAudioLevel>,
     pub volume_normalisation: SavedAudioLevel,
     pub voice_clarity: SavedAudioLevel,
     pub noise_reduction: SavedAudioLevel,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub sensitivity: Option<SavedAudioLevel>,
 }
 
 impl SavedMicrophoneSettings {
-    pub fn setting(&self, control: SavedMicrophoneControl) -> SavedAudioLevel {
+    pub fn setting(&self, control: SavedMicrophoneControl) -> Option<SavedAudioLevel> {
         match control {
             SavedMicrophoneControl::Sidetone => self.sidetone,
-            SavedMicrophoneControl::VolumeNormalisation => self.volume_normalisation,
-            SavedMicrophoneControl::VoiceClarity => self.voice_clarity,
-            SavedMicrophoneControl::NoiseReduction => self.noise_reduction,
+            SavedMicrophoneControl::VolumeNormalisation => Some(self.volume_normalisation),
+            SavedMicrophoneControl::VoiceClarity => Some(self.voice_clarity),
+            SavedMicrophoneControl::NoiseReduction => Some(self.noise_reduction),
+            SavedMicrophoneControl::Sensitivity => self.sensitivity,
         }
     }
 
-    fn setting_mut(&mut self, control: SavedMicrophoneControl) -> &mut SavedAudioLevel {
+    fn setting_mut(&mut self, control: SavedMicrophoneControl) -> Option<&mut SavedAudioLevel> {
         match control {
-            SavedMicrophoneControl::Sidetone => &mut self.sidetone,
-            SavedMicrophoneControl::VolumeNormalisation => &mut self.volume_normalisation,
-            SavedMicrophoneControl::VoiceClarity => &mut self.voice_clarity,
-            SavedMicrophoneControl::NoiseReduction => &mut self.noise_reduction,
+            SavedMicrophoneControl::Sidetone => self.sidetone.as_mut(),
+            SavedMicrophoneControl::VolumeNormalisation => Some(&mut self.volume_normalisation),
+            SavedMicrophoneControl::VoiceClarity => Some(&mut self.voice_clarity),
+            SavedMicrophoneControl::NoiseReduction => Some(&mut self.noise_reduction),
+            SavedMicrophoneControl::Sensitivity => self.sensitivity.as_mut(),
         }
     }
 
-    pub fn set_enabled(&mut self, control: SavedMicrophoneControl, enabled: bool) {
-        self.setting_mut(control).enabled = enabled;
+    pub fn set_enabled(
+        &mut self,
+        model: SavedHeadsetModel,
+        control: SavedMicrophoneControl,
+        enabled: bool,
+    ) {
+        if !SavedMicrophoneControl::choices(model).contains(&control)
+            || self.setting(control).is_none()
+        {
+            return;
+        }
+        if enabled && model.microphone_enhancements_exclusive() {
+            for &other in SavedMicrophoneControl::choices(model) {
+                if let Some(setting) = self.setting_mut(other) {
+                    setting.enabled = other == control;
+                }
+            }
+        } else if let Some(setting) = self.setting_mut(control) {
+            setting.enabled = enabled;
+        }
     }
 
     pub fn set_level(&mut self, control: SavedMicrophoneControl, level: u16) -> bool {
-        let setting = self.setting_mut(control);
+        let Some(setting) = self.setting_mut(control) else {
+            return false;
+        };
         if !setting.enabled || !control.range().contains(level) {
             return false;
         }
@@ -447,10 +540,22 @@ impl SavedMicrophoneSettings {
         true
     }
 
-    fn validate(&self) -> bool {
-        SavedMicrophoneControl::ALL
-            .into_iter()
-            .all(|control| control.range().contains(self.setting(control).level))
+    fn validate(&self, model: SavedHeadsetModel) -> bool {
+        let exclusive = model.microphone_enhancements_exclusive();
+        if self.sensitivity.is_some() != exclusive || self.sidetone.is_some() == exclusive {
+            return false;
+        }
+        let mut enabled = 0;
+        for &control in SavedMicrophoneControl::choices(model) {
+            let Some(setting) = self.setting(control) else {
+                return false;
+            };
+            if !control.range().contains(setting.level) {
+                return false;
+            }
+            enabled += usize::from(setting.enabled);
+        }
+        !exclusive || enabled <= 1
     }
 }
 
@@ -479,8 +584,8 @@ impl SavedMicrophoneEqMode {
     pub const fn choices(model: SavedHeadsetModel) -> &'static [Self] {
         match model {
             SavedHeadsetModel::KrakenV4 => &Self::PRESETS,
-            SavedHeadsetModel::BlackSharkV2Pro2020 | SavedHeadsetModel::BlackSharkV2Pro2023 => &[],
-            _ => &Self::EDITABLE,
+            model if model.supports_saved_playback_equalizer() => &Self::EDITABLE,
+            _ => &[],
         }
     }
 
@@ -502,16 +607,21 @@ impl SavedMicrophoneEqMode {
         Some(match (model, self) {
             (_, Self::Default | Self::Custom) => [0; 10],
             (BlackSharkV2HyperSpeed, Self::MicBoost) => [2, 4, 6, 7, 7, 7, 7, 6, 4, 2],
-            (KrakenV3Pro, Self::MicBoost) => [0, 2, 3, 4, 5, 5, 5, 4, 3, 1],
-            (KrakenV4, Self::MicBoost) => [1, 2, 2, 3, 3, 3, 3, 3, 2, 1],
-            (BlackSharkV2HyperSpeed | KrakenV3Pro, Self::Broadcast) => {
-                [4, 4, 4, 3, -2, -7, -4, -2, -3, -5]
+            (KrakenV3Pro | BlackSharkV2Pro2020 | BlackSharkV2Pro2023, Self::MicBoost) => {
+                [0, 2, 3, 4, 5, 5, 5, 4, 3, 1]
             }
+            (KrakenV4, Self::MicBoost) => [1, 2, 2, 3, 3, 3, 3, 3, 2, 1],
+            (
+                BlackSharkV2HyperSpeed | KrakenV3Pro | BlackSharkV2Pro2020 | BlackSharkV2Pro2023,
+                Self::Broadcast,
+            ) => [4, 4, 4, 3, -2, -7, -4, -2, -3, -5],
             (KrakenV4, Self::Broadcast) => [2, 1, 0, -2, -2, -2, -1, 0, 0, 0],
             (BlackSharkV2HyperSpeed, Self::Conference) => [-8, -6, -5, -3, -1, 1, 3, 2, 1, 0],
-            (KrakenV3Pro, Self::Conference) => [-8, -7, -5, -3, -1, 1, 3, 2, 1, 0],
+            (KrakenV3Pro | BlackSharkV2Pro2020 | BlackSharkV2Pro2023, Self::Conference) => {
+                [-8, -7, -5, -3, -1, 1, 3, 2, 1, 0]
+            }
             (KrakenV4, Self::Conference) => [-6, -4, -2, 0, 1, 2, 2, 2, 2, 1],
-            (BlackSharkV2Pro2020 | BlackSharkV2Pro2023, _) => return None,
+            _ => return None,
         })
     }
 }
@@ -579,7 +689,10 @@ impl SavedMicrophoneEqualizer {
 #[serde(deny_unknown_fields)]
 pub struct ImportedHeadsetProfile {
     pub model: SavedHeadsetModel,
-    pub playback_equalizer: SavedHeadsetEqualizer,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub game_chat_balance: Option<u16>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub playback_equalizer: Option<SavedHeadsetEqualizer>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub playback_enhancements: Option<SavedHeadsetEnhancements>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -590,15 +703,27 @@ pub struct ImportedHeadsetProfile {
 
 impl ImportedHeadsetProfile {
     pub(super) fn validate(&self) -> Result<(), WorkspaceError> {
-        if !self.playback_equalizer.validate(self.model) {
+        if self.game_chat_balance.is_some_and(|balance| {
+            !self.model.supports_saved_game_chat_balance()
+                || !HEADSET_GAME_CHAT_BALANCE.contains(balance)
+        }) {
+            return Err(WorkspaceError::Invalid(
+                "Invalid saved game/chat balance".into(),
+            ));
+        }
+        if self.playback_equalizer.is_some() != self.model.supports_saved_playback_equalizer()
+            || self
+                .playback_equalizer
+                .as_ref()
+                .is_some_and(|equalizer| !equalizer.validate(self.model))
+        {
             return Err(WorkspaceError::Invalid(
                 "Invalid imported headset equaliser".into(),
             ));
         }
-        if !self.model.supports_saved_microphone_equalizer() && self.microphone_equalizer.is_some()
-        {
+        if !self.model.supports_saved_playback_equalizer() && self.playback_enhancements.is_none() {
             return Err(WorkspaceError::Invalid(
-                "Saved microphone equaliser is unavailable for this model".into(),
+                "Invalid saved headset capabilities".into(),
             ));
         }
         if self
@@ -613,7 +738,7 @@ impl ImportedHeadsetProfile {
         if self
             .microphone
             .as_ref()
-            .is_some_and(|settings| !settings.validate())
+            .is_some_and(|settings| !settings.validate(self.model))
         {
             return Err(WorkspaceError::Invalid(
                 "Invalid imported headset microphone settings".into(),
@@ -633,6 +758,7 @@ impl ImportedHeadsetProfile {
 
     pub(super) fn permits_edit(&self, edited: &Self) -> bool {
         self.model == edited.model
+            && self.game_chat_balance.is_some() == edited.game_chat_balance.is_some()
             && self.playback_enhancements.is_some() == edited.playback_enhancements.is_some()
             && self.microphone.is_some() == edited.microphone.is_some()
             && match (&self.microphone_equalizer, &edited.microphone_equalizer) {
@@ -640,9 +766,11 @@ impl ImportedHeadsetProfile {
                 (None, None) => true,
                 _ => false,
             }
-            && self
-                .playback_equalizer
-                .permits_edit(&edited.playback_equalizer, self.model)
+            && match (&self.playback_equalizer, &edited.playback_equalizer) {
+                (Some(before), Some(after)) => before.permits_edit(after, self.model),
+                (None, None) => true,
+                _ => false,
+            }
             && edited.validate().is_ok()
     }
 }

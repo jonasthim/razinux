@@ -639,3 +639,13 @@ The [BlackShark V2 Pro saved playback EQ investigation](research/blackshark-v2-p
 The [BlackShark V2 Pro playback enhancement investigation](research/blackshark-v2-pro-saved-playback-enhancements.md) adds saved independent playback enhancement controls to both generations. Microphone controls and endpoint application remain pending.
 
 The [BlackShark V2 Pro saved microphone investigation](research/blackshark-v2-pro-saved-microphone.md) adds saved sidetone and microphone enhancements to both generations. Microphone EQ, input sensitivity, actual monitoring and Linux DSP equivalence remain pending.
+
+The [BlackShark V2 Pro saved microphone EQ investigation](research/blackshark-v2-pro-saved-microphone-eq.md) adds the five original renderer modes and editable ten-band custom settings for both generations. The 1320 middleware factory and renderer expose different band frequencies. Physical DSP equivalence remains pending.
+
+The [BlackShark V3 saved playback enhancement investigation](research/blackshark-v3-saved-playback-enhancements.md) adds six PC, Xbox and PlayStation product profiles with their measured mutually exclusive enhancement controls. Other audio controls and physical endpoint application remain pending.
+
+The [BlackShark V3 saved microphone enhancement investigation](research/blackshark-v3-saved-microphone-enhancements.md) adds four mutually exclusive saved microphone controls for the same six products. Sidetone, microphone EQ, live input and DSP equivalence remain pending.
+
+The [BlackShark V3 microphone transport investigation](research/blackshark-v3-microphone-transport.md) recovers sidetone and microphone EQ packets for six product configurations and verifies the Rust codec against original methods with inert responses. Physical device routing, firmware correspondence and application remain pending.
+
+The [BlackShark V3 game/chat balance investigation](research/blackshark-v3-game-chat-balance.md) adds an editable saved 0–20 balance with the original profile storage precedence and matching packet codec. Physical device routing and applied balance remain pending.

@@ -247,7 +247,6 @@ pub(crate) fn show_saved_audio(
     page: &mut SavedAudioPage,
     interactive: bool,
 ) {
-    use razinux_core::workspace::SavedHeadsetEqMode;
     if headset.microphone.is_none() && headset.microphone_equalizer.is_none() {
         *page = SavedAudioPage::Playback;
     }
@@ -285,7 +284,14 @@ pub(crate) fn show_saved_audio(
                 Pos2::new(rect.left(), top),
                 Vec2::new(rect.width(), h::MICROPHONE_CARD_HEIGHT),
             );
-            show_saved_microphone(ui, card, id.with("microphone"), settings, interactive);
+            show_saved_microphone(
+                ui,
+                card,
+                id.with("microphone"),
+                headset.model,
+                settings,
+                interactive,
+            );
             top = card.bottom() + m::CARD_GAP;
         }
         if let Some(equalizer) = headset.microphone_equalizer.as_mut() {
@@ -304,12 +310,80 @@ pub(crate) fn show_saved_audio(
         }
         return;
     }
-    let model = headset.model;
-    let equalizer = &mut headset.playback_equalizer;
-    let card = Rect::from_min_size(
-        rect.min + Vec2::new(s::ZERO, p::HEADER_HEIGHT),
-        Vec2::new(rect.width(), h::EQ_CARD_HEIGHT),
-    );
+    let mut top = rect.top() + p::HEADER_HEIGHT;
+    if let Some(equalizer) = headset.playback_equalizer.as_mut() {
+        let card = Rect::from_min_size(
+            Pos2::new(rect.left(), top),
+            Vec2::new(rect.width(), h::EQ_CARD_HEIGHT),
+        );
+        show_saved_playback_equalizer(ui, card, id, headset.model, equalizer, interactive);
+        top = card.bottom() + m::CARD_GAP;
+    }
+    if let Some(settings) = headset.playback_enhancements.as_mut() {
+        let enhancements = Rect::from_min_size(
+            Pos2::new(rect.left(), top),
+            Vec2::new(rect.width(), h::ENHANCEMENT_CARD_HEIGHT),
+        );
+        show_saved_enhancements(
+            ui,
+            enhancements,
+            id.with("playback-enhancements"),
+            headset.model,
+            settings,
+            interactive,
+        );
+        top = enhancements.bottom() + m::CARD_GAP;
+    }
+    if let Some(balance) = headset.game_chat_balance.as_mut() {
+        let card = Rect::from_min_size(
+            Pos2::new(rect.left(), top),
+            Vec2::new(rect.width(), h::BALANCE_CARD_HEIGHT),
+        );
+        panel(ui, card);
+        scope(
+            ui,
+            card.shrink(m::CARD_PADDING),
+            id.with("game-chat-balance"),
+            |ui| {
+                use razinux_core::workspace::HEADSET_GAME_CHAT_BALANCE;
+                ui.label(
+                    egui::RichText::new("Game/chat balance").font(FontRole::SectionHeading.id()),
+                );
+                ui.add_enabled_ui(interactive, |ui| {
+                    let width = ui.available_width();
+                    w::slider_number(
+                        ui,
+                        id.with("balance"),
+                        "Game/chat balance",
+                        balance,
+                        HEADSET_GAME_CHAT_BALANCE,
+                        "",
+                        w::SliderNumberWidth {
+                            total: width,
+                            number: p::VALUE_WIDTH,
+                        },
+                    );
+                    ui.horizontal(|ui| {
+                        ui.label("Game");
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            ui.label("Chat");
+                        });
+                    });
+                });
+            },
+        );
+    }
+}
+
+fn show_saved_playback_equalizer(
+    ui: &mut Ui,
+    card: Rect,
+    id: Id,
+    model: razinux_core::workspace::SavedHeadsetModel,
+    equalizer: &mut razinux_core::workspace::SavedHeadsetEqualizer,
+    interactive: bool,
+) {
+    use razinux_core::workspace::SavedHeadsetEqMode;
     panel(ui, card);
     let inner = card.shrink(m::CARD_PADDING);
     scope(ui, inner, id.with("controls"), |ui| {
@@ -410,20 +484,6 @@ pub(crate) fn show_saved_audio(
                 .color(theme::MUTED),
         );
     });
-    if let Some(settings) = headset.playback_enhancements.as_mut() {
-        let enhancements = Rect::from_min_size(
-            Pos2::new(rect.left(), card.bottom() + m::CARD_GAP),
-            Vec2::new(rect.width(), h::ENHANCEMENT_CARD_HEIGHT),
-        );
-        show_saved_enhancements(
-            ui,
-            enhancements,
-            id.with("playback-enhancements"),
-            headset.model,
-            settings,
-            interactive,
-        );
-    }
 }
 
 fn show_saved_enhancements(
@@ -485,6 +545,7 @@ fn show_saved_microphone(
     ui: &mut Ui,
     card: Rect,
     id: Id,
+    model: razinux_core::workspace::SavedHeadsetModel,
     settings: &mut razinux_core::workspace::SavedMicrophoneSettings,
     interactive: bool,
 ) {
@@ -492,19 +553,31 @@ fn show_saved_microphone(
     panel(ui, card);
     scope(ui, card.shrink(m::CARD_PADDING), id, |ui| {
         ui.label(egui::RichText::new("Microphone").font(FontRole::SectionHeading.id()));
+        if model.microphone_enhancements_exclusive() {
+            ui.label(
+                egui::RichText::new("One enhancement at a time.")
+                    .font(FontRole::Hint.id())
+                    .color(theme::MUTED),
+            );
+        }
         ui.add_enabled_ui(interactive, |ui| {
-            for row in SavedMicrophoneControl::ALL.chunks(2) {
+            for row in SavedMicrophoneControl::choices(model).chunks(2) {
                 ui.add_space(m::CARD_GAP);
                 ui.columns(2, |columns| {
                     for (column, &control) in columns.iter_mut().zip(row) {
                         let label = control.label();
-                        let mut enabled = settings.setting(control).enabled;
+                        let Some(setting) = settings.setting(control) else {
+                            continue;
+                        };
+                        let mut enabled = setting.enabled;
                         if w::toggle(column, id.with((label, "enabled")), label, &mut enabled)
                             .changed()
                         {
-                            settings.set_enabled(control, enabled);
+                            settings.set_enabled(model, control, enabled);
                         }
-                        let setting = settings.setting(control);
+                        let Some(setting) = settings.setting(control) else {
+                            continue;
+                        };
                         let mut level = setting.level;
                         column.add_enabled_ui(setting.enabled, |ui| {
                             let width = ui.available_width();

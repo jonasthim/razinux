@@ -1,5 +1,6 @@
 #![forbid(unsafe_code)]
 
+pub mod audio_valkyrie;
 pub mod frame25;
 pub mod haptic_wheel25;
 pub mod keyboard25;
