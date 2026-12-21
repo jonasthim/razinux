@@ -657,3 +657,5 @@ The [Kraken V3 family saved playback equaliser investigation](research/kraken-v3
 The [Kraken V3 family playback enhancements investigation](research/kraken-v3-family-saved-playback-enhancements.md) adds saved bass boost, sound normalisation and voice clarity for three products with independent switches and levels. Physical DSP application remains pending.
 
 The [Kraken V3 family microphone enhancement investigation](research/kraken-v3-family-saved-microphone-enhancements.md) adds saved sidetone and independent volume normalisation, voice clarity and ambient noise reduction. Physical microphone and DSP application remain pending.
+
+The [Kraken V3 family microphone equaliser investigation](research/kraken-v3-family-saved-microphone-eq.md) adds saved microphone presets and editable ten-band custom values to three products. The Kitty V2 Pro renderer uses distinct preset gains. Physical DSP equivalence remains pending.
