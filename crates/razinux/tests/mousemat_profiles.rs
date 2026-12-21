@@ -319,3 +319,242 @@ fn invalid_mat_identity_brightness_and_effects_are_rejected() {
     file.product_id = 3075;
     assert!(file.draft_mat_profile(0).is_err());
 }
+
+const CUSTOM: &[(SavedMatModel, &[&[u8]])] = &[
+    (
+        SavedMatModel::FireflyHardEdition,
+        &[
+            include_bytes!("fixtures/mousemat/custom-3072-0.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3072-1.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3072-2.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3072-3.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3072-4.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3072-5.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3072-6.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3072-7.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3072-8.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3072-9.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3072-10.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3072-11.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3072-12.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3072-13.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3072-14.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3072-15.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3072-16.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3072-17.synapse4"),
+        ],
+    ),
+    (
+        SavedMatModel::GoliathusChroma,
+        &[
+            include_bytes!("fixtures/mousemat/custom-3073-0.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3073-1.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3073-2.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3073-3.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3073-4.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3073-5.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3073-6.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3073-7.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3073-8.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3073-9.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3073-10.synapse4"),
+        ],
+    ),
+    (
+        SavedMatModel::GoliathusExtendedChroma,
+        &[
+            include_bytes!("fixtures/mousemat/custom-3074-0.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3074-1.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3074-2.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3074-3.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3074-4.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3074-5.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3074-6.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3074-7.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3074-8.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3074-9.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3074-10.synapse4"),
+        ],
+    ),
+    (
+        SavedMatModel::FireflyV2,
+        &[
+            include_bytes!("fixtures/mousemat/custom-3076-0.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3076-1.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3076-2.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3076-3.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3076-4.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3076-5.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3076-6.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3076-7.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3076-8.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3076-9.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3076-10.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3076-11.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3076-12.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3076-13.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3076-14.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3076-15.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3076-16.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3076-17.synapse4"),
+        ],
+    ),
+    (
+        SavedMatModel::StriderChroma,
+        &[
+            include_bytes!("fixtures/mousemat/custom-3077-0.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3077-1.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3077-2.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3077-3.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3077-4.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3077-5.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3077-6.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3077-7.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3077-8.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3077-9.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3077-10.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3077-11.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3077-12.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3077-13.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3077-14.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3077-15.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3077-16.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3077-17.synapse4"),
+        ],
+    ),
+    (
+        SavedMatModel::GoliathusChroma3Xl,
+        &[
+            include_bytes!("fixtures/mousemat/custom-3078-0.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3078-1.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3078-2.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3078-3.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3078-4.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3078-5.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3078-6.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3078-7.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3078-8.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3078-9.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3078-10.synapse4"),
+        ],
+    ),
+    (
+        SavedMatModel::FireflyV2Pro,
+        &[
+            include_bytes!("fixtures/mousemat/custom-3080-0.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3080-1.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3080-2.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3080-3.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3080-4.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3080-5.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3080-6.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3080-7.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3080-8.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3080-9.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3080-10.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3080-11.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3080-12.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3080-13.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3080-14.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3080-15.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3080-16.synapse4"),
+            include_bytes!("fixtures/mousemat/custom-3080-17.synapse4"),
+        ],
+    ),
+];
+
+#[test]
+fn all_original_custom_effect_exports_preserve_the_parameter_changes() {
+    let mut total = 0;
+    for &(model, exports) in CUSTOM {
+        let first = SavedEffectColor::Rgb([0x24, 0x68, 0xac]);
+        let second = SavedEffectColor::Rgb([0xac, 0x68, 0x24]);
+        let rgb = [0x24, 0x68, 0xac];
+        let wave = model.effect_limits().wave_directions;
+        let mut expected = Vec::new();
+        if let [first, second] = wave {
+            expected.push(Effect::Wave { direction: *first });
+            expected.push(Effect::Wave { direction: *second });
+        }
+        expected.push(Effect::Static { color: rgb });
+        for (second, random) in [
+            (SavedEffectColor::Blank, false),
+            (second, false),
+            (second, true),
+            (second, false),
+        ] {
+            expected.push(Effect::Breathing {
+                first,
+                second,
+                random,
+            });
+        }
+        for duration in [
+            SavedReactiveDuration::Medium,
+            SavedReactiveDuration::Short,
+            SavedReactiveDuration::Long,
+        ] {
+            expected.push(Effect::Reactive {
+                color: rgb,
+                duration,
+            });
+        }
+        for gain in [7, 1, 16] {
+            expected.push(Effect::Audio {
+                color: None,
+                gain: SavedAudioGain::try_from(gain).unwrap(),
+            });
+        }
+        if model.effect_limits().kinds.contains(&Kind::Tidal) {
+            for (second, random, direction) in [
+                (
+                    SavedEffectColor::Rgb([0, 0, 255]),
+                    false,
+                    SavedTidalDirection::Out,
+                ),
+                (second, false, SavedTidalDirection::Out),
+                (second, true, SavedTidalDirection::Out),
+                (second, false, SavedTidalDirection::Out),
+                (second, false, SavedTidalDirection::In),
+            ] {
+                expected.push(Effect::Tidal {
+                    first,
+                    second,
+                    random,
+                    direction,
+                });
+            }
+        }
+        assert_eq!(expected.len(), exports.len());
+        let stock = ProfileBundle::mat_default_profile("Stock".into(), model);
+        let (&device, before) = stock.profile.imported_mats.first_key_value().unwrap();
+        let mut current = before.clone();
+        let mut workspace = Workspace::default();
+        let profile = workspace
+            .import_profile(stock.clone(), ImportConflict::Reject)
+            .unwrap();
+        for (bytes, effect) in exports.iter().zip(expected) {
+            let bundle = import(bytes);
+            let observed = mat(&bundle);
+            assert_eq!(observed.model, model);
+            assert_eq!(observed.brightness, before.brightness);
+            assert_eq!(observed.quick_effect, SavedMatEffect::Configured(effect));
+            workspace
+                .edit(WorkspaceEdit::EditSavedMatLighting {
+                    profile,
+                    device,
+                    expected: current.clone(),
+                    edited: observed.clone(),
+                })
+                .unwrap();
+            current = observed.clone();
+            assert_eq!(mat(&workspace.export_profile(profile).unwrap()), &current);
+            total += 1;
+        }
+        assert_eq!(
+            decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap(),
+            workspace
+        );
+    }
+    assert_eq!(total, 105);
+}

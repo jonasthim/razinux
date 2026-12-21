@@ -64,6 +64,7 @@ pub(super) enum AfterCommit {
     },
     SavedKeyboardSettings(razinux_core::ProfileId, DeviceId),
     SavedHeadsetAudio(razinux_core::ProfileId, DeviceId),
+    SavedMatLighting(razinux_core::ProfileId, DeviceId),
     OpenPreset(Route, Option<razinux_core::inventory::UsbParent>),
     #[cfg(feature = "naga-side-button-editor")]
     SideButtonSave(super::native_side_button_actions::SavedKeyCommit),
@@ -375,6 +376,8 @@ impl DesktopApp {
                 Route::SavedKeyboardKeys(profile, entry)
             } else if let Some((&entry, _)) = saved.imported_headsets.first_key_value() {
                 Route::SavedHeadsetAudio(profile, entry)
+            } else if let Some((&entry, _)) = saved.imported_mats.first_key_value() {
+                Route::SavedMatLighting(profile, entry)
             } else {
                 return Err(WorkspaceError::Missing.into());
             };
@@ -521,6 +524,18 @@ impl DesktopApp {
         {
             return Err(WorkspaceActionError::UnsavedChanges);
         }
+        use super::saved_mat_actions::saved_mat;
+        if self
+            .saved_mat_lighting
+            .iter()
+            .any(|(&(profile, device), draft)| {
+                draft.dirty()
+                    && saved_mat(next, profile, device)
+                        != saved_mat(&self.workspace, profile, device)
+            })
+        {
+            return Err(WorkspaceActionError::UnsavedChanges);
+        }
         use super::saved_keyboard_actions::saved_assignments;
         if self
             .saved_keyboard_keys
@@ -563,6 +578,7 @@ impl DesktopApp {
                 .saved_mouse_lighting
                 .values()
                 .any(|draft| draft.change_count() > 0)
+            || self.saved_mat_lighting.values().any(|draft| draft.dirty())
             || self.saved_keyboard_keys.values().any(|draft| draft.dirty())
             || self
                 .drafts
@@ -655,6 +671,15 @@ impl DesktopApp {
                         self.navigate(route);
                     }
                 }
+            }
+            AfterCommit::SavedMatLighting(profile, device) => {
+                self.saved_mat_lighting.remove(&(profile, device));
+                self.notices.push(
+                    NoticeKind::Success,
+                    "Lighting saved to profile".into(),
+                    "The saved lighting settings were updated.".into(),
+                    self.started.elapsed().as_millis() as u64,
+                );
             }
             AfterCommit::SavedHeadsetAudio(profile, device) => {
                 if let Some(draft) = self.saved_headset_audio.get_mut(&(profile, device)) {

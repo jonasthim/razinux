@@ -83,3 +83,54 @@ Strider stock file with the 66% brightness and `UnconfiguredWave` selection.
 Formatting, workspace Clippy and all workspace tests passed. Custom effect
 parameter callbacks, the desktop editor and physical application are tracked
 in the following milestones.
+
+## Custom effects and desktop editing
+
+The original renderer's effect component selection was inspected for every
+product using the pinned renderer main SHA-256 above. The original component
+callbacks, parent update method and effect reducer were replayed twice in
+isolated Chromium for each declared edition. All editions of a given model
+produced identical effect broadcasts. The callback ranges below identify the
+selected component constructor (or complete function for Tidal) in the
+original renderer.
+
+| Product | Static | Breathing | Reactive | Audio | Wave | Tidal |
+| --- | --- | --- | --- | --- | --- | --- |
+| 3072 | `Ge` `[75992, 76517]` | `te` `[68789, 69286]` | `Ue` `[74380, 75251]` | `IE` `[96529, 97939]` | `Xe` `[81233, 82743]` | `LE` `[100814, 102431]` |
+| 3073 | `FS` `[4619470, 4619998]` | `IS` `[4612246, 4612743]` | `vS` `[4617842, 4618722]` | `lR` `[4640068, 4641488]` | — | — |
+| 3074 | `Ge` `[76220, 76745]` | `te` `[69017, 69514]` | `Ue` `[74608, 75479]` | `IE` `[96757, 98167]` | — | — |
+| 3076 | `he` `[75980, 76505]` | `_e` `[68777, 69274]` | `me` `[74368, 75239]` | `TE` `[96517, 97927]` | `xe` `[81221, 82731]` | `DE` `[100802, 102419]` |
+| 3077 | `Ge` `[78360, 78885]` | `te` `[71157, 71654]` | `Ue` `[76748, 77619]` | `IE` `[98897, 100307]` | `Xe` `[83601, 85111]` | `LE` `[103182, 104799]` |
+| 3078 | `He` `[86568, 87093]` | `ie` `[79365, 79862]` | `he` `[84956, 85827]` | `OE` `[107105, 108515]` | — | — |
+| 3080 | `Ge` `[4249327, 4249852]` | `te` `[4242124, 4242621]` | `Ue` `[4247715, 4248586]` | `OE` `[4269864, 4271274]` | `Xe` `[4254568, 4256078]` | `LE` `[4274149, 4275766]` |
+
+The callbacks changed static and reactive colours, both breathing colours and
+random mode, reactive duration values 1 and 3, audio gain values 0.25, 1.75 and
+4, the two supported Wave directions, and Tidal colours, random mode and
+inward/outward direction. The original audio gain control declares a 0.25–4
+range with 0.25 increments. Its callback omits the stock colour field on a
+gain edit. The original middleware task and exporter replayed each of the 105
+changed effect messages with inert hardware boundaries and produced matching
+profile files twice. No device tasks or external requests were admitted.
+
+- Selected component ranges and hashes receipt `3ad2fab12b2b5e0d440adbcea3c217389da0b5bd93e0f77a311de6f6fca57889`.
+- Original parameter callback and reducer replay receipt `9b184127cdbb2f028a91dc8a076964609dd84a814267588f7871b63a5dc841f8`.
+- Original middleware custom-effect export receipt `506ac2fff2783e1aa979f45a5c4049c84199263ff4848df40ba90697a53432e0`.
+
+The Rust desktop uses the existing Lighting cards and profile dock. It opens
+measured stock profiles, supports the original Synapse 4 exports through the
+profile import dialog and edits unbound settings. The unconfigured stock
+Strider Wave displays its unspecified direction until a user explicitly
+selects Wave or another effect. The slider retains the independent brightness
+switch. Hardware application and preview remain unavailable.
+
+Formatting, workspace Clippy and all workspace tests passed for the desktop
+milestone. The new GUI regression creates all seven stock presets and
+exercises the Strider direction, independent brightness switch, discard,
+profile save and disabled hardware application. An isolated 1280 × 800 X11
+trial using the compiled Rust desktop and resident binaries created a Strider
+profile, selected the Wave direction, discarded the draft, saved a new
+selection and verified the stored workspace after restarting the resident.
+The receipt SHA-256 is `0fdc38c410ac9c6233fdf4b32ce3dc30a5d30e03ef9f810f8e51e6c684047e9b`.
+The original handoff supplies no mouse mat artwork; the shared stage displays
+its saved-settings and unavailable-preview caption.

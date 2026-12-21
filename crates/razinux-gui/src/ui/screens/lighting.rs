@@ -10,8 +10,8 @@ use razinux_core::{
     device::*,
     settings::*,
     workspace::{
-        COBRA_PRO_DIMMING_LEVELS, SAVED_BRIGHTNESS_RANGE, SavedBrightness, SavedBrightnessSlider,
-        SavedMouseLighting,
+        COBRA_PRO_DIMMING_LEVELS, ImportedMatProfile, SAVED_BRIGHTNESS_RANGE, SavedBrightness,
+        SavedBrightnessSlider, SavedMatEffect, SavedMouseLighting,
     },
 };
 mod saved_effects;
@@ -311,6 +311,72 @@ pub(crate) fn show_saved_mouse(
         DeviceKind::Mouse,
         art_colour,
         context.preview_caption,
+    );
+}
+
+pub(crate) fn show_saved_mat(
+    ui: &mut Ui,
+    content: Rect,
+    id: Id,
+    values: &mut ImportedMatProfile,
+    effects: &mut SavedEffectControls,
+) {
+    let rect = body_rect(content);
+    header(
+        ui,
+        rect,
+        id,
+        "Lighting",
+        "Editing saved profile lighting.",
+        false,
+    );
+    let card = Rect::from_min_size(
+        Pos2::new(rect.left(), rect.top() + p::HEADER_HEIGHT),
+        Vec2::new(p::LIGHTING_LEFT, m::DEVICE_STAGE_HEIGHT),
+    );
+    panel(ui, card);
+    let limits = values.model.effect_limits();
+    scope(
+        ui,
+        card.shrink(m::CARD_PADDING),
+        id.with("effect-controls"),
+        |ui| {
+            egui::ScrollArea::vertical()
+                .auto_shrink([false, false])
+                .id_salt(id.with("effects-scroll"))
+                .show(ui, |ui| {
+                    effects.show_mat(ui, id, &mut values.quick_effect, limits);
+                    ui.add_space(theme::GAP);
+                    let (bounds, _) = ui.allocate_exact_size(
+                        Vec2::new(ui.available_width(), saved_brightness_height()),
+                        egui::Sense::hover(),
+                    );
+                    saved_brightness(
+                        ui,
+                        id,
+                        bounds,
+                        SavedBrightnessSlider::KeepSwitch,
+                        &mut values.brightness,
+                    );
+                });
+        },
+    );
+    let art_colour = match values.quick_effect {
+        SavedMatEffect::Configured(effect) if values.brightness.enabled => {
+            saved_effects::display_colour(effect)
+                .map(|[r, g, b]| egui::Color32::from_rgb(r, g, b))
+                .unwrap_or(theme::FAINT)
+        }
+        _ => theme::FAINT,
+    };
+    lighting_stage(
+        ui,
+        rect,
+        card,
+        id,
+        DeviceKind::Mat,
+        art_colour,
+        "SAVED SETTINGS · PREVIEW UNAVAILABLE",
     );
 }
 

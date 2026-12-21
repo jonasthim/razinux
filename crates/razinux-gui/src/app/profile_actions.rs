@@ -267,6 +267,16 @@ impl DesktopApp {
             }
             SynapseRecord::Profile(index) => index,
         };
+        if razinux_core::workspace::SavedMatModel::from_product(source.file.product_id).is_some() {
+            match source.file.draft_mat_profile(index) {
+                Ok(draft) => {
+                    *bundle = Some(draft);
+                    self.profile_pages.error = None;
+                }
+                Err(error) => self.profile_pages.error = Some(error.to_string()),
+            }
+            return;
+        }
         if razinux_core::workspace::SavedHeadsetModel::from_product(source.file.product_id)
             .is_some()
         {
@@ -579,6 +589,10 @@ impl DesktopApp {
                     self.navigate(Route::SavedKeyboardKeys(profile, device));
                     break;
                 }
+                Action::EditSavedMat(profile, device) => {
+                    self.navigate(Route::SavedMatLighting(profile, device));
+                    break;
+                }
                 Action::EditSavedHeadset(profile, device) => {
                     self.navigate(Route::SavedHeadsetAudio(profile, device));
                     break;
@@ -635,6 +649,10 @@ impl DesktopApp {
                             .ok_or(WorkspaceError::Missing.into())
                             .and_then(|bundle| self.save_profile_preset(bundle, description))
                     }
+                    ProfileSource::MatDefaults(model) => self.save_profile_preset(
+                        ProfileBundle::mat_default_profile(name, model),
+                        description,
+                    ),
                     ProfileSource::AudioDefaults(model) => {
                         ProfileBundle::headset_default_profile(name, model)
                             .ok_or(WorkspaceError::Missing.into())

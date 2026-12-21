@@ -165,8 +165,19 @@ pub(super) fn show(
                                 );
                             (device, headset.model.name(), Some("Not assigned"), summary)
                         });
-                        for (device, label, status, value) in
-                            bound.chain(imported).chain(keyboards).chain(headsets)
+                        let mats = profile.imported_mats.iter().map(|(device, mat)| {
+                            let summary = if mat.brightness.enabled {
+                                format!("{}% brightness", mat.brightness.percent)
+                            } else {
+                                "Off".into()
+                            };
+                            (device, mat.model.name(), Some("Not assigned"), summary)
+                        });
+                        for (device, label, status, value) in bound
+                            .chain(imported)
+                            .chain(keyboards)
+                            .chain(headsets)
+                            .chain(mats)
                         {
                             let (row, _) = ui.allocate_exact_size(
                                 Vec2::new(rows.width(), p::CARD_ROW),
@@ -232,6 +243,12 @@ pub(super) fn show(
             saved_devices.extend(profile.imported_headsets.iter().map(|(&device, headset)| {
                 (headset.model.name().to_owned(), device, DeviceKind::Headset)
             }));
+            saved_devices.extend(
+                profile
+                    .imported_mats
+                    .iter()
+                    .map(|(&device, mat)| (mat.model.name().to_owned(), device, DeviceKind::Mat)),
+            );
             let editable = !saved_devices.is_empty() && data.interactive && !data.busy;
             let keyboard_menu = (assignable || editable)
                 && response.has_focus()
@@ -251,7 +268,8 @@ pub(super) fn show(
                 let action = if profile.devices.is_empty()
                     && (!profile.imported_mice.is_empty()
                         || !profile.imported_keyboards.is_empty()
-                        || !profile.imported_headsets.is_empty())
+                        || !profile.imported_headsets.is_empty()
+                        || !profile.imported_mats.is_empty())
                 {
                     "Activate"
                 } else {
@@ -271,6 +289,7 @@ pub(super) fn show(
                             actions.push(match kind {
                                 DeviceKind::Mouse => Action::EditSavedMouse(profile.id, device),
                                 DeviceKind::Headset => Action::EditSavedHeadset(profile.id, device),
+                                DeviceKind::Mat => Action::EditSavedMat(profile.id, device),
                                 _ => Action::EditSavedKeyboard(profile.id, device),
                             });
                             ui.close();

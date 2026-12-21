@@ -1,0 +1,13 @@
+{
+  "productId": 3076,
+  "deviceName": "Razer Firefly V2",
+  "category": "MOUSEMAT",
+  "profiles": [
+    {
+      "name": "Stock 3076",
+      "payload": "eyJndWlkIjoiZml4dHVyZS0zMDc2IiwibmFtZSI6IlN0b2NrIDMwNzYiLCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjY2fSwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJxdWlja0VmZmVjdHMiOnsic2VsZWN0ZWRFZmZlY3RJZCI6MTksInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjp0cnVlLCJkaXJlY3Rpb24iOjF9LCJyZWdpb25JZCI6MH0sIm1hcHBpbmdzIjpbXX0=",
+      "hash": "42d7effee1f356a45b4e2c97b78118e3"
+    }
+  ],
+  "macros": []
+}

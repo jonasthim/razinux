@@ -57,6 +57,12 @@ fn body(
                         format!("{} defaults", model.name()),
                     )
                 })
+                .chain(SavedMatModel::ALL.into_iter().map(|model| {
+                    (
+                        ProfileSource::MatDefaults(model),
+                        format!("{} defaults", model.name()),
+                    )
+                }))
                 .chain(
                     ProfileBundle::measured_keyboard_stock_models().map(|(product, name)| {
                         (
