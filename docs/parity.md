@@ -573,3 +573,5 @@ The [further digital keyboard investigation](research/remaining-digital-keyboard
 The [further digital keyboard lighting investigation](research/remaining-digital-keyboards-ii-lighting.md) extends saved brightness to the same six products and twelve quick effects to BlackWidow (577). Model-specific effect controls for the other five products and physical application remain pending.
 
 The [model-specific keyboard effect investigation](research/remaining-digital-keyboards-model-effects.md) adds two fixed basic effects to four keyboards and five quick effects to Cynosa Lite. The editor follows each original renderer route and preserves absent imported effects until an explicit selection. Physical device application remains pending.
+
+The regular [0.1.50 release](releases.md#verified-0150-release) passed 22 packaged desktop trials for further saved Lighting editors. Its AppImage upgrade, binary AUR recipe, retained preview, ten public downloads and 93-card product page passed verification.
