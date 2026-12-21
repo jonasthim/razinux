@@ -1,0 +1,21 @@
+# Huntsman V2 Analog saved stages
+
+The product 614 middleware manifest is version 1.0.1, build 2610211000, SHA-256 `e476a44c99cea79db319a09fb4c976d88e6939b90e7cbe7e5eb5c5b480955df4`. The current renderer main SHA-256 is `90c264859c815662c1ee030570d387d522fc537988933e5d21d1025c9b25cdbf`. The selected original US layout module 1368 spans `[107371, 173381]`, SHA-256 `ba66e9f1d6e300e01ee7c186322fd549e940aa93ffa183e05286d3591a47ba86`, and its runtime output contains 102 ordinary analogue keys plus the Windows and Fn display-only positions. REA 6.7.0 recorded the original stage, assignment, Rapid Trigger, Snap Tap, and middleware profile functions in `ev_a501005232cac5a47905b6ce7952a00d2c1687e69ae2a5201fa1821433010764`.
+
+The original converter module 1867 spans `[182014, 188761]`. Its one-byte converter uses 12 raw units per 0.1 mm, raw minimum 0, raw maximum 255, default activation 4, and a 1.5 mm display offset. The available slider steps are 0–21. The original stage chunk SHA-256 is `84195815c9810db79f395f19ad8989dcd91a30e4e59c9c702b56b61cf0628939`, with its change handler at `[5202, 6763]`. The selected widget and shared save chunk SHA-256 is `b90d2ef9ee64b7d1900af95f362a77330a8351e9cc413fc67979c032b2c85470`. Its `K` initialiser spans `[12353, 13276]` and the shared save handler spans `[44840, 48714]`. Two isolated runs observed the secondary default raw activation 144, a minimum slider step of 11, and primary and secondary spacing adjustments of ten steps. The secondary slider is disabled above first-stage step 10. The shared save handler mirrored the first stage across both layers while retaining layer-specific secondary mappings.
+
+The middleware SHA-256 is `569e08d31a65252f715b8aa46bf2ef7cf5ff99fb5646d40149adc9f93b31edc6`. Its assignment writer `tu` spans `[1263646, 1274216]`, exporter `ju` spans `[1329593, 1331197]`, and Snap Tap writer `JA` spans `[1261206, 1261809]`. The assignment writer normalises release to `max(activation - 12, 0)`, including the raw 4/0 default. Two original exports were identical with valid checksums. The stock global profile pair is 105/105 and is preserved independently of per-key thresholds. The Rust editor implements the measured 1.5–3.6 mm display range, both layers, ordinary key outputs, secondary assignment, and Snap Tap. Its admission policy omits the original dedicated multimedia and controller/joystick routes.
+
+The original Rapid Trigger widget `setValues` range `[5867212, 5868201]` emitted sensitivity integers 3 and 4 and its Snap Tap reducer `[5241898, 5243622]` emitted the key pair E/F and enabled state. Imported Rapid Trigger settings are retained and displayed. Eligibility and default-profile handling for new Rapid Trigger edits remain pending, as do bulk sync, Lighting, Game mode, controller assignments and live hardware application. The original renderer does not expose the Continuous Rapid Trigger control used in the newer products. The isolated runtime used inert application-engine and hardware boundaries and executed zero physical USB operations.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| `changed-v2-analog-global-614.synapse4` | `e0e05f8c5906bccf5d1a4d388ec3715e62f507b80ae07cae6d760b6a0b6ada92` |
+| `v2-analog-widget-runtime.json` | `70a09f78dea481acdbb597d7c935f894ef8fbeee967e4a717f8922df89fca266` |
+| `v2-analog-shared-save-runtime.json` | `a41992aa81652c05d1e3b98bb51da6e5af4dcae3dbc0dd223a3b11a95723b326` |
+| `v2-rapid-snap-runtime.json` | `4445eb54b3ba274b8e3700e00823156afc897a174dc70f3a80e90c6529197470` |
+| `v2-analog-mapper-runtime.json` | `bae6e38c06709b3d0ef411099fb877c23c207b80202e4bbb5d6609ff2c2ccd7c` |
+| `v2-analog-global-exports.json` | `f24189ff7180bc753de0d175d8b88da915fd78c8769e5406d9c24f8c3d19d10c` |
+| `rea-v2-analog.json` | `3727060c72b73190fe46c4d8670b8884ef307f2ac6a6c7d00a5e1a1c87da473f` |
+
+The isolated native desktop imported the original export, edited the first stage in both layers through the 1.5–3.6 mm dropdown, preserved the distinct secondary assignments and existing Rapid Trigger rows, changed Snap Tap and verified persistence across a resident restart. USB devices were disabled. The desktop acceptance receipt SHA-256 is `9f832a53711cee6c806d67684e7233c3dc822ace9fc5f122af415d3e42d13dc9`.

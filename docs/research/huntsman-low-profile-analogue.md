@@ -1,0 +1,19 @@
+# Huntsman V3 Pro Low-Profile Tenkeyless 8KHz saved analogue profiles
+
+Product 742 uses build 2609301535. The retained middleware manifest SHA-256 is `ea9e61e01a8751e89c9e111fd877ee9d7b358a1619fa7a557c6fc5ae77442a0b`. The original renderer main SHA-256 is `de13fdf0babe6a86fed6bb4e7b5cfe6ed80dab0e8445cd63715f7da1faadfb3a` and the selected US layout SVG SHA-256 is `f8b9c3e34d75c9d9b18b4e0dabf66c59a461a57a502fff32157f67655d11881b`. The original SVG module exposed 82 ordinary keys plus the Windows and Fn display-only positions.
+
+The original converter and stage editor declare a 28-step maximum for this product. REA 6.7.0 recorded the original stage and Rapid Trigger callbacks in `ev_0d2d14a652ba3431b48d69f9de4983a98b89250356e5456cdcaa9b91ffd862f1` and the distinct low-profile actuation widget limits in `ev_ff4f47aaefa503cda75ee4b402d0f4b98c3d3505d8dd06f9ed7cfa2ca1c854c7`. The stage chunk SHA-256 is `615c6c06ff19ac29ec492edd0634ccf9add40f9c26ddd0d059dd7b260824ee1e`, callback range `[5213, 6774]`. The low-profile widget chunk SHA-256 is `e2fe29194acb9d4d5151306520089d5417898541276dd03430d445e89a7f1c14`, original default `K` function `[11396, 12319]` and change callback `[13417, 13784]`.
+
+Two isolated runs verified an initial second-stage raw activation of 45864 (step 28) and a minimum secondary step of 13. Requesting step 11 in the original widget emitted step 13. The original stage callback maintains a ten-step difference when both settings are available. Moving the first threshold from 18 to 20 with secondary at 28 retained the secondary raw value and disabled its slider, and moving primary back to 18 re-enabled that control. The original shared save handler mirrored the first threshold to both layers. The Rust editor admits new secondary assignments when the measured ten-step gap can fit in the 28-step range, preserves an existing secondary threshold above the first stage even when its slider is disabled and applies the measured single-step release normalisation. The original defaults for a new secondary assignment are 28-step activation and 27-step stored release.
+
+The original Rapid Trigger chunk SHA-256 is `bff95a7f3329d51405355c24e0a20be809ef4aea45f1f5d964b6225454ecd5c8`, `setValues` range `[212755, 213743]`. Two runtime observations retained press and release integers 3 and 4, and the original Snap Tap action emitted pair E/F and enabled state. Middleware SHA-256 is `c98e190c02334bf7a3f0880d60976de053e7a75bbfcc95275731a0ced359c17e`. Assignment writer `QA` spans `[1257330, 1268142]`, exporter `bu` spans `[1325491, 1327095]`, Snap Tap writer `KA` spans `[1255013, 1255616]` and Continuous Rapid Trigger writer `Zd` spans `[1439176, 1439897]`. The original middleware exports were identical in two runs with valid checksums. The isolated runtime substituted the application-engine compilation boundary and sent no physical USB operations. Additional controls, Lighting, Game mode and live hardware application remain pending.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| `changed-additional-analog-global-742.synapse4` | `cf513ebf20fe9cb771e1177fb4cff35a5291aa746da4b291be6fbe4176abcda9` |
+| `low-profile-stage-runtime.json` | `453c5aa4ba67853ebeb6c9ec68fd48cc541d9069268375bc6f79ec49233eb7f5` |
+| `low-profile-stage-gap-runtime.json` | `ffa7df76e6fb5676ee986b2af08a33c347c5a9ab932b313af92946d8528b16a8` |
+| `rea-low-profile-stage.json` | `a02c52ab8d3d2eba5e3de3644a046b49a3c6585283725a247bad90f09bd698ac` |
+| `additional-modern-analog-global-exports.json` | `5bf67e4dc93a30a791f6608e75e6e5fd1a913a9a17bce0841a4e6a9491c690ad` |
+
+The isolated Rust desktop acceptance run imported the original profile, changed the shared first threshold on both layers, changed Continuous Rapid Trigger and Snap Tap, verified Discard and persisted all settings across a resident restart. The 1280 × 800 desktop receipt SHA-256 is `dc885a0bc4de0a386e94f9a8f21a9e11d82033d4acba522b9e6906f8b994b263`. USB devices were disabled.

@@ -192,6 +192,7 @@ impl Workspace {
                     .get_mut(&device)
                     .ok_or(WorkspaceError::Missing)?;
                 let ImportedKeyboardProfile::HuntsmanV3Pro {
+                    family,
                     actuation,
                     snap_tap: saved,
                     game_mode: saved_game_mode,
@@ -201,13 +202,18 @@ impl Workspace {
                     return Err(WorkspaceError::Missing);
                 };
                 if let Some(change) = continuous_rapid_trigger {
+                    if !family.supports_continuous_rapid_trigger() {
+                        return Err(WorkspaceError::Invalid(
+                            "Continuous Rapid Trigger is unavailable for this model".into(),
+                        ));
+                    }
                     if actuation.continuous_rapid_trigger != change.expected {
                         return Err(WorkspaceError::Conflict);
                     }
                     actuation.continuous_rapid_trigger = Some(change.enabled);
                 }
                 for change in &changes {
-                    change.apply(&mut actuation.keys)?;
+                    change.apply_for(*family, &mut actuation.keys)?;
                 }
                 if let Some(edit) = snap_tap {
                     edit.apply(saved)?;

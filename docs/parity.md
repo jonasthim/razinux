@@ -609,3 +609,13 @@ The [current Chroma renderer investigation](research/modern-chroma-keyboard-ligh
 The [modern Huntsman analogue profile investigation](research/modern-huntsman-analogue.md) extends the saved Keys editor to Huntsman V3 Pro 8KHz and Huntsman Signature Edition. Both measured US layouts, two-stage key assignments, Rapid Trigger, Continuous Rapid Trigger and Snap Tap are available for saved profiles. Lighting, Game mode, special controls and device application remain pending.
 
 The [additional modern analogue keyboard investigation](research/additional-modern-huntsman-analogue.md) extends the saved Keys editor to Huntsman V3 Pro Tenkeyless 8KHz, Pro Mini 8KHz, HE Magnetic Mini 65% 8KHz, V3 Tenkeyless 8KHz and HE Magnetic Tenkeyless 8KHz. Their standard saved analogue settings and measured US physical layouts are covered. Additional controls, dynamic sensitivity modes, Lighting, Game mode and hardware application remain pending.
+
+The [Reclusa Mini analogue investigation](research/reclusa-mini-analogue.md) verifies standard saved two-stage key settings, Rapid Trigger, Continuous Rapid Trigger and Snap Tap for product 756 using its measured US physical layout. Device-calibrated per-key ranges require additional observations.
+
+The [Huntsman V3 Pro Tenkeyless investigation](research/huntsman-v3-pro-tenkeyless-analogue.md) extends the standard saved analogue Keys editor to product 679 with its measured US layout and current renderer's shared actuation and Rapid Trigger contracts. Physical application and additional settings remain pending.
+
+The [low-profile Huntsman investigation](research/huntsman-low-profile-analogue.md) adds product 742 with its measured 2.8 mm maximum and distinct secondary-stage limits. The saved profile editor retains its original stage when the secondary slider is disabled by the first-stage threshold. Physical application and other controls remain pending.
+
+The [Huntsman V2 Analog investigation](research/huntsman-v2-analog-saved-stages.md) adds product 614 with its measured 1.5–3.6 mm range, ordinary two-stage saved assignments and Snap Tap. Rapid Trigger editing and physical application remain pending.
+
+The [Huntsman V2 Analog Rapid Trigger investigation](research/huntsman-v2-rapid-trigger.md) adds per-key sensitivity edits and selected or all eligible ordinary saved keys. Digital controller and joystick assignments, additional controls and physical application remain pending.

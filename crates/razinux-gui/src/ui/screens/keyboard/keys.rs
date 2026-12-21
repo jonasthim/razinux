@@ -3,8 +3,8 @@ use crate::ui::icons::Icon;
 use razinux_core::{
     synapse4::{saved_keyboard_name, saved_keyboard_usage},
     workspace::{
-        MacroBindingPlayback, SavedKeyActuation, SavedKeyRapidTriggerEdit, SavedKeyboardAction,
-        SavedKeyboardLayer, SavedSnapTap, SavedStageChange, SavedStageEdit,
+        AnalogKeyboardModel, MacroBindingPlayback, SavedKeyActuation, SavedKeyRapidTriggerEdit,
+        SavedKeyboardAction, SavedKeyboardLayer, SavedSnapTap, SavedStageChange, SavedStageEdit,
     },
 };
 use std::collections::BTreeMap;
@@ -27,6 +27,7 @@ pub(crate) struct SavedKeysOptions {
 }
 
 pub(crate) struct SavedAnalogOptions {
+    pub family: AnalogKeyboardModel,
     pub layers: SavedStageLayers,
     pub keys: Vec<SavedKeyActuation>,
     pub continuous_rapid_trigger: bool,
@@ -234,7 +235,8 @@ fn show_saved_stages(
             caption,
         );
         let pos = Pos2::new(x, bounds.top() + k::KEY_ASSIGN_CONTROL_Y);
-        if let Some(control) = SavedStageEdit::actuation_control(&analog.keys, input, layer, stage)
+        if let Some(control) =
+            SavedStageEdit::actuation_control_for(analog.family, &analog.keys, input, layer, stage)
         {
             let top = pos.y + theme::CONTROL_HEIGHT + m::CARD_GAP;
             hint(
@@ -255,7 +257,8 @@ fn show_saved_stages(
             let names = points
                 .iter()
                 .map(|&point| {
-                    let value = format!("{}.{} mm", point / 10, point % 10);
+                    let display = analog.family.actuation_display_tenths(point);
+                    let value = format!("{}.{} mm", display / 10, display % 10);
                     if control.clears_deeper_at(point) {
                         format!("{value} · Clears Stage 2")
                     } else {
@@ -284,8 +287,14 @@ fn show_saved_stages(
                 .changed()
             });
             if changed
-                && let Some(edit) =
-                    SavedStageEdit::set_actuation(&analog.keys, input, layer, stage, selected)
+                && let Some(edit) = SavedStageEdit::set_actuation_for(
+                    analog.family,
+                    &analog.keys,
+                    input,
+                    layer,
+                    stage,
+                    selected,
+                )
             {
                 actions.push(PageAction::SavedKeyboardStage(edit));
             }
@@ -307,8 +316,12 @@ fn show_saved_stages(
                     actions.push(PageAction::SavedKeyboardStage(edit));
                 }
             } else if stage == 1
-                && let Some(effects) =
-                    SavedStageEdit::deeper_assignment_effects(&analog.keys, input, layer)
+                && let Some(effects) = SavedStageEdit::deeper_assignment_effects_for(
+                    analog.family,
+                    &analog.keys,
+                    input,
+                    layer,
+                )
             {
                 let details = match (effects.clears_rapid_trigger, effects.adds_other_layer) {
                     (true, true) => {
@@ -326,9 +339,13 @@ fn show_saved_stages(
                     caption,
                     "Nothing",
                     details,
-                ) && let Some(edit) =
-                    SavedStageEdit::assign_deeper(&analog.keys, input, layer, output)
-                {
+                ) && let Some(edit) = SavedStageEdit::assign_deeper_for(
+                    analog.family,
+                    &analog.keys,
+                    input,
+                    layer,
+                    output,
+                ) {
                     actions.push(PageAction::SavedKeyboardStage(edit));
                 }
             } else {
@@ -476,6 +493,7 @@ pub(super) fn show(
     );
     if let KeyScope::Saved(options) = mode
         && let Some(analog) = &options.analog
+        && analog.family.supports_continuous_rapid_trigger()
     {
         let label = "Continuous Rapid Trigger";
         let width = m::TOGGLE_WIDTH
@@ -598,7 +616,12 @@ pub(super) fn show(
                             .ok()
                             .and_then(saved_keyboard_name)
                             .is_some_and(|input| {
-                                SavedKeyRapidTriggerEdit::can_edit(&analog.keys, input, layer)
+                                SavedKeyRapidTriggerEdit::can_edit_for(
+                                    analog.family,
+                                    &analog.keys,
+                                    input,
+                                    layer,
+                                )
                             })
                     {
                         if let Some(at) = state

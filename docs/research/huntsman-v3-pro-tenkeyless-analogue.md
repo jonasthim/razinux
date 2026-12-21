@@ -1,0 +1,19 @@
+# Huntsman V3 Pro Tenkeyless saved analogue profiles
+
+Product 679 currently uses build 2610210954. The retained middleware manifest SHA-256 is `c89b60febf926c33cb8a242610f6371fe83b7ca3d0ad5773b9423b29157f7d2c`. The renderer main SHA-256 is `da8adf5d7f79145c033a5c74ea93bf7fdfeaf886998822f66e407aa36b5f66df`, and its US layout factory span `[108614, 165805]` has digest `d78f3a13d98ffdd2f2e58fb94b38f148d2231d71e3e0c52718e7a93dd5db8fe2`. Its 82 measured ordinary keys and two display-only Windows and Fn positions are rendered using Razinux's original key artwork. The 679 renderer uses legacy module numbers even though the current route loads a two-stage editor with modern behavior.
+
+REA 6.7.0 recorded the original stage and Rapid Trigger functions in `ev_755d211dcfe444d1406720ccf9b3023720fe35ee7180b423911e158c64b41a0b`, the original shared save in `ev_63362defbdfe22df54ab0e821e7d8a194e24366a5da48374055e144b7a82750a`, and the middleware profile writers in `ev_789c774057b33e50544764e998179f17237dece05e8446913bb4271f962e054d`. The exact renderer stage chunk is `5a1369c40586acda31ae20d3ff235c2910f90371e10096be46614ad88302eef5`, callback range `[5204, 6765]`. The shared save chunk SHA-256 is `81e67a69ff134884f594f64fc19ab37c51e30ad3e402ecf2ea4bc74a4071bdd4`, callback range `[44842, 48716]`. The current main renderer Rapid Trigger callback range is `[5773825, 5774814]`, and the Snap Tap reducer range is `[5138933, 5140657]`.
+
+The original converter and callbacks replayed twice with the actual product configuration. Standard actuation uses 1638 raw units per step, default 19656 and maximum 65520. The secondary stage moves to step 40 when primary is moved to step 30, and moving secondary to 15 reduces primary to 5. The original shared-save callback mirrored the changed primary threshold on both layers, preserving distinct second-stage assignments. The original Rapid Trigger UI emitted press and release integers 3 and 4 for the measured 0.8/0.7 slider selections. The original reducer emits `ON_SET_OBM_SNAP_TAP` for a changed E/F pair and `ON_SET_SNAP_TAP` after the enabled transition.
+
+Middleware core SHA-256 is `89fbde19b63e811a3a23310b236fd075244c95591f6bb5ee76ecfcde9eeff567`. Assignment writer `eu` spans `[1268505, 1279141]`, exporter `Qu` spans `[1334812, 1336428]`, Snap Tap writer `$A` spans `[1266049, 1266656]` and Continuous Rapid Trigger writer `mp` spans `[1446646, 1447371]`. Their original profile exports ran twice with matching checksums and retained the changed two-stage mappings on both layers, Rapid Trigger, Continuous Rapid Trigger and Snap Tap. The isolated runtime substituted the application-engine compilation boundary and sent no physical USB operations. The supported editor retains the verified standard settings. Lighting, Game mode, additional controls and physical device application remain pending.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| `legacy-analog-global-exports.json` | `8ac5afd79b324106254311e6650d4ed7c24540a7a8bebecf1b1f81ef5feae812` |
+| `changed-legacy-analog-global-679.synapse4` | `cfa3810a9c0e40dcc5b0507d193cd2d64faaae2ff03df72b6f04dec183bbeb9a` |
+| `legacy-rapid-snap-runtime.json` | `a1011a183f728b11b21cc95e2a60a7389f758c26a48f771d1a455736be4ca642` |
+| `legacy-analog-shared-save-runtime.json` | `4e1c2261ae0cdc465e4615d0b41866c344181a1c44a473ebf5e2398d5b314c6c` |
+| `legacy-analog-mapper-runtime.json` | `7920b97e1165fd8f0ae3c67cf04d82993f56eb1aed7927cc3ab0feefcf7fad05` |
+
+Formatting, Clippy, workspace tests and build passed. An isolated desktop trial imported the checksum-verified export, changed first-stage actuation on both layers, disabled Continuous Rapid Trigger and Snap Tap, verified Discard and confirmed all other saved settings after resident restart. The desktop acceptance receipt is `5316c76796277c048dffba0f2c5eb2d9cf59cedc18544830ea3e8984ab368878`. Device access was disabled.

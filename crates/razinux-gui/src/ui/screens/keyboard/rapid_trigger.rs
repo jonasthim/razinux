@@ -20,8 +20,9 @@ pub(super) fn show(
     };
     let current =
         input.and_then(|input| SavedKeyRapidTriggerEdit::settings(&analog.keys, input, layer));
-    let can_edit =
-        input.is_some_and(|input| SavedKeyRapidTriggerEdit::can_edit(&analog.keys, input, layer));
+    let can_edit = input.is_some_and(|input| {
+        SavedKeyRapidTriggerEdit::can_edit_for(analog.family, &analog.keys, input, layer)
+    });
     let width = (bounds.width() - m::CARD_GAP) / 2.;
     let left = bounds.left();
     let right = left + width + m::CARD_GAP;
@@ -62,7 +63,7 @@ pub(super) fn show(
             change = Some(setting(*value));
         }
     }
-    let default = f64::from(*SavedKeyRapidTriggerEdit::SENSITIVITY_TENTHS.end());
+    let default = f64::from(SavedKeyRapidTriggerEdit::default_sensitivity(analog.family));
     let press = current
         .and_then(|setting| setting.make_sensitivity.as_f64())
         .unwrap_or(default);
@@ -176,14 +177,20 @@ pub(super) fn show(
                         .ok()
                         .and_then(razinux_core::synapse4::saved_keyboard_name)
                 });
-                SavedRapidTriggerSyncEdit::selected(
+                SavedRapidTriggerSyncEdit::selected_for(
+                    analog.family,
                     &analog.keys,
                     source,
                     layer,
                     std::iter::once(source).chain(targets),
                 )
             } else {
-                SavedRapidTriggerSyncEdit::all_us_layout(&analog.keys, source, layer)
+                SavedRapidTriggerSyncEdit::all_us_layout_for(
+                    analog.family,
+                    &analog.keys,
+                    source,
+                    layer,
+                )
             };
             return sync.map(PageAction::SavedRapidTriggerSync);
         }
@@ -195,6 +202,8 @@ pub(super) fn show(
         &format!("{selected_count} selected · Ctrl+click for targets"),
     );
     change
-        .and_then(|change| SavedKeyRapidTriggerEdit::new(&analog.keys, input?, layer, change))
+        .and_then(|change| {
+            SavedKeyRapidTriggerEdit::new_for(analog.family, &analog.keys, input?, layer, change)
+        })
         .map(PageAction::SavedKeyRapidTrigger)
 }
