@@ -247,6 +247,7 @@ fn builds_extractable_packages_with_access_licences_and_honest_provenance() {
         "Automatic native Gear and device-page readback with optional refresh",
         "Gear saved profiles for seventy recovered mouse catalogue products",
         "Offline measured stock defaults for eleven additional analogue keyboards",
+        "Gear saved profiles for twelve recovered analogue keyboard models",
     ] {
         assert!(
             implemented.iter().any(|entry| entry == workflow),

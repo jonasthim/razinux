@@ -747,3 +747,5 @@ The [measured mouse stock defaults](research/mouse-stock-defaults.md) expose 66 
 [Mouse Gear profile selection](research/mouse-stock-defaults.md#gear-profile-selection) associates 98 recovered USB IDs with 70 measured saved mouse catalogue variants. The saved editors remain local; native controls follow the existing model-specific validation.
 
 [Analogue keyboard stock defaults](research/analogue-keyboard-stock-defaults.md) expose eleven additional measured analogue presets in Profiles alongside the specialised Huntsman V3 Pro preset. They remain unbound to hardware.
+
+[Analogue Gear profile selection](research/analogue-keyboard-stock-defaults.md#gear-profile-selection) associates thirteen recovered USB IDs with twelve analogue keyboard models, including Reclusa Mini USB and receiver identities. The combined digital and analogue routing covers 80 USB IDs and 67 keyboard models. Profiles remain unbound to hardware.

@@ -1378,6 +1378,7 @@ fn cynosa_pro_keeps_both_effect_colours_across_measured_switches() {
 fn recovered_usb_keyboard_associations_cover_measured_stock_and_exclude_unknowns() {
     let identities = include_str!("../../../docs/research/usb-catalogue-identities.csv");
     let mut matched = std::collections::BTreeSet::new();
+    let mut raw_count = 0;
     for row in identities.lines().skip(1) {
         let mut fields = row.split(',');
         let raw: u16 = fields.next().unwrap().parse().unwrap();
@@ -1397,10 +1398,16 @@ fn recovered_usb_keyboard_associations_cover_measured_stock_and_exclude_unknowns
                 name
             );
             matched.insert(product);
+            raw_count += 1;
         }
         assert!(ProfileBundle::keyboard_stock_for_usb(0x046d, raw).is_none());
     }
-    assert_eq!(matched.len(), 55);
+    assert_eq!(matched.len(), 67);
+    assert_eq!(raw_count, 80);
+    assert_eq!(
+        ProfileBundle::keyboard_stock_for_usb(0x1532, 757),
+        ProfileBundle::keyboard_stock_for_usb(0x1532, 756)
+    );
     for raw in [0x008f, 0x0904, 0x0a21, 0xffff] {
         assert!(ProfileBundle::keyboard_stock_for_usb(0x1532, raw).is_none());
     }

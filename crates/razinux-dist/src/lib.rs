@@ -478,6 +478,7 @@ pub fn build(input: &Build) -> io::Result<Vec<PathBuf>> {
             "Automatic native Gear and device-page readback with optional refresh",
             "Gear saved profiles for seventy recovered mouse catalogue products",
             "Offline measured stock defaults for eleven additional analogue keyboards",
+            "Gear saved profiles for twelve recovered analogue keyboard models",
         ],
         "rustc": input.toolchain.version,
         "third_party_packages": count,

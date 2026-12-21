@@ -45,3 +45,19 @@ unmapped assignments and hardware application follow their separate evidence.
 The Profiles creation flow uses the typed data with a fresh identity and
 opens the existing saved Keys editor. All eleven original exports are retained
 as regression fixtures.
+
+## Gear profile selection
+
+The [recovered USB identity classifier](device-catalog.md#recovered-usb-model-classification)
+associates thirteen raw USB IDs with these eleven models and the existing
+Huntsman V3 Pro preset. Reclusa Mini's observed USB and receiver identities
+both select catalogue product 756. Gear loads a unique matching active or
+saved profile, or opens New profile with the measured preset selected. If
+multiple profiles match, the user chooses the saved entry in Profiles.
+Analogue and digital model families remain distinct when matching saved
+profiles. The runtime validates the current observed USB handle again when
+opening the editor. The original catalogue association is a selection aid;
+physical receiver-link identity and configuration remain subject to the
+established model-specific validation. The combined measured keyboard routing
+covers 67 models and 80 USB product IDs. All associations are checked against
+the exact recovered classifier projection.

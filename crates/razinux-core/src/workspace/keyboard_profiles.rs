@@ -2495,17 +2495,25 @@ impl ProfileBundle {
             .map(|(&product, profile)| (product, profile.name()))
     }
 
-    /// Look up the measured digital stock profile eligible for an observed USB identity.
+    /// Look up the measured stock profile eligible for an observed USB identity.
     /// The reference association provides local profile selection only.
     pub fn keyboard_stock_for_usb(vendor: u16, product: u16) -> Option<(u32, &'static str)> {
         let identity = crate::catalogue::reference_usb_model(vendor, product)?;
         let canonical = u32::from(identity.catalogue_product_id);
-        let profile = measured_keyboard_stock().get(&canonical)?;
+        if canonical == 678 {
+            return Some((canonical, AnalogKeyboardModel::HuntsmanV3Pro.name()));
+        }
+        let profile = measured_keyboard_stock()
+            .get(&canonical)
+            .or_else(|| measured_analogue_stock().get(&canonical))?;
         Some((canonical, profile.name()))
     }
 
     /// New software profile with a fresh identity, independent of physical USB devices.
     pub fn keyboard_default_profile(name: String, product: u32) -> Option<Self> {
+        if product == 678 {
+            return Some(Self::huntsman_v3_pro_default_profile(name));
+        }
         let keyboard = measured_keyboard_stock()
             .get(&product)
             .or_else(|| measured_analogue_stock().get(&product))?
