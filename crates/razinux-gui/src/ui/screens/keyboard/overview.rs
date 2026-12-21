@@ -16,8 +16,15 @@ pub(super) fn show_saved(
     data: &PageData<'_>,
     settings: &KeyboardSettings,
     game_mode: SavedGameMode,
+    global_game_mode: bool,
 ) -> Vec<PageAction> {
-    show_page(ui, rect, data, settings, Some(game_mode))
+    show_page(
+        ui,
+        rect,
+        data,
+        settings,
+        Some((game_mode, global_game_mode)),
+    )
 }
 
 fn show_page(
@@ -25,7 +32,7 @@ fn show_page(
     rect: Rect,
     data: &PageData<'_>,
     settings: &KeyboardSettings,
-    saved: Option<SavedGameMode>,
+    saved: Option<(SavedGameMode, bool)>,
 ) -> Vec<PageAction> {
     let d = data.device;
     let id = Id::unique(("keyboard-overview", d.id));
@@ -142,12 +149,13 @@ fn show_page(
         }
         y += p::OVERVIEW_CARD + m::CARD_GAP;
     }
-    if let Some(game_mode) = saved {
+    if let Some((game_mode, global_game_mode)) = saved {
         actions.extend(saved_game_mode(
             ui,
             Pos2::new(right, y),
             id.with("game"),
             game_mode,
+            global_game_mode,
             data.interactive,
         ));
         return actions;
@@ -221,6 +229,7 @@ fn saved_game_mode(
     origin: Pos2,
     id: Id,
     mode: SavedGameMode,
+    global: bool,
     interactive: bool,
 ) -> Vec<PageAction> {
     let state = match mode.state {
@@ -228,7 +237,7 @@ fn saved_game_mode(
         SavedGameModeState::On => "On",
         SavedGameModeState::InGame => "Only in games",
     };
-    let options = [
+    let mut options = vec![
         (
             "Only in games",
             mode.focus_only(),
@@ -245,6 +254,13 @@ fn saved_game_mode(
             SavedGameModeSetting::AltF4,
         ),
     ];
+    if let Some(disabled) = mode.alt_space_disabled {
+        options.push((
+            "Disable Alt+Space",
+            disabled,
+            SavedGameModeSetting::AltSpace,
+        ));
+    }
     let row_height = theme::CONTROL_HEIGHT + m::CARD_GAP;
     let r = Rect::from_min_size(
         origin,
@@ -258,8 +274,12 @@ fn saved_game_mode(
         r,
         id,
         "Game mode",
-        state,
-        "Super key blocking follows the saved mode.",
+        if global { "Saved preferences" } else { state },
+        if global {
+            "Device-wide switch pending mapping."
+        } else {
+            "Super key blocking follows the saved mode."
+        },
     );
     let toggle = Rect::from_min_size(
         Pos2::new(
@@ -270,13 +290,14 @@ fn saved_game_mode(
     );
     let mut enabled = mode.enabled();
     let mut actions = Vec::new();
-    if scope(ui, toggle, id.with("toggle-scope"), |ui| {
-        ui.add_enabled_ui(interactive, |ui| {
-            w::compact_toggle(ui, id.with("enabled"), "Game mode", &mut enabled)
+    if !global
+        && scope(ui, toggle, id.with("toggle-scope"), |ui| {
+            ui.add_enabled_ui(interactive, |ui| {
+                w::compact_toggle(ui, id.with("enabled"), "Game mode", &mut enabled)
+            })
+            .inner
         })
-        .inner
-    })
-    .changed()
+        .changed()
     {
         actions.push(PageAction::SavedGameMode(SavedGameModeSetting::Enabled(
             enabled,
@@ -291,7 +312,7 @@ fn saved_game_mode(
             Vec2::new(r.width() - m::CARD_PADDING * 2., theme::CONTROL_HEIGHT),
         );
         let changed = scope(ui, bounds, id.with((label, "scope")), |ui| {
-            ui.add_enabled_ui(interactive && mode.enabled(), |ui| {
+            ui.add_enabled_ui(interactive && (global || mode.enabled()), |ui| {
                 w::toggle(ui, id.with(label), label, &mut checked)
             })
             .inner

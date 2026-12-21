@@ -38,6 +38,7 @@ impl ProfileBundle {
                     super_key_disabled: Some(false),
                     alt_tab_disabled: Some(false),
                     alt_f4_disabled: Some(false),
+                    alt_space_disabled: None,
                 }),
             },
         )
@@ -585,8 +586,38 @@ impl AnalogKeyboardModel {
         !self.is_legacy_analog()
     }
 
-    pub fn supports_saved_lighting_and_game_mode(self) -> bool {
-        self.is_original()
+    pub fn saved_effect_limits(self) -> SavedEffectLimits {
+        match self {
+            Self::HuntsmanV2Analog => SavedEffectLimits::DIGITAL_KEYBOARD,
+            _ => SavedEffectLimits::HUNTSMAN_V3_PRO,
+        }
+    }
+
+    pub fn supports_saved_alt_space(self) -> bool {
+        self == Self::HuntsmanV3Tenkeyless8Khz
+    }
+
+    pub fn supports_global_game_mode(self) -> bool {
+        matches!(
+            self,
+            Self::HuntsmanV3Pro8Khz
+                | Self::HuntsmanSignatureEdition
+                | Self::HuntsmanV3ProTenkeyless8Khz
+                | Self::HuntsmanV3ProLowProfileTenkeyless8Khz
+                | Self::HuntsmanV3ProMini8Khz
+                | Self::HuntsmanV3HeMagneticMini
+                | Self::HuntsmanV3Tenkeyless8Khz
+                | Self::HuntsmanV3HeMagneticTenkeyless
+                | Self::ReclusaMini65
+        )
+    }
+
+    pub fn supports_saved_game_mode(self) -> bool {
+        self.supports_global_game_mode()
+            || matches!(
+                self,
+                Self::HuntsmanV3Pro | Self::HuntsmanV2Analog | Self::HuntsmanV3ProTenkeyless
+            )
     }
 
     pub(crate) fn admits_input(self, input: &str) -> bool {
@@ -742,10 +773,7 @@ impl ImportedKeyboardProfile {
 
     pub fn saved_effect_limits(&self) -> SavedEffectLimits {
         match self {
-            Self::HuntsmanV3Pro { family, .. } if family.is_original() => {
-                SavedEffectLimits::HUNTSMAN_V3_PRO
-            }
-            Self::HuntsmanV3Pro { .. } => SavedEffectLimits::new(&[], &[]),
+            Self::HuntsmanV3Pro { family, .. } => family.saved_effect_limits(),
             Self::BlackWidowV4 { .. } => SavedEffectLimits::DIGITAL_KEYBOARD,
             Self::Digital { family, .. } => family.saved_effect_limits(),
         }
@@ -759,13 +787,21 @@ impl ImportedKeyboardProfile {
         }
     }
 
+    pub fn game_mode_is_global(&self) -> bool {
+        self.analog_family()
+            .is_some_and(AnalogKeyboardModel::supports_global_game_mode)
+    }
+
     pub fn edit_game_mode(&mut self, change: SavedGameModeSetting) -> bool {
+        let global = self.game_mode_is_global();
         let game_mode = match self {
             Self::HuntsmanV3Pro { game_mode, .. }
             | Self::BlackWidowV4 { game_mode, .. }
             | Self::Digital { game_mode, .. } => game_mode,
         };
-        let Some(updated) = game_mode.and_then(|settings| settings.with_setting(change)) else {
+        let Some(updated) =
+            game_mode.and_then(|settings| settings.with_setting_for(change, global))
+        else {
             return false;
         };
         *game_mode = Some(updated);
@@ -817,14 +853,12 @@ impl ImportedKeyboardProfile {
     }
 
     pub(super) fn validate(&self) -> Result<(), WorkspaceError> {
-        if self.analog_family().is_some_and(|family| {
-            !family.supports_saved_lighting_and_game_mode()
-                && (self.brightness().is_some()
-                    || self.quick_effect().is_some()
-                    || self.game_mode().is_some())
-        }) {
+        if self
+            .analog_family()
+            .is_some_and(|family| !family.supports_saved_game_mode() && self.game_mode().is_some())
+        {
             return Err(WorkspaceError::Invalid(
-                "Saved keyboard lighting or Game mode is unavailable for this model".into(),
+                "Saved Game mode is unavailable for this model".into(),
             ));
         }
         if self
@@ -833,6 +867,17 @@ impl ImportedKeyboardProfile {
         {
             return Err(WorkspaceError::Invalid(
                 "Saved Game mode is unavailable for this model".into(),
+            ));
+        }
+        if self
+            .game_mode()
+            .is_some_and(|mode| mode.alt_space_disabled.is_some())
+            && !self
+                .analog_family()
+                .is_some_and(AnalogKeyboardModel::supports_saved_alt_space)
+        {
+            return Err(WorkspaceError::Invalid(
+                "Saved Alt+Space is unavailable for this model".into(),
             ));
         }
         if self.digital_family().is_some_and(|family| {
@@ -1020,6 +1065,8 @@ pub struct SavedGameMode {
     pub alt_tab_disabled: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub alt_f4_disabled: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub alt_space_disabled: Option<bool>,
 }
 
 impl SavedGameMode {
@@ -1033,11 +1080,15 @@ impl SavedGameMode {
     }
 
     pub fn with_setting(self, setting: SavedGameModeSetting) -> Option<Self> {
+        self.with_setting_for(setting, false)
+    }
+
+    fn with_setting_for(self, setting: SavedGameModeSetting, global: bool) -> Option<Self> {
         use SavedGameModeState::{InGame, Off, On};
 
         let mut next = self;
         match setting {
-            SavedGameModeSetting::Enabled(enabled) if enabled != self.enabled() => {
+            SavedGameModeSetting::Enabled(enabled) if !global && enabled != self.enabled() => {
                 let focus_only = self.focus_only();
                 next.state = match (enabled, focus_only) {
                     (false, _) => Off,
@@ -1047,16 +1098,21 @@ impl SavedGameMode {
                 next.focus_only = Some(focus_only);
                 next.super_key_disabled = Some(enabled);
             }
-            SavedGameModeSetting::FocusOnly(enabled) if self.enabled() => {
+            SavedGameModeSetting::FocusOnly(enabled) if global || self.enabled() => {
                 next.state = if enabled { InGame } else { On };
                 next.focus_only = Some(enabled);
                 next.super_key_disabled = Some(true);
             }
-            SavedGameModeSetting::AltTab(disabled) if self.enabled() => {
+            SavedGameModeSetting::AltTab(disabled) if global || self.enabled() => {
                 next.alt_tab_disabled = Some(disabled);
             }
-            SavedGameModeSetting::AltF4(disabled) if self.enabled() => {
+            SavedGameModeSetting::AltF4(disabled) if global || self.enabled() => {
                 next.alt_f4_disabled = Some(disabled);
+            }
+            SavedGameModeSetting::AltSpace(disabled)
+                if global && self.alt_space_disabled.is_some() =>
+            {
+                next.alt_space_disabled = Some(disabled);
             }
             _ => return None,
         }
@@ -1070,6 +1126,7 @@ pub enum SavedGameModeSetting {
     FocusOnly(bool),
     AltTab(bool),
     AltF4(bool),
+    AltSpace(bool),
 }
 
 #[derive(Debug, Clone)]
@@ -1080,6 +1137,14 @@ pub struct SavedGameModeEdit {
 
 impl SavedGameModeEdit {
     pub(super) fn apply(self, saved: &mut Option<SavedGameMode>) -> Result<(), WorkspaceError> {
+        self.apply_for(saved, false)
+    }
+
+    pub(super) fn apply_for(
+        self,
+        saved: &mut Option<SavedGameMode>,
+        global: bool,
+    ) -> Result<(), WorkspaceError> {
         if *saved != Some(self.expected) {
             return Err(WorkspaceError::Conflict);
         }
@@ -1087,7 +1152,7 @@ impl SavedGameModeEdit {
             .changes
             .into_iter()
             .try_fold(self.expected, |mode, setting| {
-                mode.with_setting(setting)
+                mode.with_setting_for(setting, global)
                     .ok_or_else(|| WorkspaceError::Invalid("Invalid saved Game mode edit".into()))
             })?;
         *saved = Some(updated);

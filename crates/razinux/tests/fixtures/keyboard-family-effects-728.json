@@ -1,0 +1,574 @@
+[
+  {
+    "productId": 728,
+    "deviceName": "Razer Huntsman Signature Edition",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 728",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjgiLCJuYW1lIjoiU3RvY2sgNzI4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjExLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsic2NyZWVuIjoiZnVsbCJ9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwiY2FsaWJyYXRlZEtleXMiOltdLCJpc0VuYWJsZUtleWJvYXJkS2V5cyI6dHJ1ZSwiaXNHYW1lcGFkT3ZlcnJpZGUiOnRydWUsInNpbmdsZUtleVNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W119LCJpbnRlcnJ1cHRLZXkiOnsiaXNFbmFibGVkIjpmYWxzZSwiaW50ZXJydXB0cyI6WyJLRVlfQU5ZIl19LCJkdWFsS2V5cHJlc3NQcmlvcml0eSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlzIjpbXX19",
+        "hash": "0073e4e39a6c3939a635c45e98582f4c"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 728,
+    "deviceName": "Razer Huntsman Signature Edition",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 728",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjgiLCJuYW1lIjoiU3RvY2sgNzI4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEyLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzAwZmYwMCIsImNvbG9yQm9vc3QiOjF9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwiY2FsaWJyYXRlZEtleXMiOltdLCJpc0VuYWJsZUtleWJvYXJkS2V5cyI6dHJ1ZSwiaXNHYW1lcGFkT3ZlcnJpZGUiOnRydWUsInNpbmdsZUtleVNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W119LCJpbnRlcnJ1cHRLZXkiOnsiaXNFbmFibGVkIjpmYWxzZSwiaW50ZXJydXB0cyI6WyJLRVlfQU5ZIl19LCJkdWFsS2V5cHJlc3NQcmlvcml0eSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlzIjpbXX19",
+        "hash": "517d79c841a5fc8c999ca7dff8122f3b"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 728,
+    "deviceName": "Razer Huntsman Signature Edition",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 728",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjgiLCJuYW1lIjoiU3RvY2sgNzI4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjIsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMDBmZjAwIiwiY29sb3IyIjoibm8tY29sb3IiLCJpc1JhbmRvbSI6ZmFsc2V9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwiY2FsaWJyYXRlZEtleXMiOltdLCJpc0VuYWJsZUtleWJvYXJkS2V5cyI6dHJ1ZSwiaXNHYW1lcGFkT3ZlcnJpZGUiOnRydWUsInNpbmdsZUtleVNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W119LCJpbnRlcnJ1cHRLZXkiOnsiaXNFbmFibGVkIjpmYWxzZSwiaW50ZXJydXB0cyI6WyJLRVlfQU5ZIl19LCJkdWFsS2V5cHJlc3NQcmlvcml0eSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlzIjpbXX19",
+        "hash": "25029b5e4fb7e9f5c215a4b56d4d2810"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 728,
+    "deviceName": "Razer Huntsman Signature Edition",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 728",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjgiLCJuYW1lIjoiU3RvY2sgNzI4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjgsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6e319LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "3b996cc433af0d0a69fdd5b1ff6a9fd2"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 728,
+    "deviceName": "Razer Huntsman Signature Edition",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 728",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjgiLCJuYW1lIjoiU3RvY2sgNzI4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE3LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsidHlwZSI6InN0YXRpYyIsImNvbG9yIjoiIzAwZmYwMCJ9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwiY2FsaWJyYXRlZEtleXMiOltdLCJpc0VuYWJsZUtleWJvYXJkS2V5cyI6dHJ1ZSwiaXNHYW1lcGFkT3ZlcnJpZGUiOnRydWUsInNpbmdsZUtleVNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W119LCJpbnRlcnJ1cHRLZXkiOnsiaXNFbmFibGVkIjpmYWxzZSwiaW50ZXJydXB0cyI6WyJLRVlfQU5ZIl19LCJkdWFsS2V5cHJlc3NQcmlvcml0eSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlzIjpbXX19",
+        "hash": "de62991dfc749cbf7e6c1b54d32f28a6"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 728,
+    "deviceName": "Razer Huntsman Signature Edition",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 728",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjgiLCJuYW1lIjoiU3RvY2sgNzI4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjUsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMDBmZjAwIiwiZHVyYXRpb24iOjJ9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwiY2FsaWJyYXRlZEtleXMiOltdLCJpc0VuYWJsZUtleWJvYXJkS2V5cyI6dHJ1ZSwiaXNHYW1lcGFkT3ZlcnJpZGUiOnRydWUsInNpbmdsZUtleVNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W119LCJpbnRlcnJ1cHRLZXkiOnsiaXNFbmFibGVkIjpmYWxzZSwiaW50ZXJydXB0cyI6WyJLRVlfQU5ZIl19LCJkdWFsS2V5cHJlc3NQcmlvcml0eSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlzIjpbXX19",
+        "hash": "b10182cc36c861839839a8064c581c35"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 728,
+    "deviceName": "Razer Huntsman Signature Edition",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 728",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjgiLCJuYW1lIjoiU3RvY2sgNzI4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjYsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMDBmZjAwIn19LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "f2534d28ea3f94cd38b48b8085883158"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 728,
+    "deviceName": "Razer Huntsman Signature Edition",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 728",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjgiLCJuYW1lIjoiU3RvY2sgNzI4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjMsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6e319LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "c10b0f66b3e16333d9fd7145f88ea7d7"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 728,
+    "deviceName": "Razer Huntsman Signature Edition",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 728",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjgiLCJuYW1lIjoiU3RvY2sgNzI4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjcsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMDBmZjAwIiwiY29sb3IyIjoibm8tY29sb3IiLCJpc1JhbmRvbSI6ZmFsc2UsImR1cmF0aW9uIjoyfX0sInBvbGxpbmdSYXRlIjo4MDAwLCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MSwibW9kZSI6IkxBU1RfSU5QVVQifV19LCJib3R0b21EZWFkem9uZSI6eyJ2YWx1ZSI6Im1lZGl1bSJ9LCJjb250aW51b3VzUmFwaWRUcmlnZ2VyIjpmYWxzZSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W10sImNhbGlicmF0ZWRLZXlzIjpbXSwiaXNFbmFibGVLZXlib2FyZEtleXMiOnRydWUsImlzR2FtZXBhZE92ZXJyaWRlIjp0cnVlLCJzaW5nbGVLZXlTbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOltdfSwiaW50ZXJydXB0S2V5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImludGVycnVwdHMiOlsiS0VZX0FOWSJdfSwiZHVhbEtleXByZXNzUHJpb3JpdHkiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5cyI6W119fQ==",
+        "hash": "f6a692b5c0bb9b75bc5178b72e20de16"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 728,
+    "deviceName": "Razer Huntsman Signature Edition",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 728",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjgiLCJuYW1lIjoiU3RvY2sgNzI4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMDBmZjAwIn19LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "cc263d481355a7a6b54e43796b53b744"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 728,
+    "deviceName": "Razer Huntsman Signature Edition",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 728",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjgiLCJuYW1lIjoiU3RvY2sgNzI4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE5LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzAwZmYwMCIsImNvbG9yMiI6IiMwMDAwRkYiLCJpc1JhbmRvbSI6ZmFsc2UsImRpcmVjdGlvbiI6MX19LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "21615f1f8e8912b269347bc8195f0bf8"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 728,
+    "deviceName": "Razer Huntsman Signature Edition",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 728",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjgiLCJuYW1lIjoiU3RvY2sgNzI4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjQsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJkaXJlY3Rpb24iOjJ9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwiY2FsaWJyYXRlZEtleXMiOltdLCJpc0VuYWJsZUtleWJvYXJkS2V5cyI6dHJ1ZSwiaXNHYW1lcGFkT3ZlcnJpZGUiOnRydWUsInNpbmdsZUtleVNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W119LCJpbnRlcnJ1cHRLZXkiOnsiaXNFbmFibGVkIjpmYWxzZSwiaW50ZXJydXB0cyI6WyJLRVlfQU5ZIl19LCJkdWFsS2V5cHJlc3NQcmlvcml0eSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlzIjpbXX19",
+        "hash": "6783d1164468ccf2135df4db046527a7"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 728,
+    "deviceName": "Razer Huntsman Signature Edition",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 728",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjgiLCJuYW1lIjoiU3RvY2sgNzI4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEzLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiZGlyZWN0aW9uIjoxfX0sInBvbGxpbmdSYXRlIjo4MDAwLCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MSwibW9kZSI6IkxBU1RfSU5QVVQifV19LCJib3R0b21EZWFkem9uZSI6eyJ2YWx1ZSI6Im1lZGl1bSJ9LCJjb250aW51b3VzUmFwaWRUcmlnZ2VyIjpmYWxzZSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W10sImNhbGlicmF0ZWRLZXlzIjpbXSwiaXNFbmFibGVLZXlib2FyZEtleXMiOnRydWUsImlzR2FtZXBhZE92ZXJyaWRlIjp0cnVlLCJzaW5nbGVLZXlTbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOltdfSwiaW50ZXJydXB0S2V5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImludGVycnVwdHMiOlsiS0VZX0FOWSJdfSwiZHVhbEtleXByZXNzUHJpb3JpdHkiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5cyI6W119fQ==",
+        "hash": "32f46c43c638e24884571effac969990"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 728,
+    "deviceName": "Razer Huntsman Signature Edition",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 728",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjgiLCJuYW1lIjoiU3RvY2sgNzI4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjQsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJkaXJlY3Rpb24iOjF9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwiY2FsaWJyYXRlZEtleXMiOltdLCJpc0VuYWJsZUtleWJvYXJkS2V5cyI6dHJ1ZSwiaXNHYW1lcGFkT3ZlcnJpZGUiOnRydWUsInNpbmdsZUtleVNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W119LCJpbnRlcnJ1cHRLZXkiOnsiaXNFbmFibGVkIjpmYWxzZSwiaW50ZXJydXB0cyI6WyJLRVlfQU5ZIl19LCJkdWFsS2V5cHJlc3NQcmlvcml0eSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlzIjpbXX19",
+        "hash": "54c453a5aa977118b86bed9cf2b5245f"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 728,
+    "deviceName": "Razer Huntsman Signature Edition",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 728",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjgiLCJuYW1lIjoiU3RvY2sgNzI4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjQsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJkaXJlY3Rpb24iOjJ9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwiY2FsaWJyYXRlZEtleXMiOltdLCJpc0VuYWJsZUtleWJvYXJkS2V5cyI6dHJ1ZSwiaXNHYW1lcGFkT3ZlcnJpZGUiOnRydWUsInNpbmdsZUtleVNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W119LCJpbnRlcnJ1cHRLZXkiOnsiaXNFbmFibGVkIjpmYWxzZSwiaW50ZXJydXB0cyI6WyJLRVlfQU5ZIl19LCJkdWFsS2V5cHJlc3NQcmlvcml0eSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlzIjpbXX19",
+        "hash": "6783d1164468ccf2135df4db046527a7"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 728,
+    "deviceName": "Razer Huntsman Signature Edition",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 728",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjgiLCJuYW1lIjoiU3RvY2sgNzI4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE3LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsidHlwZSI6InN0YXRpYyIsImNvbG9yIjoiIzI0NjhhYyJ9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwiY2FsaWJyYXRlZEtleXMiOltdLCJpc0VuYWJsZUtleWJvYXJkS2V5cyI6dHJ1ZSwiaXNHYW1lcGFkT3ZlcnJpZGUiOnRydWUsInNpbmdsZUtleVNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W119LCJpbnRlcnJ1cHRLZXkiOnsiaXNFbmFibGVkIjpmYWxzZSwiaW50ZXJydXB0cyI6WyJLRVlfQU5ZIl19LCJkdWFsS2V5cHJlc3NQcmlvcml0eSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlzIjpbXX19",
+        "hash": "f6aa7f5ee9f550d56c3bc569bbce69e8"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 728,
+    "deviceName": "Razer Huntsman Signature Edition",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 728",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjgiLCJuYW1lIjoiU3RvY2sgNzI4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE3LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsidHlwZSI6ImdyYWRpZW50IHBhdHRlcm4iLCJjb2xvciI6IiMyNDY4YWMifX0sInBvbGxpbmdSYXRlIjo4MDAwLCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MSwibW9kZSI6IkxBU1RfSU5QVVQifV19LCJib3R0b21EZWFkem9uZSI6eyJ2YWx1ZSI6Im1lZGl1bSJ9LCJjb250aW51b3VzUmFwaWRUcmlnZ2VyIjpmYWxzZSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W10sImNhbGlicmF0ZWRLZXlzIjpbXSwiaXNFbmFibGVLZXlib2FyZEtleXMiOnRydWUsImlzR2FtZXBhZE92ZXJyaWRlIjp0cnVlLCJzaW5nbGVLZXlTbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOltdfSwiaW50ZXJydXB0S2V5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImludGVycnVwdHMiOlsiS0VZX0FOWSJdfSwiZHVhbEtleXByZXNzUHJpb3JpdHkiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5cyI6W119fQ==",
+        "hash": "6aa986e78e14be831f0006c29f50eb31"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 728,
+    "deviceName": "Razer Huntsman Signature Edition",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 728",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjgiLCJuYW1lIjoiU3RvY2sgNzI4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE3LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsidHlwZSI6InN0YXRpYyIsImNvbG9yIjoiIzI0NjhhYyJ9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwiY2FsaWJyYXRlZEtleXMiOltdLCJpc0VuYWJsZUtleWJvYXJkS2V5cyI6dHJ1ZSwiaXNHYW1lcGFkT3ZlcnJpZGUiOnRydWUsInNpbmdsZUtleVNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W119LCJpbnRlcnJ1cHRLZXkiOnsiaXNFbmFibGVkIjpmYWxzZSwiaW50ZXJydXB0cyI6WyJLRVlfQU5ZIl19LCJkdWFsS2V5cHJlc3NQcmlvcml0eSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlzIjpbXX19",
+        "hash": "f6aa7f5ee9f550d56c3bc569bbce69e8"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 728,
+    "deviceName": "Razer Huntsman Signature Edition",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 728",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjgiLCJuYW1lIjoiU3RvY2sgNzI4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIn19LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "1efa102d2462d9787fff7399e0b772b1"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 728,
+    "deviceName": "Razer Huntsman Signature Edition",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 728",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjgiLCJuYW1lIjoiU3RvY2sgNzI4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjIsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoibm8tY29sb3IiLCJpc1JhbmRvbSI6ZmFsc2V9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwiY2FsaWJyYXRlZEtleXMiOltdLCJpc0VuYWJsZUtleWJvYXJkS2V5cyI6dHJ1ZSwiaXNHYW1lcGFkT3ZlcnJpZGUiOnRydWUsInNpbmdsZUtleVNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W119LCJpbnRlcnJ1cHRLZXkiOnsiaXNFbmFibGVkIjpmYWxzZSwiaW50ZXJydXB0cyI6WyJLRVlfQU5ZIl19LCJkdWFsS2V5cHJlc3NQcmlvcml0eSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlzIjpbXX19",
+        "hash": "facb90cc6ee2871c1fc3df01b28acfe2"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 728,
+    "deviceName": "Razer Huntsman Signature Edition",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 728",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjgiLCJuYW1lIjoiU3RvY2sgNzI4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjIsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjpmYWxzZX19LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "31c84879a669a0412e2450b730c71413"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 728,
+    "deviceName": "Razer Huntsman Signature Edition",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 728",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjgiLCJuYW1lIjoiU3RvY2sgNzI4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjIsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjp0cnVlfX0sInBvbGxpbmdSYXRlIjo4MDAwLCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MSwibW9kZSI6IkxBU1RfSU5QVVQifV19LCJib3R0b21EZWFkem9uZSI6eyJ2YWx1ZSI6Im1lZGl1bSJ9LCJjb250aW51b3VzUmFwaWRUcmlnZ2VyIjpmYWxzZSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W10sImNhbGlicmF0ZWRLZXlzIjpbXSwiaXNFbmFibGVLZXlib2FyZEtleXMiOnRydWUsImlzR2FtZXBhZE92ZXJyaWRlIjp0cnVlLCJzaW5nbGVLZXlTbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOltdfSwiaW50ZXJydXB0S2V5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImludGVycnVwdHMiOlsiS0VZX0FOWSJdfSwiZHVhbEtleXByZXNzUHJpb3JpdHkiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5cyI6W119fQ==",
+        "hash": "d8e5db981ce0c3a9c98ab2c5b8cc25f0"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 728,
+    "deviceName": "Razer Huntsman Signature Edition",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 728",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjgiLCJuYW1lIjoiU3RvY2sgNzI4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjIsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjpmYWxzZX19LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "31c84879a669a0412e2450b730c71413"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 728,
+    "deviceName": "Razer Huntsman Signature Edition",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 728",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjgiLCJuYW1lIjoiU3RvY2sgNzI4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjUsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiZHVyYXRpb24iOjJ9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwiY2FsaWJyYXRlZEtleXMiOltdLCJpc0VuYWJsZUtleWJvYXJkS2V5cyI6dHJ1ZSwiaXNHYW1lcGFkT3ZlcnJpZGUiOnRydWUsInNpbmdsZUtleVNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W119LCJpbnRlcnJ1cHRLZXkiOnsiaXNFbmFibGVkIjpmYWxzZSwiaW50ZXJydXB0cyI6WyJLRVlfQU5ZIl19LCJkdWFsS2V5cHJlc3NQcmlvcml0eSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlzIjpbXX19",
+        "hash": "29b792120f8c9e210356f2cfba4663a1"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 728,
+    "deviceName": "Razer Huntsman Signature Edition",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 728",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjgiLCJuYW1lIjoiU3RvY2sgNzI4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjUsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiZHVyYXRpb24iOjN9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwiY2FsaWJyYXRlZEtleXMiOltdLCJpc0VuYWJsZUtleWJvYXJkS2V5cyI6dHJ1ZSwiaXNHYW1lcGFkT3ZlcnJpZGUiOnRydWUsInNpbmdsZUtleVNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W119LCJpbnRlcnJ1cHRLZXkiOnsiaXNFbmFibGVkIjpmYWxzZSwiaW50ZXJydXB0cyI6WyJLRVlfQU5ZIl19LCJkdWFsS2V5cHJlc3NQcmlvcml0eSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlzIjpbXX19",
+        "hash": "5729f44fc07e76836382c01b4cf94d68"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 728,
+    "deviceName": "Razer Huntsman Signature Edition",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 728",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjgiLCJuYW1lIjoiU3RvY2sgNzI4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjYsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIn19LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "84ed4fc2482c27aef2d01a22a79ed135"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 728,
+    "deviceName": "Razer Huntsman Signature Edition",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 728",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjgiLCJuYW1lIjoiU3RvY2sgNzI4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEzLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiZGlyZWN0aW9uIjoyfX0sInBvbGxpbmdSYXRlIjo4MDAwLCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MSwibW9kZSI6IkxBU1RfSU5QVVQifV19LCJib3R0b21EZWFkem9uZSI6eyJ2YWx1ZSI6Im1lZGl1bSJ9LCJjb250aW51b3VzUmFwaWRUcmlnZ2VyIjpmYWxzZSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W10sImNhbGlicmF0ZWRLZXlzIjpbXSwiaXNFbmFibGVLZXlib2FyZEtleXMiOnRydWUsImlzR2FtZXBhZE92ZXJyaWRlIjp0cnVlLCJzaW5nbGVLZXlTbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOltdfSwiaW50ZXJydXB0S2V5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImludGVycnVwdHMiOlsiS0VZX0FOWSJdfSwiZHVhbEtleXByZXNzUHJpb3JpdHkiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5cyI6W119fQ==",
+        "hash": "97b85ef0ff4df025fea6a0f1be3624b2"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 728,
+    "deviceName": "Razer Huntsman Signature Edition",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 728",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjgiLCJuYW1lIjoiU3RvY2sgNzI4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEzLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiZGlyZWN0aW9uIjoxfX0sInBvbGxpbmdSYXRlIjo4MDAwLCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MSwibW9kZSI6IkxBU1RfSU5QVVQifV19LCJib3R0b21EZWFkem9uZSI6eyJ2YWx1ZSI6Im1lZGl1bSJ9LCJjb250aW51b3VzUmFwaWRUcmlnZ2VyIjpmYWxzZSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W10sImNhbGlicmF0ZWRLZXlzIjpbXSwiaXNFbmFibGVLZXlib2FyZEtleXMiOnRydWUsImlzR2FtZXBhZE92ZXJyaWRlIjp0cnVlLCJzaW5nbGVLZXlTbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOltdfSwiaW50ZXJydXB0S2V5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImludGVycnVwdHMiOlsiS0VZX0FOWSJdfSwiZHVhbEtleXByZXNzUHJpb3JpdHkiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5cyI6W119fQ==",
+        "hash": "32f46c43c638e24884571effac969990"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 728,
+    "deviceName": "Razer Huntsman Signature Edition",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 728",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjgiLCJuYW1lIjoiU3RvY2sgNzI4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjExLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsic2NyZWVuIjoiZnVsbCJ9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwiY2FsaWJyYXRlZEtleXMiOltdLCJpc0VuYWJsZUtleWJvYXJkS2V5cyI6dHJ1ZSwiaXNHYW1lcGFkT3ZlcnJpZGUiOnRydWUsInNpbmdsZUtleVNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W119LCJpbnRlcnJ1cHRLZXkiOnsiaXNFbmFibGVkIjpmYWxzZSwiaW50ZXJydXB0cyI6WyJLRVlfQU5ZIl19LCJkdWFsS2V5cHJlc3NQcmlvcml0eSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlzIjpbXX19",
+        "hash": "0073e4e39a6c3939a635c45e98582f4c"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 728,
+    "deviceName": "Razer Huntsman Signature Edition",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 728",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjgiLCJuYW1lIjoiU3RvY2sgNzI4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjExLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsic2NyZWVuIjoibGVmdCJ9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwiY2FsaWJyYXRlZEtleXMiOltdLCJpc0VuYWJsZUtleWJvYXJkS2V5cyI6dHJ1ZSwiaXNHYW1lcGFkT3ZlcnJpZGUiOnRydWUsInNpbmdsZUtleVNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W119LCJpbnRlcnJ1cHRLZXkiOnsiaXNFbmFibGVkIjpmYWxzZSwiaW50ZXJydXB0cyI6WyJLRVlfQU5ZIl19LCJkdWFsS2V5cHJlc3NQcmlvcml0eSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlzIjpbXX19",
+        "hash": "87c706a15319ce484c7915777c1b8254"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 728,
+    "deviceName": "Razer Huntsman Signature Edition",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 728",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjgiLCJuYW1lIjoiU3RvY2sgNzI4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjExLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsic2NyZWVuIjoidG9wIn19LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "8081801693460c56e6a94f4c5178255c"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 728,
+    "deviceName": "Razer Huntsman Signature Edition",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 728",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjgiLCJuYW1lIjoiU3RvY2sgNzI4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjExLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsic2NyZWVuIjoicmlnaHQifX0sInBvbGxpbmdSYXRlIjo4MDAwLCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MSwibW9kZSI6IkxBU1RfSU5QVVQifV19LCJib3R0b21EZWFkem9uZSI6eyJ2YWx1ZSI6Im1lZGl1bSJ9LCJjb250aW51b3VzUmFwaWRUcmlnZ2VyIjpmYWxzZSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W10sImNhbGlicmF0ZWRLZXlzIjpbXSwiaXNFbmFibGVLZXlib2FyZEtleXMiOnRydWUsImlzR2FtZXBhZE92ZXJyaWRlIjp0cnVlLCJzaW5nbGVLZXlTbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOltdfSwiaW50ZXJydXB0S2V5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImludGVycnVwdHMiOlsiS0VZX0FOWSJdfSwiZHVhbEtleXByZXNzUHJpb3JpdHkiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5cyI6W119fQ==",
+        "hash": "ad3ea1a57d7dd5db50d89177c5724fb4"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 728,
+    "deviceName": "Razer Huntsman Signature Edition",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 728",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjgiLCJuYW1lIjoiU3RvY2sgNzI4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjExLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsic2NyZWVuIjoiYm90dG9tIn19LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "20d146487707c2911c269c99306cd200"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 728,
+    "deviceName": "Razer Huntsman Signature Edition",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 728",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjgiLCJuYW1lIjoiU3RvY2sgNzI4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjcsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoibm8tY29sb3IiLCJpc1JhbmRvbSI6ZmFsc2UsImR1cmF0aW9uIjoyfX0sInBvbGxpbmdSYXRlIjo4MDAwLCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MSwibW9kZSI6IkxBU1RfSU5QVVQifV19LCJib3R0b21EZWFkem9uZSI6eyJ2YWx1ZSI6Im1lZGl1bSJ9LCJjb250aW51b3VzUmFwaWRUcmlnZ2VyIjpmYWxzZSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W10sImNhbGlicmF0ZWRLZXlzIjpbXSwiaXNFbmFibGVLZXlib2FyZEtleXMiOnRydWUsImlzR2FtZXBhZE92ZXJyaWRlIjp0cnVlLCJzaW5nbGVLZXlTbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOltdfSwiaW50ZXJydXB0S2V5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImludGVycnVwdHMiOlsiS0VZX0FOWSJdfSwiZHVhbEtleXByZXNzUHJpb3JpdHkiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5cyI6W119fQ==",
+        "hash": "7141f3e16088786f70882c4a19aae59f"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 728,
+    "deviceName": "Razer Huntsman Signature Edition",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 728",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjgiLCJuYW1lIjoiU3RvY2sgNzI4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjcsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjpmYWxzZSwiZHVyYXRpb24iOjJ9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwiY2FsaWJyYXRlZEtleXMiOltdLCJpc0VuYWJsZUtleWJvYXJkS2V5cyI6dHJ1ZSwiaXNHYW1lcGFkT3ZlcnJpZGUiOnRydWUsInNpbmdsZUtleVNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W119LCJpbnRlcnJ1cHRLZXkiOnsiaXNFbmFibGVkIjpmYWxzZSwiaW50ZXJydXB0cyI6WyJLRVlfQU5ZIl19LCJkdWFsS2V5cHJlc3NQcmlvcml0eSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlzIjpbXX19",
+        "hash": "e43e6f7f95dd36cba31364963521fb15"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 728,
+    "deviceName": "Razer Huntsman Signature Edition",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 728",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjgiLCJuYW1lIjoiU3RvY2sgNzI4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjcsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjp0cnVlLCJkdXJhdGlvbiI6Mn19LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "c07ae0e0dd3578ebd2f554a2954a1fbf"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 728,
+    "deviceName": "Razer Huntsman Signature Edition",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 728",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjgiLCJuYW1lIjoiU3RvY2sgNzI4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjcsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjpmYWxzZSwiZHVyYXRpb24iOjJ9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwiY2FsaWJyYXRlZEtleXMiOltdLCJpc0VuYWJsZUtleWJvYXJkS2V5cyI6dHJ1ZSwiaXNHYW1lcGFkT3ZlcnJpZGUiOnRydWUsInNpbmdsZUtleVNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W119LCJpbnRlcnJ1cHRLZXkiOnsiaXNFbmFibGVkIjpmYWxzZSwiaW50ZXJydXB0cyI6WyJLRVlfQU5ZIl19LCJkdWFsS2V5cHJlc3NQcmlvcml0eSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlzIjpbXX19",
+        "hash": "e43e6f7f95dd36cba31364963521fb15"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 728,
+    "deviceName": "Razer Huntsman Signature Edition",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 728",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjgiLCJuYW1lIjoiU3RvY2sgNzI4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjcsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjpmYWxzZSwiZHVyYXRpb24iOjN9fSwicG9sbGluZ1JhdGUiOjgwMDAsImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxLCJtb2RlIjoiTEFTVF9JTlBVVCJ9XX0sImJvdHRvbURlYWR6b25lIjp7InZhbHVlIjoibWVkaXVtIn0sImNvbnRpbnVvdXNSYXBpZFRyaWdnZXIiOmZhbHNlLCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXSwiY2FsaWJyYXRlZEtleXMiOltdLCJpc0VuYWJsZUtleWJvYXJkS2V5cyI6dHJ1ZSwiaXNHYW1lcGFkT3ZlcnJpZGUiOnRydWUsInNpbmdsZUtleVNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W119LCJpbnRlcnJ1cHRLZXkiOnsiaXNFbmFibGVkIjpmYWxzZSwiaW50ZXJydXB0cyI6WyJLRVlfQU5ZIl19LCJkdWFsS2V5cHJlc3NQcmlvcml0eSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlzIjpbXX19",
+        "hash": "14817d364c8654128511669d3f630d15"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 728,
+    "deviceName": "Razer Huntsman Signature Edition",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 728",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjgiLCJuYW1lIjoiU3RvY2sgNzI4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEyLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3JCb29zdCI6MS43NX19LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "4e179eb6d53a2af08f64de4ac38685b3"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 728,
+    "deviceName": "Razer Huntsman Signature Edition",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 728",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjgiLCJuYW1lIjoiU3RvY2sgNzI4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE5LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiMwMDAwRkYiLCJpc1JhbmRvbSI6ZmFsc2UsImRpcmVjdGlvbiI6MX19LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "868691f071455bfe2f2d2dcd2818724d"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 728,
+    "deviceName": "Razer Huntsman Signature Edition",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 728",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjgiLCJuYW1lIjoiU3RvY2sgNzI4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE5LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6ZmFsc2UsImRpcmVjdGlvbiI6MX19LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "3fec4be77d5a205aec59d9991d3196fe"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 728,
+    "deviceName": "Razer Huntsman Signature Edition",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 728",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjgiLCJuYW1lIjoiU3RvY2sgNzI4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE5LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6dHJ1ZSwiZGlyZWN0aW9uIjoxfX0sInBvbGxpbmdSYXRlIjo4MDAwLCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MSwibW9kZSI6IkxBU1RfSU5QVVQifV19LCJib3R0b21EZWFkem9uZSI6eyJ2YWx1ZSI6Im1lZGl1bSJ9LCJjb250aW51b3VzUmFwaWRUcmlnZ2VyIjpmYWxzZSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W10sImNhbGlicmF0ZWRLZXlzIjpbXSwiaXNFbmFibGVLZXlib2FyZEtleXMiOnRydWUsImlzR2FtZXBhZE92ZXJyaWRlIjp0cnVlLCJzaW5nbGVLZXlTbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOltdfSwiaW50ZXJydXB0S2V5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImludGVycnVwdHMiOlsiS0VZX0FOWSJdfSwiZHVhbEtleXByZXNzUHJpb3JpdHkiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5cyI6W119fQ==",
+        "hash": "f7a7a2d8b9e48992659fc6b7637b6d48"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 728,
+    "deviceName": "Razer Huntsman Signature Edition",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 728",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjgiLCJuYW1lIjoiU3RvY2sgNzI4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE5LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6ZmFsc2UsImRpcmVjdGlvbiI6MX19LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "3fec4be77d5a205aec59d9991d3196fe"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 728,
+    "deviceName": "Razer Huntsman Signature Edition",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 728",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MjgiLCJuYW1lIjoiU3RvY2sgNzI4IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE5LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6ZmFsc2UsImRpcmVjdGlvbiI6MH19LCJwb2xsaW5nUmF0ZSI6ODAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjEsIm1vZGUiOiJMQVNUX0lOUFVUIn1dfSwiYm90dG9tRGVhZHpvbmUiOnsidmFsdWUiOiJtZWRpdW0ifSwiY29udGludW91c1JhcGlkVHJpZ2dlciI6ZmFsc2UsIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdLCJjYWxpYnJhdGVkS2V5cyI6W10sImlzRW5hYmxlS2V5Ym9hcmRLZXlzIjp0cnVlLCJpc0dhbWVwYWRPdmVycmlkZSI6dHJ1ZSwic2luZ2xlS2V5U25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbXX0sImludGVycnVwdEtleSI6eyJpc0VuYWJsZWQiOmZhbHNlLCJpbnRlcnJ1cHRzIjpbIktFWV9BTlkiXX0sImR1YWxLZXlwcmVzc1ByaW9yaXR5Ijp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleXMiOltdfX0=",
+        "hash": "11f9dcb01b84ebaa807f04187538822f"
+      }
+    ],
+    "macros": []
+  }
+]

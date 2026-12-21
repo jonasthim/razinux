@@ -68,6 +68,7 @@ fn saved_game_mode(value: &Value) -> Option<SavedGameMode> {
         super_key_disabled: flag("isWindowsKeyDisabled"),
         alt_tab_disabled: flag("isAltTabDisabled"),
         alt_f4_disabled: flag("isAltF4Disabled"),
+        alt_space_disabled: None,
     })
 }
 

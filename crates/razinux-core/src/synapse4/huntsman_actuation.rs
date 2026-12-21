@@ -7,9 +7,9 @@ use super::{
     saved_game_mode,
 };
 use crate::workspace::{
-    ActuationPair, AnalogKeyboardModel, ImportedKeyboardProfile, ProfileBundle, SavedEffectLimits,
-    SavedKeyActuation, SavedKeyboardAction, SavedKeyboardActuation, SavedKeyboardLayer,
-    SavedRapidTrigger, SavedSnapTap, SavedSnapTapMode,
+    ActuationPair, AnalogKeyboardModel, ImportedKeyboardProfile, ProfileBundle, SavedKeyActuation,
+    SavedKeyboardAction, SavedKeyboardActuation, SavedKeyboardLayer, SavedRapidTrigger,
+    SavedSnapTap, SavedSnapTapMode,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -146,7 +146,6 @@ impl Synapse4File {
                 keys.push(key);
             }
         }
-        let mapped_extras = family.supports_saved_lighting_and_game_mode();
         let mut keyboard = ImportedKeyboardProfile::HuntsmanV3Pro {
             family,
             actuation: SavedKeyboardActuation {
@@ -155,16 +154,19 @@ impl Synapse4File {
                 keys,
             },
             snap_tap,
-            brightness: if mapped_extras {
-                profile_brightness(payload, "brightness")?
-            } else {
-                None
-            },
-            quick_effect: mapped_extras
-                .then(|| profile_effect_for(payload, SavedEffectLimits::HUNTSMAN_V3_PRO))
-                .flatten(),
-            game_mode: mapped_extras
-                .then(|| payload.get("gamingMode").and_then(saved_game_mode))
+            brightness: profile_brightness(payload, "brightness")?,
+            quick_effect: profile_effect_for(payload, family.saved_effect_limits()),
+            game_mode: family
+                .supports_saved_game_mode()
+                .then(|| {
+                    let value = payload.get("gamingMode")?;
+                    let mut mode = saved_game_mode(value)?;
+                    if family.supports_saved_alt_space() {
+                        mode.alt_space_disabled =
+                            value.get("isAltSpaceDisabled").and_then(Value::as_bool);
+                    }
+                    Some(mode)
+                })
                 .flatten(),
         };
         let macro_assignments = keyboard.macro_ids().count();

@@ -4085,6 +4085,7 @@ fn huntsman_import_preserves_saved_game_mode_and_disabled_shortcuts() {
                 super_key_disabled: Some(super_key),
                 alt_tab_disabled: Some(other_shortcuts),
                 alt_f4_disabled: Some(other_shortcuts),
+                alt_space_disabled: None,
             })
         );
         assert_eq!(
@@ -8550,9 +8551,9 @@ fn modern_huntsman_saved_profiles_preserve_model_and_measured_settings() {
         assert_eq!(keyboard.analog_family(), Some(expected));
         assert_eq!(keyboard.name(), expected.name());
         assert_eq!(expected.input_usages().len(), key_count);
-        assert!(keyboard.brightness().is_none());
-        assert!(keyboard.quick_effect().is_none());
-        assert!(keyboard.game_mode().is_none());
+        assert!(keyboard.brightness().is_some());
+        assert!(keyboard.quick_effect().is_some());
+        assert!(keyboard.game_mode().is_some());
         let ImportedKeyboardProfile::HuntsmanV3Pro {
             actuation,
             snap_tap,
@@ -8890,4 +8891,161 @@ fn huntsman_v2_rapid_trigger_defaults_and_model_specific_sync() {
             .all(|pair| pair.actuation <= 255 && pair.release <= 255)
     }));
     bundle.validate().unwrap();
+}
+
+#[test]
+fn legacy_analogue_game_mode_import_and_edits_follow_reference_callbacks() {
+    use razinux_core::workspace::{AnalogKeyboardModel, SavedGameModeSetting, SavedGameModeState};
+    for (fixture, family) in [
+        (
+            include_bytes!("fixtures/huntsman-v2-analog-game-mode.synapse4").as_slice(),
+            AnalogKeyboardModel::HuntsmanV2Analog,
+        ),
+        (
+            include_bytes!("fixtures/huntsman-v3-tkl-game-mode.synapse4").as_slice(),
+            AnalogKeyboardModel::HuntsmanV3ProTenkeyless,
+        ),
+    ] {
+        let file = Synapse4File::from_bytes(fixture).unwrap();
+        let mut bundle = file.draft_huntsman_actuation_profile(0).unwrap();
+        assert!(bundle.profile.devices.is_empty());
+        let profile = bundle
+            .profile
+            .imported_keyboards
+            .values_mut()
+            .next()
+            .unwrap();
+        assert_eq!(profile.analog_family(), Some(family));
+        assert!(profile.brightness().is_some());
+        let original = profile.game_mode().unwrap();
+        assert_eq!(original.state, SavedGameModeState::InGame);
+        assert_eq!(original.focus_only, Some(true));
+        assert_eq!(original.super_key_disabled, Some(true));
+        assert_eq!(original.alt_tab_disabled, Some(true));
+        assert_eq!(original.alt_f4_disabled, Some(true));
+        assert!(profile.edit_game_mode(SavedGameModeSetting::Enabled(false)));
+        let off = profile.game_mode().unwrap();
+        assert_eq!(off.state, SavedGameModeState::Off);
+        assert_eq!(off.super_key_disabled, Some(false));
+        assert_eq!(off.focus_only, Some(true));
+        assert!(profile.edit_game_mode(SavedGameModeSetting::Enabled(true)));
+        assert_eq!(profile.game_mode(), Some(original));
+        assert!(profile.edit_game_mode(SavedGameModeSetting::FocusOnly(false)));
+        assert_eq!(profile.game_mode().unwrap().state, SavedGameModeState::On);
+        bundle.validate().unwrap();
+        assert_eq!(
+            decode_profile(&encode_profile(&bundle).unwrap()).unwrap(),
+            bundle
+        );
+    }
+}
+
+#[test]
+fn modern_analogue_game_mode_import_edits_only_saved_profile_preferences() {
+    use razinux_core::workspace::{
+        AnalogKeyboardModel, SavedGameModeEdit, SavedGameModeSetting, SavedGameModeState,
+        WorkspaceError,
+    };
+    for product in [719, 720, 721, 728, 740, 741, 742, 746, 756] {
+        let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!(
+            "tests/fixtures/keyboard-family-game-mode-{product}.synapse4"
+        ));
+        let file = Synapse4File::from_bytes(&std::fs::read(path).unwrap()).unwrap();
+        let bundle = file.draft_huntsman_actuation_profile(0).unwrap();
+        let (&device, keyboard) = bundle.profile.imported_keyboards.first_key_value().unwrap();
+        let family = AnalogKeyboardModel::from_product(product).unwrap();
+        assert_eq!(keyboard.analog_family(), Some(family));
+        assert!(keyboard.game_mode_is_global());
+        let mode = keyboard.game_mode().unwrap();
+        assert_eq!(mode.state, SavedGameModeState::InGame);
+        assert!(mode.focus_only());
+        assert_eq!(mode.alt_tab_disabled, Some(true));
+        assert_eq!(mode.alt_f4_disabled, Some(true));
+        assert_eq!(mode.alt_space_disabled, (product == 741).then_some(false));
+        let mut expected = keyboard.clone();
+        assert!(!expected.edit_game_mode(SavedGameModeSetting::Enabled(false)));
+        assert_eq!(
+            expected.edit_game_mode(SavedGameModeSetting::AltSpace(true)),
+            product == 741
+        );
+        assert!(expected.edit_game_mode(SavedGameModeSetting::FocusOnly(false)));
+        assert!(expected.edit_game_mode(SavedGameModeSetting::AltTab(false)));
+        assert_eq!(expected.game_mode().unwrap().state, SavedGameModeState::On);
+        let mut workspace = Workspace::default();
+        let profile = workspace
+            .import_profile(bundle, ImportConflict::Reject)
+            .unwrap();
+        let edit = |changes| WorkspaceEdit::EditHuntsmanSettings {
+            profile,
+            device,
+            changes: vec![],
+            continuous_rapid_trigger: None,
+            snap_tap: None,
+            game_mode: Some(SavedGameModeEdit {
+                expected: mode,
+                changes,
+            }),
+            brightness: None,
+            quick_effect: None,
+        };
+        assert!(matches!(
+            workspace.edit(edit(vec![SavedGameModeSetting::Enabled(false)])),
+            Err(WorkspaceError::Invalid(_))
+        ));
+        let mut changes = vec![
+            SavedGameModeSetting::FocusOnly(false),
+            SavedGameModeSetting::AltTab(false),
+        ];
+        if product == 741 {
+            changes.push(SavedGameModeSetting::AltSpace(true));
+        } else {
+            assert!(matches!(
+                workspace.edit(edit(vec![SavedGameModeSetting::AltSpace(true)])),
+                Err(WorkspaceError::Invalid(_))
+            ));
+        }
+        workspace.edit(edit(changes)).unwrap();
+        let saved = workspace.export_profile(profile).unwrap();
+        assert_eq!(saved.profile.imported_keyboards[&device], expected);
+        assert!(saved.profile.devices.is_empty());
+        assert_eq!(
+            decode_profile(&encode_profile(&saved).unwrap()).unwrap(),
+            saved
+        );
+    }
+}
+
+#[test]
+fn huntsman_741_import_matches_original_alt_space_export() {
+    use razinux_core::workspace::{SavedGameModeSetting, SavedGameModeState};
+    let source =
+        Synapse4File::from_bytes(include_bytes!("fixtures/huntsman-741-alt-space.synapse4"))
+            .unwrap();
+    let mut bundle = source.draft_huntsman_actuation_profile(0).unwrap();
+    let keyboard = bundle
+        .profile
+        .imported_keyboards
+        .values_mut()
+        .next()
+        .unwrap();
+    let initial = keyboard.game_mode().unwrap();
+    assert_eq!(initial.alt_space_disabled, Some(true));
+    assert_eq!(initial.state, SavedGameModeState::InGame);
+    assert!(keyboard.edit_game_mode(SavedGameModeSetting::AltSpace(false)));
+    let disabled = keyboard.game_mode().unwrap();
+    assert_eq!(disabled.alt_space_disabled, Some(false));
+    assert_eq!(
+        disabled,
+        razinux_core::workspace::SavedGameMode {
+            alt_space_disabled: Some(false),
+            ..initial
+        }
+    );
+    assert!(keyboard.edit_game_mode(SavedGameModeSetting::AltSpace(true)));
+    assert_eq!(keyboard.game_mode(), Some(initial));
+    bundle.validate().unwrap();
+    assert_eq!(
+        decode_profile(&encode_profile(&bundle).unwrap()).unwrap(),
+        bundle
+    );
 }
