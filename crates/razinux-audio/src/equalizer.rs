@@ -1,3 +1,4 @@
+use crate::leviathan_reference::{EMBEDDED_CONFIGURATION_BYTES, EMBEDDED_CONFIGURATION_SHA256};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
@@ -136,6 +137,7 @@ impl LeviathanEqConfig {
     /// Accept either exact, locally generated product configuration without bundling vendor data.
     pub fn from_reference_json(bytes: &[u8]) -> Result<Self, EqError> {
         let expected = match bytes.len() {
+            EMBEDDED_CONFIGURATION_BYTES => EMBEDDED_CONFIGURATION_SHA256,
             LEVIATHAN_CONFIGURATION_BYTES => {
                 "fdd7279b9cbf82855f6a8ba8e148a7f4c0082151731aa66fa23f5093220812eb"
             }

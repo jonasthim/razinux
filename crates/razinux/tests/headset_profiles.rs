@@ -2213,3 +2213,121 @@ fn leviathan_center_focus_preserves_imported_level_until_toggled() {
         }
     }
 }
+
+#[test]
+fn leviathan_saved_stereo_intent_matches_native_ten_band_and_focus_mapping() {
+    use razinux_core::ipc::EQUALIZER_BANDS;
+    for (stock, product) in [
+        (
+            include_bytes!("fixtures/headset-stock-1330.synapse4").as_slice(),
+            0x0532,
+        ),
+        (
+            include_bytes!("fixtures/headset-stock-1443.synapse4").as_slice(),
+            0x05a3,
+        ),
+    ] {
+        let imported = Synapse4File::from_bytes(stock)
+            .unwrap()
+            .draft_headset_profile(0)
+            .unwrap();
+        let mut profile = imported
+            .profile
+            .imported_headsets
+            .into_values()
+            .next()
+            .unwrap();
+        let intent = profile.leviathan_stereo_intent().unwrap();
+        assert_eq!(intent.product_id, product);
+        assert_eq!(intent.dialogue_level, None);
+        assert_eq!(
+            <[f32; EQUALIZER_BANDS]>::from(intent.gains),
+            [0.0; EQUALIZER_BANDS]
+        );
+        assert!(
+            profile
+                .playback_equalizer
+                .as_mut()
+                .unwrap()
+                .select_preset(profile.model, "movie")
+        );
+        let intent = profile.leviathan_stereo_intent().unwrap();
+        assert_eq!(
+            <[f32; EQUALIZER_BANDS]>::from(intent.gains),
+            [
+                0., 3., 3., 3., 4., 4., 4., 3., 3., 3., -2., -2., -2., -3., -3., -3., -2., -2.,
+                -2., -3., -3., -3., 2., 2., 2., 3., 3., 3., 1., 1., 1.
+            ]
+        );
+        assert!(
+            profile
+                .playback_equalizer
+                .as_mut()
+                .unwrap()
+                .select_preset(profile.model, "game")
+        );
+        let intent = profile.leviathan_stereo_intent().unwrap();
+        assert_eq!(
+            <[f32; EQUALIZER_BANDS]>::from(intent.gains),
+            [
+                0., -4., -4., -4., -4., -4., -4., -3., -3., -3., -2., -2., -2., 0., 0., 0., 1., 1.,
+                1., 1., 1., 1., 0., 0., 0., 1., 1., 1., -3., -3., -3.
+            ]
+        );
+        assert!(
+            profile
+                .playback_equalizer
+                .as_mut()
+                .unwrap()
+                .set_current_gains(profile.model, [-12, -9, -6, -3, 0, 2, 4, 6, 9, 12])
+        );
+        profile.center_focus = Some(SavedAudioLevel {
+            enabled: true,
+            level: 25,
+        });
+        let intent = profile.leviathan_stereo_intent().unwrap();
+        assert_eq!(
+            <[f32; EQUALIZER_BANDS]>::from(intent.gains),
+            [
+                0., -12., -12., -12., -9., -9., -9., -6., -6., -6., -3., -3., -3., 0., 0., 0., 2.,
+                2., 2., 4., 4., 4., 6., 6., 6., 9., 9., 9., 12., 12., 12.
+            ]
+        );
+        assert_eq!(intent.dialogue_level, Some(25));
+        assert!(profile.set_center_focus(true));
+        assert_eq!(
+            profile.leviathan_stereo_intent().unwrap().dialogue_level,
+            Some(100)
+        );
+        assert!(profile.set_center_focus(false));
+        assert_eq!(
+            profile.leviathan_stereo_intent().unwrap().dialogue_level,
+            None
+        );
+        assert!(profile.set_spatial_audio(true));
+        assert!(profile.leviathan_stereo_intent().is_err());
+        profile.spatial_audio = None;
+        assert!(profile.leviathan_stereo_intent().is_err());
+        profile.spatial_audio = Some(false);
+        profile.center_focus = Some(SavedAudioLevel {
+            enabled: true,
+            level: 101,
+        });
+        assert!(profile.leviathan_stereo_intent().is_err());
+    }
+    let non_leviathan =
+        Synapse4File::from_bytes(include_bytes!("fixtures/headset-stock-1370.synapse4"))
+            .unwrap()
+            .draft_headset_profile(0)
+            .unwrap();
+    assert!(
+        non_leviathan
+            .profile
+            .imported_headsets
+            .values()
+            .next()
+            .unwrap()
+            .leviathan_stereo_intent()
+            .is_err()
+    );
+}

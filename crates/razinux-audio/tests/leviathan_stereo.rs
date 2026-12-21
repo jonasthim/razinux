@@ -201,3 +201,101 @@ fn nonflat_stereo_path_matches_both_native_drivers() {
         ));
     }
 }
+
+#[test]
+#[ignore = "requires both pinned local Razer driver installers and the measured stereo capture"]
+fn official_installers_import_the_verified_speaker_equaliser() {
+    use razinux_audio::{
+        GAINS, LeviathanEqConfig, ReferenceImportError, import_leviathan_reference,
+    };
+    use std::{fs, path::PathBuf};
+
+    let root = PathBuf::from(std::env::var_os("RAZINUX_LEVIATHAN_REFERENCE_DIR").unwrap());
+    let products = [
+        (
+            "1330",
+            "Razer-THXAPO-USB_LeviathanV2-0532-noa-t2_v3.2.7.0-a1220-mssigned_20240926-w39_i1115.exe",
+        ),
+        (
+            "1443",
+            "THXUSBAPO_Noa-T2-ECR-1532-05A3_v3.3.1.0-i1158_SCU4.30.4.0_MSSIGN-44db038a.exe",
+        ),
+    ];
+    for (model, name) in products {
+        let mut installer = fs::read(root.join(name)).unwrap();
+        let imported = import_leviathan_reference(&installer).unwrap();
+        assert_eq!(
+            format!("{:x}", Sha256::digest(&imported)),
+            "cc96fd9f2574f195c69dc57b01f6da5fe9c15decf1fb1e89351cd3b923c4a129"
+        );
+        let utility = fs::read(
+            root.join(model)
+                .join("driver-selected/spatial-config-util.exe"),
+        )
+        .unwrap();
+        assert_eq!(import_leviathan_reference(&utility).unwrap(), imported);
+        assert_eq!(import_leviathan_reference(&imported).unwrap(), imported);
+        installer[0] ^= 1;
+        assert_eq!(
+            import_leviathan_reference(&installer),
+            Err(ReferenceImportError::UnsupportedSource)
+        );
+        assert_eq!(
+            import_leviathan_reference(&installer[..installer.len() - 1]),
+            Err(ReferenceImportError::UnsupportedSource)
+        );
+        let configuration = LeviathanEqConfig::from_reference_json(&imported).unwrap();
+        let mut gains = [0.0; GAINS];
+        for (band, gain) in [
+            (2, -4.0),
+            (6, 3.0),
+            (10, -2.0),
+            (14, 6.0),
+            (17, -3.0),
+            (21, 4.0),
+            (25, -6.0),
+            (29, 2.0),
+        ] {
+            gains[band] = gain;
+        }
+        let expected = fs::read(
+            root.join("stereo-eq-captures")
+                .join(model)
+                .join("mixed-dialogue-100.f32le"),
+        )
+        .unwrap();
+        assert_eq!(
+            format!("{:x}", Sha256::digest(&expected)),
+            "1a279ff47cc47d7fc98bd8338b72c7c44402c568023741ade9b0e3cf9635d2e9"
+        );
+        let mut processor = LeviathanStereoProcessor::new(Some(100))
+            .unwrap()
+            .with_equalizer(&configuration, gains)
+            .unwrap();
+        let mut max_error = 0.0_f32;
+        assert_eq!(expected.len(), INPUT.len());
+        for (input, captured) in INPUT
+            .as_chunks::<8>()
+            .0
+            .iter()
+            .zip(expected.as_chunks::<8>().0)
+        {
+            let [left, right] = input.as_chunks::<4>().0 else {
+                unreachable!()
+            };
+            let [wanted_left, wanted_right] = captured.as_chunks::<4>().0 else {
+                unreachable!()
+            };
+            let result = processor.frame([f32::from_le_bytes(*left), f32::from_le_bytes(*right)]);
+            for (value, wanted) in result.into_iter().zip([
+                f32::from_le_bytes(*wanted_left),
+                f32::from_le_bytes(*wanted_right),
+            ]) {
+                assert!(value.is_finite());
+                max_error = max_error.max((value - wanted).abs());
+            }
+        }
+        println!("{model} imported speaker table: maximum absolute error {max_error:.12e}");
+        assert!(max_error <= 1e-8);
+    }
+}

@@ -7,6 +7,7 @@ mod equalizer;
 #[cfg(target_os = "linux")]
 mod ladspa;
 mod leviathan;
+mod leviathan_reference;
 
 pub use equalizer::{
     BlackSharkEq, BlackSharkEqConfig, EqError, GAINS, LeviathanEqConfig, SAMPLE_RATE,
@@ -15,4 +16,8 @@ pub use equalizer::{
 pub use leviathan::{
     DialogEnhanceError, LEVIATHAN_STEREO_LATENCY_FRAMES, LEVIATHAN_STEREO_SAMPLE_RATE,
     LeviathanDialogEnhance, LeviathanStereoProcessor,
+};
+
+pub use leviathan_reference::{
+    LEVIATHAN_REFERENCE_SOURCE_LIMIT, ReferenceImportError, import_leviathan_reference,
 };

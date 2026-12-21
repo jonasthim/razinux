@@ -97,8 +97,24 @@ impl DesktopApp {
             device,
             &mut draft.edited,
             &mut draft.page,
-            interactive,
+            headset::SavedAudioOptions {
+                interactive,
+                live_playback: self.native_service.is_some(),
+            },
         );
+        if draft.page == headset::SavedAudioPage::LivePlayback
+            && let Some(config) = self.native_service.as_ref()
+        {
+            headset::show_live_playback(
+                ui,
+                content,
+                &mut self.leviathan_playback,
+                config,
+                &draft.base,
+                interactive,
+                draft.dirty(),
+            );
+        }
     }
 
     pub(super) fn saved_headset_dock(

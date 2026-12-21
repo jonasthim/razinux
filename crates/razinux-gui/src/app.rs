@@ -69,6 +69,7 @@ pub struct DesktopApp {
     naga_assignment: Option<profile_actions::NagaAssignment>,
     native_service: Option<crate::workspace_connection::ServiceConfig>,
     foreground: crate::native_foreground::Read,
+    leviathan_playback: crate::native_leviathan::Control,
     native_recording_open: bool,
     native_recording_focus: bool,
     native_macro_navigation: Option<Route>,
@@ -152,6 +153,7 @@ impl DesktopApp {
             native_receiver_links: Default::default(),
             naga_assignment: None,
             native_service: None,
+            leviathan_playback: Default::default(),
             foreground: Default::default(),
             native_recording_open: false,
             native_recording_focus: false,
@@ -709,6 +711,7 @@ impl DesktopApp {
     }
     pub fn show(&mut self, ui: &mut eframe::egui::Ui) {
         self.backend.poll();
+        self.leviathan_playback.poll(ui.ctx());
         #[cfg(any(feature = "naga-dpi-editor", feature = "viper-dpi-write-lab"))]
         self.poll_native_dpi_apply(ui.ctx());
         if self.backend.inventory().is_some() {

@@ -20,6 +20,7 @@ const ROOT: &str = "/org/freedesktop/portal/desktop";
 #[derive(Clone, Debug)]
 pub enum Selection {
     Open,
+    OpenLeviathanReference,
     Save(String),
     SaveCapture(String),
 }
@@ -120,12 +121,17 @@ async fn choose(
             "Profile files",
             vec![(0u32, "*.json"), (0u32, "*.synapse4")],
         ),
+        Selection::OpenLeviathanReference => (
+            "Leviathan driver or speaker reference",
+            vec![(0u32, "*.exe"), (0u32, "*.EXE"), (0u32, "*.json")],
+        ),
         Selection::Save(_) => ("Razinux profiles", vec![(0u32, "*.json")]),
         Selection::SaveCapture(_) => ("Razinux captures", vec![(0u32, "*.json")]),
     };
     options.insert("filters", Value::from(vec![filter]));
     let (method, title) = match &selection {
         Selection::Open => ("OpenFile", "Import profile"),
+        Selection::OpenLeviathanReference => ("OpenFile", "Import speaker reference"),
         Selection::SaveCapture(name) => {
             options.insert("current_name", Value::from(name.as_str()));
             ("SaveFile", "Export capture")
@@ -399,6 +405,7 @@ mod tests {
         future::block_on(async {
             for selection in [
                 Selection::Open,
+                Selection::OpenLeviathanReference,
                 Selection::Save("profile.json".into()),
                 Selection::SaveCapture("capture.json".into()),
             ] {

@@ -1,6 +1,7 @@
 use crate::resident_equalizer::{Announcement, LeviathanPreparation, Preparation};
 use razinux_audio::{
-    BlackSharkEqConfig, GAINS, LeviathanEqConfig, LeviathanStereoProcessor, SAMPLE_RATE,
+    BlackSharkEqConfig, GAINS, LEVIATHAN_REFERENCE_SOURCE_LIMIT, LeviathanEqConfig,
+    LeviathanStereoProcessor, SAMPLE_RATE, import_leviathan_reference,
 };
 use razinux_core::{
     ProfileId,
@@ -36,7 +37,7 @@ use std::{
 };
 
 const USAGE: &str = "Usage: razinux blackshark-eq --target-serial ID --target-cookie COOKIE --reference PATH --gains PATH --consent";
-const LEVIATHAN_USAGE: &str = "Usage: razinux leviathan-stereo --target-serial ID --target-cookie COOKIE --dialogue-level off|0..100 [--reference PATH --gains PATH] [--device USB_SYSFS_PATH] --consent";
+const LEVIATHAN_USAGE: &str = "Usage: razinux leviathan-stereo --target-serial ID --target-cookie COOKIE --dialogue-level off|0..100 [--reference PATH --gains PATH] [--device USB_SYSFS_PATH] --consent\n       razinux leviathan-stereo import-reference SOURCE DESTINATION";
 const RESIDENT_USAGE: &str = "Usage:\n  razinux blackshark-eq resident status\n  razinux blackshark-eq resident stop JOB\n  razinux blackshark-eq resident start --target-serial ID --target-cookie COOKIE --reference PATH --gains PATH --consent\n  razinux blackshark-eq resident start-usb USB_SYSFS_PATH --target-serial ID --target-cookie COOKIE --reference PATH --gains PATH --consent";
 const GRAPH: &str = include_str!("blackshark_eq_route.conf");
 const CONTEXT: &str = r#"
@@ -125,6 +126,11 @@ fn parse_leviathan(args: &[OsString]) -> Option<LeviathanOptions<'_>> {
 
 pub fn leviathan_command(args: &[OsString]) -> ExitCode {
     if let [mode, rest @ ..] = args
+        && mode == "import-reference"
+    {
+        return import_leviathan_reference_command(rest);
+    }
+    if let [mode, rest @ ..] = args
         && mode == "resident"
     {
         return leviathan_resident_command(rest);
@@ -152,6 +158,65 @@ pub fn leviathan_command(args: &[OsString]) -> ExitCode {
     let Err(error) = result;
     eprintln!("Leviathan stereo playback: {error}");
     ExitCode::FAILURE
+}
+
+fn import_leviathan_reference_command(args: &[OsString]) -> ExitCode {
+    let [source, destination] = args else {
+        eprintln!("Usage: razinux leviathan-stereo import-reference SOURCE DESTINATION");
+        return ExitCode::from(2);
+    };
+    let result = (|| -> Result<(), Box<dyn std::error::Error>> {
+        let source = local_content(Path::new(source), LEVIATHAN_REFERENCE_SOURCE_LIMIT as u64)?;
+        let reference = import_leviathan_reference(&source)?;
+        write_reference(Path::new(destination), &reference)?;
+        println!(
+            "Verified Leviathan speaker configuration imported to {:?}",
+            destination
+        );
+        Ok(())
+    })();
+    match result {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(error) => {
+            eprintln!("Leviathan reference import: {error}");
+            ExitCode::FAILURE
+        }
+    }
+}
+
+fn write_reference(destination: &Path, reference: &[u8]) -> io::Result<()> {
+    let parent = destination
+        .parent()
+        .filter(|path| !path.as_os_str().is_empty())
+        .unwrap_or_else(|| Path::new("."));
+    let temp = parent.join(format!(".razinux-reference-{}", ProfileId::new_v4()));
+    let mut file = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .mode(0o600)
+        .open(&temp)?;
+    let result = (|| {
+        file.write_all(reference)?;
+        file.sync_all()?;
+        match std::fs::hard_link(&temp, destination) {
+            Ok(()) => Ok(()),
+            Err(error) if error.kind() == io::ErrorKind::AlreadyExists => {
+                if local_content(destination, reference.len() as u64)
+                    .as_deref()
+                    .is_ok_and(|bytes| bytes == reference)
+                {
+                    Ok(())
+                } else {
+                    Err(io::Error::other(
+                        "Destination already contains a different file",
+                    ))
+                }
+            }
+            Err(error) => Err(error),
+        }
+    })();
+    let _ = std::fs::remove_file(temp);
+    result
 }
 
 const LEVIATHAN_RESIDENT_USAGE: &str = "Usage: razinux leviathan-stereo resident start --target-serial ID --target-cookie COOKIE --dialogue-level off|0..100 [--reference PATH --gains PATH] [--device USB_SYSFS_PATH] --consent\n       razinux leviathan-stereo resident status\n       razinux leviathan-stereo resident stop JOB";

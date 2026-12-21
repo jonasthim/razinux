@@ -29,6 +29,8 @@ session. Run `razinux leviathan-stereo --help` or `razinux leviathan-stereo
 resident --help` for the selected-sink command. The flat route accepts the
 native centre-focus level. The optional `--reference` and `--gains` pair enables
 the verified native 31-band EQ with an exact locally generated speaker configuration.
+Use `razinux leviathan-stereo import-reference SOURCE DESTINATION` to extract
+the verified local table directly from either pinned official driver installer.
 Use `--razinux-cli leviathan-stereo --help` with AppImage. Physical speaker and
 saved-profile control remain in development.
 [Leviathan playback command and configuration](https://github.com/jonasthim/razinux/blob/main/docs/research/leviathan-v2-stereo-path.md#non-flat-selected-sink-and-resident-route)
@@ -78,3 +80,5 @@ Before1.0, APIs and data formats may change without compatibility adapters. Unre
 `SHA256SUMS` beside the downloads verifies the release files. `FILELIST.sha256` verifies extracted portable contents. `release.json` records the exact source revision, target, compiler and support boundary. Third-party licence texts, Rust standard-library copyright notices and their provenance index are in `share/licenses/razinux/third-party`; first-party font notices are under `crates/razinux-gui/assets/fonts`.
 
 Source and issues: [github.com/jonasthim/razinux](https://github.com/jonasthim/razinux). The app is an independent community project and is not made, endorsed or supported by Razer.
+
+For a saved Leviathan V2 profile, the Audio editor’s Playback device tab imports a local verified reference and applies the saved stereo preset and centre focus to the selected compatible USB sink. The existing PipeWire and WirePlumber requirements apply.
