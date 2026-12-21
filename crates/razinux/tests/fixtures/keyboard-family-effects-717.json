@@ -1,0 +1,106 @@
+[
+  {
+    "productId": 717,
+    "deviceName": "Razer Joro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 717",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MTciLCJuYW1lIjoiU3RvY2sgNzE3Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjUwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjIsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMDBmZjAwIiwiY29sb3IyIjoibm8tY29sb3IiLCJpc1JhbmRvbSI6ZmFsc2V9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sImxlZFBvd2VyU2V0dGluZ3MiOnsiaWRsZVN0YXRlIjoxLCJpZGxlVmFsdWUiOjYwfSwibWFjcm8iOnt9LCJzbGVlcE1vZGVJblNlY29uZHMiOjE1LCJsb3dQb3dlck1vZGUiOjMwLCJtYXBwaW5ncyI6W10sImZ1bmN0aW9uS2V5UHJpbWFyeSI6Im11bHRpIn0=",
+        "hash": "6624a4419b93466bc910681b2fee18bc"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 717,
+    "deviceName": "Razer Joro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 717",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MTciLCJuYW1lIjoiU3RvY2sgNzE3Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjUwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjMsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6e319LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibGVkUG93ZXJTZXR0aW5ncyI6eyJpZGxlU3RhdGUiOjEsImlkbGVWYWx1ZSI6NjB9LCJtYWNybyI6e30sInNsZWVwTW9kZUluU2Vjb25kcyI6MTUsImxvd1Bvd2VyTW9kZSI6MzAsIm1hcHBpbmdzIjpbXSwiZnVuY3Rpb25LZXlQcmltYXJ5IjoibXVsdGkifQ==",
+        "hash": "48cf784b030fc750b7b6694f5215f7e0"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 717,
+    "deviceName": "Razer Joro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 717",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MTciLCJuYW1lIjoiU3RvY2sgNzE3Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjUwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMDBmZjAwIn19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibGVkUG93ZXJTZXR0aW5ncyI6eyJpZGxlU3RhdGUiOjEsImlkbGVWYWx1ZSI6NjB9LCJtYWNybyI6e30sInNsZWVwTW9kZUluU2Vjb25kcyI6MTUsImxvd1Bvd2VyTW9kZSI6MzAsIm1hcHBpbmdzIjpbXSwiZnVuY3Rpb25LZXlQcmltYXJ5IjoibXVsdGkifQ==",
+        "hash": "ca1e8d38c56d7a9afa11644b5ddba3a5"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 717,
+    "deviceName": "Razer Joro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 717",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MTciLCJuYW1lIjoiU3RvY2sgNzE3Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjUwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIn19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibGVkUG93ZXJTZXR0aW5ncyI6eyJpZGxlU3RhdGUiOjEsImlkbGVWYWx1ZSI6NjB9LCJtYWNybyI6e30sInNsZWVwTW9kZUluU2Vjb25kcyI6MTUsImxvd1Bvd2VyTW9kZSI6MzAsIm1hcHBpbmdzIjpbXSwiZnVuY3Rpb25LZXlQcmltYXJ5IjoibXVsdGkifQ==",
+        "hash": "a0d9e84b35e95ccfe539a90c19f6d144"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 717,
+    "deviceName": "Razer Joro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 717",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MTciLCJuYW1lIjoiU3RvY2sgNzE3Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjUwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjIsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoibm8tY29sb3IiLCJpc1JhbmRvbSI6ZmFsc2V9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sImxlZFBvd2VyU2V0dGluZ3MiOnsiaWRsZVN0YXRlIjoxLCJpZGxlVmFsdWUiOjYwfSwibWFjcm8iOnt9LCJzbGVlcE1vZGVJblNlY29uZHMiOjE1LCJsb3dQb3dlck1vZGUiOjMwLCJtYXBwaW5ncyI6W10sImZ1bmN0aW9uS2V5UHJpbWFyeSI6Im11bHRpIn0=",
+        "hash": "6f5602e9611e4b00aac75d558a47eaf9"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 717,
+    "deviceName": "Razer Joro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 717",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MTciLCJuYW1lIjoiU3RvY2sgNzE3Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjUwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjIsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjpmYWxzZX19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibGVkUG93ZXJTZXR0aW5ncyI6eyJpZGxlU3RhdGUiOjEsImlkbGVWYWx1ZSI6NjB9LCJtYWNybyI6e30sInNsZWVwTW9kZUluU2Vjb25kcyI6MTUsImxvd1Bvd2VyTW9kZSI6MzAsIm1hcHBpbmdzIjpbXSwiZnVuY3Rpb25LZXlQcmltYXJ5IjoibXVsdGkifQ==",
+        "hash": "9731b63b50e8ce9b734d35e7973dc864"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 717,
+    "deviceName": "Razer Joro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 717",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MTciLCJuYW1lIjoiU3RvY2sgNzE3Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjUwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjIsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjp0cnVlfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJsZWRQb3dlclNldHRpbmdzIjp7ImlkbGVTdGF0ZSI6MSwiaWRsZVZhbHVlIjo2MH0sIm1hY3JvIjp7fSwic2xlZXBNb2RlSW5TZWNvbmRzIjoxNSwibG93UG93ZXJNb2RlIjozMCwibWFwcGluZ3MiOltdLCJmdW5jdGlvbktleVByaW1hcnkiOiJtdWx0aSJ9",
+        "hash": "9e5dba444e7e9a4c5e547fedba7c14d3"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 717,
+    "deviceName": "Razer Joro",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 717",
+        "payload": "eyJndWlkIjoiZml4dHVyZS03MTciLCJuYW1lIjoiU3RvY2sgNzE3Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjUwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjIsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjpmYWxzZX19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibGVkUG93ZXJTZXR0aW5ncyI6eyJpZGxlU3RhdGUiOjEsImlkbGVWYWx1ZSI6NjB9LCJtYWNybyI6e30sInNsZWVwTW9kZUluU2Vjb25kcyI6MTUsImxvd1Bvd2VyTW9kZSI6MzAsIm1hcHBpbmdzIjpbXSwiZnVuY3Rpb25LZXlQcmltYXJ5IjoibXVsdGkifQ==",
+        "hash": "9731b63b50e8ce9b734d35e7973dc864"
+      }
+    ],
+    "macros": []
+  }
+]

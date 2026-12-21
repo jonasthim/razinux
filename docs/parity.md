@@ -593,3 +593,5 @@ The [Japanese Huntsman Mini investigation](research/huntsman-mini-japanese-saved
 The [Japanese Huntsman Mini lighting investigation](research/huntsman-mini-japanese-saved-lighting.md) extends product 617 with saved brightness and twelve measured quick effects. Physical application remains pending.
 
 The [additional Pro Type Ultra, Cynosa Pro, BlackWidow V4 Mini HyperSpeed and Joro investigation](research/remaining-digital-keyboards-v.md) adds saved ordinary-key assignments, both layers and macro links for four current products. Game mode is available where its original profile contains it. Special controls, Lighting and physical application remain pending.
+
+The [additional current keyboard lighting investigation](research/remaining-digital-keyboards-v-lighting.md) extends four products with saved brightness and the measured quick effects for Pro Type Ultra, BlackWidow V4 Mini HyperSpeed and Joro. Cynosa Pro has a distinct active/inactive effect contract and remains pending.

@@ -48,6 +48,7 @@ The 0.1.65 release adds saved ordinary keys, Game mode and model-specific Lighti
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.67](docs/releases/v0.1.67.md) | Saved brightness for four additional current keyboards and model-specific quick effects for Pro Type Ultra, BlackWidow V4 Mini HyperSpeed and Joro. | Cynosa Pro dual-effect colour selector and physical application remain pending. |
 | [0.1.66](docs/releases/v0.1.66.md) | Saved ordinary keys, both layers, macro links and Game mode where present for Pro Type Ultra, Cynosa Pro, BlackWidow V4 Mini HyperSpeed and Joro. | Lighting, special controls and physical application remain pending. |
 | [0.1.65](docs/releases/v0.1.65.md) | Saved brightness and twelve quick effects for the Japanese Huntsman Mini. | Physical application and live audio or screen sampling remain pending. |
 | [0.1.64](docs/releases/v0.1.64.md) | Saved ordinary keys, both layers, macro links and Game mode for the Japanese Huntsman Mini. | Lighting and physical application remain pending. |

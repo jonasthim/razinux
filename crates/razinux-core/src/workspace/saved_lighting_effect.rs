@@ -401,6 +401,15 @@ impl SavedEffectLimits {
         &[],
     );
 
+    pub const JORO: Self = Self::new(
+        &[
+            SavedLightingEffectKind::Static,
+            SavedLightingEffectKind::Breathing,
+            SavedLightingEffectKind::Spectrum,
+        ],
+        &[],
+    );
+
     pub const CYNOSA_LITE: Self = Self::new(
         &[
             SavedLightingEffectKind::Static,

@@ -203,25 +203,11 @@ impl DigitalKeyboardModel {
     }
 
     pub fn supports_saved_brightness(self) -> bool {
-        !matches!(
-            self,
-            Self::HuntsmanElite
-                | Self::ProTypeUltra
-                | Self::CynosaPro
-                | Self::BlackWidowV4MiniHyperSpeed
-                | Self::Joro
-        )
+        !matches!(self, Self::HuntsmanElite)
     }
 
     pub fn supports_saved_effects(self) -> bool {
-        !matches!(
-            self,
-            Self::HuntsmanElite
-                | Self::ProTypeUltra
-                | Self::CynosaPro
-                | Self::BlackWidowV4MiniHyperSpeed
-                | Self::Joro
-        )
+        !matches!(self, Self::HuntsmanElite | Self::CynosaPro)
     }
 
     pub fn saved_effect_limits(self) -> SavedEffectLimits {
@@ -231,7 +217,8 @@ impl DigitalKeyboardModel {
             | Self::HuntsmanEssential
             | Self::PokemonPikachuBacklit
             | Self::BlackWidowLite => SavedEffectLimits::BASIC_KEYBOARD,
-            Self::ProType => SavedEffectLimits::BASIC_WHITE_KEYBOARD,
+            Self::ProType | Self::ProTypeUltra => SavedEffectLimits::BASIC_WHITE_KEYBOARD,
+            Self::Joro => SavedEffectLimits::JORO,
             Self::CynosaLite => SavedEffectLimits::CYNOSA_LITE,
             Self::OrnataV3XProduct660 | Self::OrnataV3XProduct674 => SavedEffectLimits::ORNATA_V3_X,
             Self::OrnataV3Tenkeyless | Self::OrnataV3Product673 => {

@@ -475,7 +475,7 @@ fn saved_keyboard_brightness_preserves_other_saved_settings_and_rejects_stale_ed
     for product in [
         515, 521, 529, 534, 542, 545, 551, 552, 554, 556, 567, 575, 577, 579, 591, 592, 593, 590,
         600, 602, 605, 606, 619, 620, 647, 655, 658, 659, 661, 664, 675, 677, 678, 660, 673, 674,
-        689, 2596, 565, 585, 574, 2595, 599, 617,
+        689, 2596, 565, 585, 574, 2595, 599, 617, 631, 654, 697, 717,
     ] {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!(
             "tests/fixtures/keyboard-family-brightness-{product}.synapse4"
@@ -638,7 +638,7 @@ fn saved_keyboard_effects_match_all_measured_original_exports() {
     ]);
     for product in [
         515, 521, 529, 534, 542, 545, 551, 552, 554, 556, 577, 579, 590, 600, 602, 605, 606, 619,
-        620, 647, 655, 658, 659, 661, 664, 675, 677, 678, 673, 689, 2596, 574, 2595, 599, 617,
+        620, 647, 655, 658, 659, 661, 664, 675, 677, 678, 673, 689, 2596, 574, 2595, 599, 617, 697,
     ] {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!(
             "tests/fixtures/keyboard-family-effects-{product}.json"
@@ -1029,6 +1029,7 @@ fn basic_lite_and_pro_type_effects_keep_the_measured_fixed_colours() {
     for (product, limits) in [
         (565, SavedEffectLimits::BASIC_KEYBOARD),
         (585, SavedEffectLimits::BASIC_WHITE_KEYBOARD),
+        (631, SavedEffectLimits::BASIC_WHITE_KEYBOARD),
     ] {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!(
             "tests/fixtures/keyboard-family-effects-{product}.json"
@@ -1120,4 +1121,55 @@ fn japanese_huntsman_mini_preserves_selected_layout_inputs() {
         .unwrap();
     let stored = encode_workspace(&workspace).unwrap();
     assert_eq!(decode_workspace(&stored).unwrap(), workspace);
+}
+
+#[test]
+fn joro_effects_match_the_three_measured_choices() {
+    use razinux_core::workspace::{
+        SavedEffectColor as Color, SavedEffectLimits, SavedLightingEffect as Effect,
+        SavedLightingEffectKind as Kind,
+    };
+    let limits = SavedEffectLimits::JORO;
+    let first = Color::Rgb([0x24, 0x68, 0xac]);
+    let second = Color::Rgb([0xac, 0x68, 0x24]);
+    let breathe = |second, random| Effect::Breathing {
+        first,
+        second,
+        random,
+    };
+    let expected = [
+        limits.default_effect(Kind::Breathing),
+        Effect::Spectrum,
+        limits.default_effect(Kind::Static),
+        Effect::Static {
+            color: [0x24, 0x68, 0xac],
+        },
+        breathe(Color::Blank, false),
+        breathe(second, false),
+        breathe(second, true),
+        breathe(second, false),
+    ];
+    let records: Vec<serde_json::Value> =
+        serde_json::from_slice(include_bytes!("fixtures/keyboard-family-effects-717.json"))
+            .unwrap();
+    assert_eq!(records.len(), expected.len());
+    for (record, effect) in records.iter().zip(expected) {
+        let file = Synapse4File::from_bytes(&serde_json::to_vec(record).unwrap()).unwrap();
+        let imported = lighting_profile(&file, 717);
+        assert_eq!(
+            imported
+                .profile
+                .imported_keyboards
+                .values()
+                .next()
+                .unwrap()
+                .quick_effect(),
+            Some(effect)
+        );
+        assert!(limits.permits(effect));
+    }
+    assert!(!limits.permits(Effect::Fire));
+    assert!(!limits.permits(Effect::Wave {
+        direction: razinux_core::workspace::SavedWaveDirection::Left
+    }));
 }
