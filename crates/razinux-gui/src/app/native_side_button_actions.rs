@@ -36,7 +36,7 @@ impl DesktopApp {
     }
 
     pub(super) fn poll_native_side_button_apply(&mut self, current: Option<UsbConnectionId>) {
-        if self.native_buttons.checking_plate()
+        if self.native_reads.buttons.checking_plate()
             && self
                 .saved_side_button_commit
                 .as_ref()
@@ -46,12 +46,13 @@ impl DesktopApp {
         }
         if let Some(saved) = self.saved_side_button_commit.take() {
             let (kind, detail) = if saved.already_applied {
-                self.native_buttons
+                self.native_reads
+                    .buttons
                     .acknowledge_trial(saved.connection, saved.draft);
                 (NoticeKind::Success, "Saved the verified assignment.")
             } else if current == Some(saved.connection)
                 && self.native_service.as_ref().is_some_and(|config| {
-                    self.native_buttons.apply_edit(
+                    self.native_reads.buttons.apply_edit(
                         saved.connection,
                         config,
                         ApplyOrigin::Saved(saved.draft),
@@ -73,7 +74,8 @@ impl DesktopApp {
             );
         }
         let Some((outcome, origin)) = self
-            .native_buttons
+            .native_reads
+            .buttons
             .poll_apply(current, self.native_service.as_ref())
         else {
             return;
@@ -123,17 +125,17 @@ impl DesktopApp {
     }
 
     pub(super) fn native_side_button_dock(&mut self, ui: &Ui, content: Rect, id: UsbConnectionId) {
-        let Some(dock) = self.native_buttons.dock(id) else {
+        let Some(dock) = self.native_reads.buttons.dock(id) else {
             return;
         };
         if self.workspace_busy()
             || self.saved_side_button_commit.is_some()
-            || (dock != ButtonDock::Applying && !self.native_buttons.edit_available())
+            || (dock != ButtonDock::Applying && !self.native_reads.buttons.edit_available())
         {
             return;
         }
         let save = self.saved_button_profile().and_then(|profile| {
-            let (target, binding, draft) = self.native_buttons.profile_key(id, profile)?;
+            let (target, binding, draft) = self.native_reads.buttons.profile_key(id, profile)?;
             Some((
                 profile.id,
                 WorkspaceEdit::SaveBoundNagaKey {
@@ -179,21 +181,23 @@ impl DesktopApp {
         match action {
             Some(DockAction::Discard) if matches!(dock, ButtonDock::Trial(_)) => {
                 if let Some(config) = &self.native_service {
-                    self.native_buttons
+                    self.native_reads
+                        .buttons
                         .apply_edit(id, config, ApplyOrigin::Discard);
                 }
             }
-            Some(DockAction::Discard) => self.native_buttons.discard_edit(),
+            Some(DockAction::Discard) => self.native_reads.buttons.discard_edit(),
             Some(DockAction::Apply) => {
                 if let Some(config) = &self.native_service {
                     let profile = save.map(|(profile, _, _)| profile).or_else(|| {
-                        if self.native_buttons.pending_key_identity(id) {
+                        if self.native_reads.buttons.pending_key_identity(id) {
                             self.saved_button_profile().map(|profile| profile.id)
                         } else {
                             None
                         }
                     });
-                    self.native_buttons
+                    self.native_reads
+                        .buttons
                         .apply_edit(id, config, ApplyOrigin::Trial(profile));
                 }
             }

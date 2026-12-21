@@ -13,9 +13,10 @@ Release packages contain compiled Rust executables.
 
 ![Razinux Gear showing the wired Naga Pro's five observed sensitivity stages](docs/images/development/wired-naga-sensitivity.png)
 
-Gear automatically loads available performance readouts for recognised mice.
-On the wired Naga Pro, **Gear → Configure → Performance** loads sensitivity
-stages and the stored polling rate. The wired mouse shown here returned five
+Discovery automatically loads all mapped native settings for eligible connected mice in the background.
+Performance, Buttons, Lighting and Device share the cached readbacks.
+**Gear → Configure → Performance** displays the wired Naga Pro’s observed sensitivity
+stages and stored polling rate. The wired mouse shown here returned five
 rows from 400 to 6400 DPI on firmware 2.1. The receiver offers sensitivity
 readback from Gear.
 [Hardware observations](docs/research/naga-read-state.md)
@@ -56,6 +57,9 @@ The [0.1.155 release](docs/releases/v0.1.155.md) adds saved profile routing from
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.165](docs/releases/v0.1.165.md) | Read all mapped mouse settings on discovery and share them across device pages. | Read-only IPC replay and receiver eligibility checks. |
+| [0.1.164](docs/releases/v0.1.164.md) | Saved mouse mat Lighting editor. | Native-matched Tidal rendering for four layouts; physical delivery pending. |
+| [0.1.163](docs/releases/v0.1.163.md) | Saved mouse mat Lighting editor. | Recovered host lighting activation and catalogue default exit reports; physical delivery pending. |
 | [0.1.162](docs/releases/v0.1.162.md) | Saved mouse mat Lighting editor. | Native-matched Static, Breathing and Spectrum host renderer; physical delivery pending. |
 | [0.1.161](docs/releases/v0.1.161.md) | Saved mouse mat Lighting editor. | Original layout and native frame report encoding for seven mat models; physical delivery pending. |
 | [0.1.160](docs/releases/v0.1.160.md) | Saved mouse mat lighting remains available. | Reconstructed legacy and Chroma brightness reports for all seven models; physical delivery pending. |

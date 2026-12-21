@@ -34,12 +34,6 @@ impl PowerRead {
         self.reading()
     }
 
-    pub(crate) fn clear(&mut self) {
-        self.read.clear();
-        #[cfg(feature = "naga-power-write-lab")]
-        self.editor.clear();
-    }
-
     pub(crate) fn result(
         &self,
         id: UsbConnectionId,

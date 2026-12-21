@@ -742,7 +742,7 @@ The [digital keyboard stock configuration study](research/digital-keyboard-stock
 
 The [measured mouse stock defaults](research/mouse-stock-defaults.md) expose 66 additional mouse catalogue products as direct offline profile creation choices. The existing six specialised mouse presets remain available. Model variants with duplicate names have distinct choices. The existing import mapping limits continue to apply.
 
-[Automatic native readback](research/automatic-native-readback.md) loads observed eligible mouse performance in Gear and available settings on mouse device pages. Receiver firmware is queried automatically for confirmed idle receivers. Optional refresh preserves the manual recovery path. The native hardware-control limits and explicit Apply gates remain as recorded.
+[Automatic native readback](research/automatic-native-readback.md) queues all mapped native readbacks for eligible mouse connections on discovery and shares the cached results across device pages. Receiver firmware is queried automatically for confirmed idle receivers. Optional refresh preserves the manual recovery path. The native hardware-control limits and explicit Apply gates remain as recorded.
 
 [Mouse Gear profile selection](research/mouse-stock-defaults.md#gear-profile-selection) associates 98 recovered USB IDs with 70 measured saved mouse catalogue variants. The saved editors remain local; native controls follow the existing model-specific validation.
 
@@ -763,3 +763,7 @@ The [measured mouse stock defaults](research/mouse-stock-defaults.md) expose 66 
 [Mouse mat host lighting and frame investigation](research/mousemat-native-lighting-frames.md) records seven current original Lighting Engine layout manifests, 43 original host effect creation requests, and the recovered legacy Firefly frame path. The original legacy and Chroma frame writers were replayed for all seven model output layouts, including transaction wrap. The independent Rust frame codec retains the declared layout mapping and reproduces all 126 original reports generated from 108 captured native renderer samples. The pinned Windows renderer produced frames for 36 non-audio model/effect combinations. Native audio meter rendering, Rust rendering equivalence and physical transport remain in development.
 
 [Mouse mat uniform renderer](research/mousemat-uniform-renderer.md) shares the recovered Basic engine palette and startup logic with wired Naga previews. A 4 ms polling replay verified 8,357 renderer ticks from seven models and custom-colour or seeded random cases, including full Spectrum cycles on two layouts. Spatial effects, audio meter and physical mat delivery remain in development.
+
+[Mouse mat host activation](research/mousemat-activation.md) reproduces the conditional device-mode setter and initial custom-frame command for all seven model declarations, plus the default-exit builder for the six Chroma class models. Legacy exit behaviour outside that builder, physical delivery and state restoration remain in development.
+
+[Mouse mat Tidal renderer](research/mousemat-tidal.md) matches 8,016 native output ticks across the four multicolumn layouts, both directions and fixed/random colours. The shared calculation retains the recovered geometry-specific cycle lengths. Physical delivery and other spatial and audio effects remain in development.

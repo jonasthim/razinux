@@ -166,8 +166,9 @@ impl FrameLayout {
                 let row = encoder
                     .encode([80, 3, 0x0c], &payload, Some(payload.len() as u8))
                     .map_err(FrameError::Legacy)?;
-                let activation = encoder
-                    .encode([80, 3, 0x0a], &[5, 0], Some(2))
+                let activation = self
+                    .protocol
+                    .encode_custom_frame(encoder)
                     .map_err(FrameError::Legacy)?;
                 Ok(vec![row, activation])
             }

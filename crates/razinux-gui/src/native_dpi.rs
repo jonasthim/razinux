@@ -6,7 +6,6 @@ use razinux_core::{
 };
 use razinux_service::session::Client;
 use std::{
-    collections::HashMap,
     sync::{
         Arc,
         atomic::{AtomicBool, Ordering},
@@ -48,7 +47,6 @@ pub(crate) struct DpiRead {
     selected: Option<UsbConnectionId>,
     job: Option<Job>,
     result: Option<Reading>,
-    gear_results: HashMap<UsbConnectionId, Result<DpiObservation, String>>,
     #[cfg(any(feature = "naga-dpi-editor", feature = "viper-dpi-write-lab"))]
     editor: apply::Editor,
     #[cfg(any(
@@ -104,45 +102,45 @@ impl DpiRead {
             .map(|value| value.as_ref().map(|data| &data.observation))
     }
 
-    pub fn gear_result(&self, handle: UsbConnectionId) -> Option<Result<&DpiObservation, &String>> {
-        self.gear_results.get(&handle).map(Result::as_ref)
-    }
-
-    pub fn clear_gear(&mut self) {
-        self.gear_results.clear();
-    }
-
-    /// Read each eligible connection once, keeping the results separate from the active editor.
-    pub fn update_gear(
-        &mut self,
-        candidates: &[UsbConnectionId],
-        config: Option<&ServiceConfig>,
-        can_start: bool,
-    ) {
-        self.gear_results
-            .retain(|handle, _| candidates.contains(handle));
-        self.poll(|handle| candidates.contains(&handle));
-        if let Some(selected) = self.selected
-            && !self.gear_results.contains_key(&selected)
-            && let Some(result) = self.result()
-        {
-            let reading = result.cloned().map_err(Clone::clone);
-            self.gear_results.insert(selected, reading);
-        }
-        if can_start
-            && !self.pending()
-            && let Some(config) = config
-            && let Some(&next) = candidates
-                .iter()
-                .find(|handle| !self.gear_results.contains_key(*handle))
-        {
-            self.start(next, config, false);
-        }
-    }
-
     pub fn wired_identity(&self, handle: UsbConnectionId) -> Option<NagaIdentityKey> {
         (self.selected == Some(handle)).then_some(())?;
         self.result.as_ref()?.as_ref().ok()?.wired_identity
+    }
+
+    pub fn editing(&self) -> bool {
+        #[cfg(any(feature = "naga-dpi-editor", feature = "viper-dpi-write-lab"))]
+        if self.sensitivity_draft_active() {
+            return true;
+        }
+        #[cfg(any(
+            feature = "naga-polling-write-lab",
+            feature = "viper-polling-write-lab"
+        ))]
+        if self.polling_edit().is_some() {
+            return true;
+        }
+        false
+    }
+
+    pub fn leave_view(&mut self) {
+        #[cfg(any(feature = "naga-dpi-editor", feature = "viper-dpi-write-lab"))]
+        if self.applying() {
+            self.clear();
+            return;
+        }
+        #[cfg(any(feature = "naga-dpi-editor", feature = "viper-dpi-write-lab"))]
+        self.discard_edit();
+        #[cfg(any(
+            feature = "naga-polling-write-lab",
+            feature = "viper-polling-write-lab"
+        ))]
+        {
+            if self.polling_applying() {
+                self.clear();
+                return;
+            }
+            self.leave_polling_page();
+        }
     }
 
     pub fn clear(&mut self) {
@@ -291,7 +289,6 @@ mod tests {
         let other = UsbConnectionId::new_v4();
         let key = NagaIdentityKey([3; 32]);
         let mut read = DpiRead {
-            gear_results: Default::default(),
             selected: Some(handle),
             job: None,
             result: Some(Ok(Readout {
@@ -380,7 +377,6 @@ mod tests {
         };
         let current = UsbConnectionId::new_v4();
         let mut read = DpiRead {
-            gear_results: Default::default(),
             selected: Some(current),
             job: None,
             result: Some(Ok(Readout {
@@ -460,7 +456,6 @@ mod tests {
         let (finish, wait) = std::sync::mpsc::channel();
         let cancel = Arc::new(AtomicBool::new(false));
         let mut read = DpiRead {
-            gear_results: Default::default(),
             selected: Some(handle),
             result: None,
             job: Some(Job {

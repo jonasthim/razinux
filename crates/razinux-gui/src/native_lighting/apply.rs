@@ -43,6 +43,10 @@ impl Drop for Editor {
 }
 
 impl Editor {
+    pub(super) fn has_draft(&self) -> bool {
+        self.change.is_some()
+    }
+
     pub(super) fn clear_draft(&mut self) {
         self.selected = None;
         self.change = None;

@@ -23,7 +23,7 @@ impl DesktopApp {
             return;
         };
         if current == Some(handle) {
-            self.native_onboard.clear();
+            self.native_reads.onboard.clear();
         }
         let (kind, title, detail) = match outcome {
             OnboardApplyOutcome::Verified { active_id } => {
@@ -68,7 +68,7 @@ impl DesktopApp {
             Some(DockAction::Discard) => self.native_onboard_selection.discard(),
             Some(DockAction::Apply) => {
                 if let Some(config) = &self.native_service
-                    && let Some(Ok(observation)) = self.native_onboard.result(handle)
+                    && let Some(Ok(observation)) = self.native_reads.onboard.result(handle)
                 {
                     self.native_onboard_selection
                         .apply(handle, observation, config);

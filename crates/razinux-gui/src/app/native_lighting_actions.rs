@@ -17,7 +17,8 @@ use std::time::Duration;
 impl DesktopApp {
     pub(super) fn poll_native_lighting_preview(&mut self, current: Option<UsbConnectionId>) {
         let Some(outcome) = self
-            .native_lighting
+            .native_reads
+            .lighting
             .poll_preview(current, self.native_service.as_ref())
         else {
             return;
@@ -50,10 +51,10 @@ impl DesktopApp {
     }
 
     pub(super) fn poll_native_lighting_apply(&mut self, context: &Context) {
-        if self.native_lighting.applying() {
+        if self.native_reads.lighting.applying() {
             context.request_repaint_after(Duration::from_millis(100));
         }
-        let Some((outcome, restored)) = self.native_lighting.poll_apply() else {
+        let Some((outcome, restored)) = self.native_reads.lighting.poll_apply() else {
             return;
         };
         let (kind, title, detail) = match outcome {
@@ -105,7 +106,7 @@ impl DesktopApp {
             return;
         };
         let handle = connection.handle;
-        let Some(phase) = self.native_lighting.dock(handle, model) else {
+        let Some(phase) = self.native_reads.lighting.dock(handle, model) else {
             return;
         };
         let action = match phase {
@@ -115,11 +116,12 @@ impl DesktopApp {
             LightingDock::Restoring => overlays::lighting_restore_dock(ui, content, true),
         };
         match action {
-            Some(DockAction::Discard) => self.native_lighting.discard_draft(handle),
+            Some(DockAction::Discard) => self.native_reads.lighting.discard_draft(handle),
             Some(DockAction::Apply) => {
                 if let Some(config) = &self.native_service
                     && let Err(error) = self
-                        .native_lighting
+                        .native_reads
+                        .lighting
                         .apply_edit(handle, config, phase, model)
                 {
                     self.notices.push(

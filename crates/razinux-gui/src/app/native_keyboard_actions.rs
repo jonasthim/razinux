@@ -72,9 +72,9 @@ impl DesktopApp {
         }
         if current.is_some()
             && !self.workspace_busy()
-            && !self.native_dpi.pending()
+            && !self.native_reads.dpi.pending()
             && !self.native_receiver_links.pending()
-            && !self.native_section_reads_pending()
+            && !self.native_prefetch_pending()
             && self.native_keyboard.settings().is_none()
             && self.native_keyboard.status().is_none()
             && let Some(config) = self.native_service.as_ref()

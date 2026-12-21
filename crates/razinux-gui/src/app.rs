@@ -38,11 +38,12 @@ pub struct DesktopApp {
     pub native_recording: Option<crate::recording_control::Control>,
     native_macro_test: Option<crate::native_macro_test::TestRun>,
     native_macro_enabled: bool,
-    native_dpi: crate::native_dpi::DpiRead,
-    automatic_native_reads: Vec<crate::ui::screens::home::HomeAction>,
+    native_reads: native_prefetch::DeviceReads,
+    native_read_handle: Option<razinux_core::inventory::UsbConnectionId>,
+    native_read_cache:
+        BTreeMap<razinux_core::inventory::UsbConnectionId, native_prefetch::DeviceReads>,
     #[cfg(feature = "keyboard-onboard-key-write-lab")]
     native_keyboard: crate::native_keyboard::SlotPage,
-    native_buttons: crate::native_buttons::ButtonRead,
     gear_saved_mouse: Option<(razinux_core::ProfileId, DeviceId)>,
     saved_mat_lighting: BTreeMap<(razinux_core::ProfileId, DeviceId), saved_mat_actions::Draft>,
     saved_headset_audio:
@@ -59,13 +60,8 @@ pub struct DesktopApp {
     >,
     #[cfg(feature = "naga-side-button-editor")]
     saved_side_button_commit: Option<native_side_button_actions::SavedKeyCommit>,
-    native_lighting: crate::native_lighting::LightingRead,
-    native_onboard: crate::native_read::ConnectionRead<razinux_core::ipc::NagaOnboardObservation>,
     #[cfg(feature = "naga-onboard-profile-write-lab")]
     native_onboard_selection: crate::native_onboard::Selection,
-    native_battery: crate::native_read::ConnectionRead<razinux_core::ipc::NagaBatteryObservation>,
-    native_power: crate::native_power::PowerRead,
-    native_sensor: crate::ui::screens::mouse::native_performance::SensorRead,
     native_button_layer: AssignmentLayer,
     native_receiver_links: crate::native_receiver_links::ReceiverLinks,
     naga_assignment: Option<profile_actions::NagaAssignment>,
@@ -133,11 +129,11 @@ impl DesktopApp {
             native_recording: None,
             native_macro_test: None,
             native_macro_enabled: false,
-            native_dpi: Default::default(),
-            automatic_native_reads: Vec::new(),
+            native_reads: Default::default(),
+            native_read_handle: None,
+            native_read_cache: BTreeMap::new(),
             #[cfg(feature = "keyboard-onboard-key-write-lab")]
             native_keyboard: Default::default(),
-            native_buttons: Default::default(),
             gear_saved_mouse: None,
             saved_mouse_lighting: BTreeMap::new(),
             saved_mouse_buttons: BTreeMap::new(),
@@ -147,13 +143,8 @@ impl DesktopApp {
             saved_keyboard_keys: BTreeMap::new(),
             #[cfg(feature = "naga-side-button-editor")]
             saved_side_button_commit: None,
-            native_lighting: Default::default(),
-            native_onboard: Default::default(),
             #[cfg(feature = "naga-onboard-profile-write-lab")]
             native_onboard_selection: Default::default(),
-            native_battery: Default::default(),
-            native_power: Default::default(),
-            native_sensor: Default::default(),
             native_button_layer: AssignmentLayer::Normal,
             native_receiver_links: Default::default(),
             naga_assignment: None,
@@ -287,116 +278,6 @@ impl DesktopApp {
             .any(|target| target.handle == id)
     }
 
-    fn native_section_reads_pending(&self) -> bool {
-        #[cfg(feature = "keyboard-onboard-key-write-lab")]
-        if self.native_keyboard.pending() {
-            return true;
-        }
-        self.native_power.pending()
-            || self.native_power.edit_active()
-            || self.native_sensor.pending()
-            || self.native_buttons.pending()
-            || self.native_buttons.checking_plate()
-            || self.native_buttons.edit_active()
-            || self.native_lighting.pending()
-            || self.native_onboard.pending()
-            || self.native_battery.pending()
-    }
-
-    fn read_native_page_automatically(
-        &mut self,
-        connection: Option<&razinux_core::inventory::UsbConnection>,
-    ) {
-        use crate::ui::screens::home::HomeAction;
-        let Some(connection) = connection else {
-            self.automatic_native_reads.clear();
-            return;
-        };
-        if self.native_service.is_none()
-            || self.workspace_busy()
-            || self.native_dpi.pending()
-            || self.native_receiver_links.pending()
-            || self.native_section_reads_pending()
-        {
-            return;
-        }
-        let id = connection.handle;
-        let mut reads = Vec::new();
-        match self.route {
-            Route::NativePerformance(_) => {
-                if self.native_dpi.selected() != Some(id)
-                    || self
-                        .native_dpi
-                        .result()
-                        .is_none_or(|result| result.is_err())
-                    || (self.requires_wired_read_identity(id)
-                        && self.native_dpi.wired_identity(id).is_none())
-                {
-                    reads.push(HomeAction::ReadSensitivity(id));
-                }
-                if connection.supports_naga_power_read() && self.native_power.result(id).is_none() {
-                    reads.push(HomeAction::ReadPower(id));
-                }
-                if connection.supports_naga_sensor_read() && self.native_sensor.result(id).is_none()
-                {
-                    reads.push(HomeAction::ReadSensor(id));
-                }
-            }
-            #[cfg(feature = "viper-button-read-lab")]
-            Route::NativeButtons(_)
-                if self.gear_saved_mouse.is_none()
-                    && connection.supports_viper_button_lab_read()
-                    && self.native_buttons.viper.result(id).is_none() =>
-            {
-                reads.push(HomeAction::ReadViperAssignments(id));
-            }
-            Route::NativeButtons(_)
-                if self.gear_saved_mouse.is_none()
-                    && connection.supports_naga_button_read()
-                    && self.native_buttons.result(id).is_none() =>
-            {
-                reads.push(HomeAction::ReadAssignments(id));
-            }
-            Route::NativeLighting(_) if self.gear_saved_mouse.is_none() => {
-                #[cfg(feature = "naga-wired-wheel-lighting-trial")]
-                if connection.is_naga_wheel_lighting_trial_connection()
-                    && !self.native_lighting.wheel_trial.has_readback(id)
-                    && self.native_lighting.wheel_trial.status().is_none()
-                {
-                    reads.push(HomeAction::ReadWheelEffect(id));
-                }
-                if self.native_lighting.result(id).is_none() {
-                    reads.push(HomeAction::ReadLighting(id));
-                }
-                if connection.supports_naga_effect_read()
-                    && self.native_lighting.effect_result(id).is_none()
-                {
-                    reads.push(HomeAction::ReadEffects(id));
-                }
-            }
-            Route::NativeDevice(_) => {
-                if connection.supports_naga_battery_read()
-                    && self.native_battery.result(id).is_none()
-                {
-                    reads.push(HomeAction::ReadBattery(id));
-                }
-                if connection.supports_naga_onboard_read()
-                    && self.native_onboard.result(id).is_none()
-                {
-                    reads.push(HomeAction::ReadOnboard(id));
-                }
-            }
-            _ => {}
-        }
-        if let Some(action) = reads
-            .into_iter()
-            .find(|action| !self.automatic_native_reads.contains(action))
-        {
-            self.automatic_native_reads.push(action.clone());
-            self.home_action(action);
-        }
-    }
-
     pub fn home_action(&mut self, action: crate::ui::screens::home::HomeAction) {
         if self.workspace_busy() {
             return;
@@ -416,21 +297,32 @@ impl DesktopApp {
                 }
                 self.navigate(Route::NativePerformance(id));
             }
+            HomeAction::ReadSensitivity(id) if self.route == Route::Page(RailPage::Gear) => {
+                if !self.native_prefetch_pending()
+                    && let Some(config) = self.native_service.as_ref()
+                {
+                    self.native_read_cache
+                        .entry(id)
+                        .or_default()
+                        .dpi
+                        .start(id, config, false);
+                }
+            }
             HomeAction::ReadSensitivity(id) => {
-                if !self.native_power.pending()
-                    && !self.native_power.edit_active()
-                    && !self.native_sensor.pending()
+                if !self.native_reads.power.pending()
+                    && !self.native_reads.power.edit_active()
+                    && !self.native_reads.sensor.pending()
                     && let Some(config) = self.native_service.as_ref()
                 {
                     let verify_identity = self.requires_wired_read_identity(id);
-                    self.native_dpi.start(id, config, verify_identity);
+                    self.native_reads.dpi.start(id, config, verify_identity);
                 }
             }
             HomeAction::ReadAssignments(id) => {
                 if self.route == Route::NativeButtons(id)
                     && let Some(config) = self.native_service.as_ref()
                 {
-                    self.native_buttons.start(id, config);
+                    self.native_reads.buttons.start(id, config);
                 }
             }
             #[cfg(feature = "viper-button-read-lab")]
@@ -438,35 +330,35 @@ impl DesktopApp {
                 if self.route == Route::NativeButtons(id)
                     && let Some(config) = self.native_service.as_ref()
                 {
-                    self.native_buttons.start_viper(id, config);
+                    self.native_reads.buttons.start_viper(id, config);
                 }
             }
             HomeAction::ReadLighting(id) => {
                 if self.route == Route::NativeLighting(id)
                     && let Some(config) = self.native_service.as_ref()
                 {
-                    self.native_lighting.start(id, config);
+                    self.native_reads.lighting.start(id, config);
                 }
             }
             HomeAction::ReadEffects(id) => {
                 if self.route == Route::NativeLighting(id)
                     && let Some(config) = self.native_service.as_ref()
                 {
-                    self.native_lighting.start_effects(id, config);
+                    self.native_reads.lighting.start_effects(id, config);
                 }
             }
             #[cfg(feature = "naga-wired-wheel-lighting-trial")]
             HomeAction::ReadWheelEffect(id) => {
                 if self.route == Route::NativeLighting(id)
-                    && !self.native_lighting.pending()
+                    && !self.native_reads.lighting.pending()
                     && let Some(config) = self.native_service.as_ref()
                 {
-                    self.native_lighting.wheel_trial.read(id, config);
+                    self.native_reads.lighting.wheel_trial.read(id, config);
                 }
             }
             HomeAction::ReadOnboard(id) => {
                 if self.route == Route::NativeDevice(id)
-                    && !self.native_battery.pending()
+                    && !self.native_reads.battery.pending()
                     && let Some(config) = self.native_service.as_ref()
                 {
                     #[cfg(feature = "naga-onboard-profile-write-lab")]
@@ -477,7 +369,7 @@ impl DesktopApp {
                         self.native_onboard_selection.discard();
                     }
                     use razinux_service::session::Client;
-                    self.native_onboard.start(
+                    self.native_reads.onboard.start(
                         id,
                         config,
                         "onboard",
@@ -488,11 +380,11 @@ impl DesktopApp {
             }
             HomeAction::ReadBattery(id) => {
                 if self.route == Route::NativeDevice(id)
-                    && !self.native_onboard.pending()
+                    && !self.native_reads.onboard.pending()
                     && let Some(config) = self.native_service.as_ref()
                 {
                     use razinux_service::session::Client;
-                    self.native_battery.start(
+                    self.native_reads.battery.start(
                         id,
                         config,
                         "battery",
@@ -503,7 +395,7 @@ impl DesktopApp {
             }
             HomeAction::ReadReceiverFirmware(id) => {
                 if self.route == Route::Page(RailPage::Gear)
-                    && !self.native_dpi.pending()
+                    && !self.native_reads.dpi.pending()
                     && let Some(config) = self.native_service.as_ref()
                 {
                     self.native_receiver_links.read_firmware(id, config);
@@ -511,22 +403,22 @@ impl DesktopApp {
             }
             HomeAction::ReadPower(id) => {
                 if self.route == Route::NativePerformance(id)
-                    && !self.native_dpi.pending()
-                    && !self.native_sensor.pending()
+                    && !self.native_reads.dpi.pending()
+                    && !self.native_reads.sensor.pending()
                     && let Some(config) = self.native_service.as_ref()
                 {
-                    self.native_power.start(id, config);
+                    self.native_reads.power.start(id, config);
                 }
             }
             HomeAction::ReadSensor(id) => {
                 if self.route == Route::NativePerformance(id)
-                    && !self.native_dpi.pending()
-                    && !self.native_power.pending()
-                    && !self.native_power.edit_active()
+                    && !self.native_reads.dpi.pending()
+                    && !self.native_reads.power.pending()
+                    && !self.native_reads.power.edit_active()
                     && let Some(config) = self.native_service.as_ref()
                 {
                     use razinux_service::session::Client;
-                    self.native_sensor.start(
+                    self.native_reads.sensor.start(
                         id,
                         config,
                         "sensor",
@@ -544,8 +436,7 @@ impl DesktopApp {
             HomeAction::Rescan => {
                 self.audio_playback.refresh_gear();
                 self.native_receiver_links.clear();
-                self.native_dpi.clear_gear();
-                self.native_dpi.clear();
+                self.invalidate_native_reads();
                 self.retry_initial_workspace_load();
                 let (kind, title, message) = match self.backend.rescan() {
                     Ok(RescanOutcome::Queued) => (
@@ -667,28 +558,8 @@ impl DesktopApp {
                 self.drafts.insert(id, Draft::new(settings));
             }
         }
-        let carry_native_read = match (self.route, route) {
-            (Route::Page(RailPage::Gear), Route::NativePerformance(handle))
-            | (Route::NativePerformance(handle), Route::Page(RailPage::Gear)) => {
-                self.native_dpi.selected() == Some(handle)
-            }
-            (
-                Route::NativePerformance(from)
-                | Route::NativeButtons(from)
-                | Route::NativeLighting(from)
-                | Route::NativeDevice(from),
-                Route::NativePerformance(to)
-                | Route::NativeButtons(to)
-                | Route::NativeLighting(to)
-                | Route::NativeDevice(to),
-            ) => from == to,
-            _ => false,
-        };
         if self.route != route {
-            self.automatic_native_reads.clear();
-            if route == Route::Page(RailPage::Gear) {
-                self.native_dpi.clear_gear();
-            }
+            self.native_reads.leave_view();
             if let Some(key) = self.current_saved_mouse_buttons()
                 && let Some(draft) = self.saved_mouse_buttons.get_mut(&key)
             {
@@ -700,25 +571,8 @@ impl DesktopApp {
             if route == Route::Page(RailPage::Settings) {
                 self.login_startup.refresh();
             }
-            #[cfg(any(
-                feature = "naga-polling-write-lab",
-                feature = "viper-polling-write-lab"
-            ))]
-            if matches!(self.route, Route::NativePerformance(_)) {
-                self.native_dpi.leave_polling_page();
-            }
-            if !carry_native_read {
-                self.native_dpi.clear();
-            }
-            self.native_buttons.clear();
-            self.native_lighting.clear();
-            self.native_onboard.clear();
             #[cfg(feature = "naga-onboard-profile-write-lab")]
             self.native_onboard_selection.discard();
-            self.native_battery.clear();
-            self.native_receiver_links.clear();
-            self.native_power.clear();
-            self.native_sensor.clear();
             self.native_button_layer = AssignmentLayer::Normal;
         }
         if route != self.route
@@ -727,6 +581,14 @@ impl DesktopApp {
             picker.draft_epoch = None;
         }
         self.route = route;
+        let target = match route {
+            Route::NativePerformance(id)
+            | Route::NativeButtons(id)
+            | Route::NativeLighting(id)
+            | Route::NativeDevice(id) => Some(id),
+            _ => None,
+        };
+        self.switch_native_read_handle(target);
     }
     pub fn retry_context(&self, id: DeviceId, kind: RetryKind) -> Option<RetryAction> {
         let draft = self.drafts.get(&id)?;
@@ -977,16 +839,25 @@ impl DesktopApp {
         if self.gear_saved_mouse != gear_saved_target {
             self.close_gear_saved_mouse();
         }
-        if self.route != Route::Page(RailPage::Gear) {
-            // Navigation cancels Gear-only work; continue reaping its readers
-            // before starting new device-tab reads on the same connection.
-            self.native_receiver_links.update(&[], None, false);
+        let discovery = self
+            .backend
+            .inventory()
+            .filter(|view| view.status.phase == InventoryPhase::Ready)
+            .and_then(|view| {
+                view.usb_connections()
+                    .ok()
+                    .map(|groups| (groups, view.status.refreshing))
+            });
+        if let Some((groups, _)) = &discovery {
+            let target = current.filter(|id| groups.iter().any(|group| group.handle == *id));
+            self.switch_native_read_handle(target);
+        } else {
+            self.invalidate_native_reads();
+            self.native_receiver_links.clear();
         }
         #[cfg(feature = "keyboard-onboard-key-write-lab")]
         let native_keyboard = self.poll_native_keyboard(ui.ctx());
-        if native_page.is_some() {
-            self.native_dpi.poll(|handle| current == Some(handle));
-        }
+        self.native_reads.dpi.poll(|handle| current == Some(handle));
         #[cfg(any(
             feature = "naga-polling-write-lab",
             feature = "viper-polling-write-lab"
@@ -1000,10 +871,17 @@ impl DesktopApp {
         self.poll_viper_button_apply(buttons_connection, ui.ctx());
         #[cfg(feature = "naga-side-button-editor")]
         let check_saved_button_identity = self.saved_button_profile().is_some();
-        if let Some(after) = self.native_buttons.update(
-            buttons_connection,
+        if let Some(after) = self.native_reads.buttons.update(
+            current,
             self.native_service.as_ref(),
-            ui.input(|input| input.focused),
+            buttons_connection.is_some()
+                && ui.input(|input| input.focused)
+                && !self
+                    .native_read_cache
+                    .values()
+                    .any(native_prefetch::DeviceReads::pending)
+                && !self.native_reads.other_than_buttons_pending()
+                && !self.native_receiver_links.pending(),
             #[cfg(feature = "naga-side-button-editor")]
             check_saved_button_identity,
         ) {
@@ -1011,10 +889,11 @@ impl DesktopApp {
         }
         let lighting_connection =
             current.filter(|handle| self.route == Route::NativeLighting(*handle));
-        self.native_lighting.poll(lighting_connection);
+        self.native_reads.lighting.poll(current);
+        #[cfg(feature = "naga-onboard-profile-write-lab")]
         let device_connection = current.filter(|handle| self.route == Route::NativeDevice(*handle));
-        self.native_onboard.poll(device_connection);
-        self.native_battery.poll(device_connection);
+        self.native_reads.onboard.poll(current);
+        self.native_reads.battery.poll(current);
         #[cfg(feature = "naga-onboard-profile-write-lab")]
         self.poll_native_onboard_selection(
             device_connection.filter(|_| {
@@ -1024,10 +903,11 @@ impl DesktopApp {
             }),
             ui.ctx(),
         );
+        #[cfg(feature = "naga-power-write-lab")]
         let power_connection =
             current.filter(|handle| self.route == Route::NativePerformance(*handle));
-        self.native_power.poll(power_connection);
-        self.native_sensor.poll(power_connection.filter(|_| {
+        self.native_reads.power.poll(current);
+        self.native_reads.sensor.poll(current.filter(|_| {
             native_connection
                 .as_ref()
                 .is_some_and(|group| group.supports_naga_sensor_read())
@@ -1036,50 +916,64 @@ impl DesktopApp {
         self.poll_native_power_apply(power_connection);
         #[cfg(feature = "naga-lighting-editor")]
         self.poll_native_lighting_apply(ui.ctx());
-        if self.native_onboard.pending()
-            || self.native_battery.pending()
-            || self.native_power.pending()
-            || self.native_sensor.pending()
+        if self.native_reads.onboard.pending()
+            || self.native_reads.battery.pending()
+            || self.native_reads.power.pending()
+            || self.native_reads.sensor.pending()
         {
             ui.ctx()
                 .request_repaint_after(std::time::Duration::from_millis(100));
         }
-        self.read_native_page_automatically(native_connection.as_ref());
+        if let Some((groups, refreshing)) = discovery {
+            self.update_native_discovery(&groups, refreshing, ui.ctx());
+        }
         let native_mouse = native_page.map(|(handle, _)| {
-            let dpi = (self.native_dpi.selected() == Some(handle))
-                .then(|| self.native_dpi.result())
+            let dpi = (self.native_reads.dpi.selected() == Some(handle))
+                .then(|| self.native_reads.dpi.result())
                 .flatten()
                 .and_then(Result::ok);
-            let has_lighting_readback = matches!(self.native_lighting.result(handle), Some(Ok(_)))
-                || matches!(self.native_lighting.effect_result(handle), Some(Ok(_)));
-            #[cfg(feature = "naga-wired-wheel-lighting-trial")]
             let has_lighting_readback =
-                has_lighting_readback || self.native_lighting.wheel_trial.has_readback(handle);
+                matches!(self.native_reads.lighting.result(handle), Some(Ok(_)))
+                    || matches!(
+                        self.native_reads.lighting.effect_result(handle),
+                        Some(Ok(_))
+                    );
+            #[cfg(feature = "naga-wired-wheel-lighting-trial")]
+            let has_lighting_readback = has_lighting_readback
+                || self.native_reads.lighting.wheel_trial.has_readback(handle);
             let mut device = native_performance::sidebar_device(
                 handle,
                 native_connection.as_ref(),
                 dpi.is_some(),
-                self.native_buttons.has_readback(handle),
+                self.native_reads.buttons.has_readback(handle),
                 has_lighting_readback,
-                matches!(self.native_onboard.result(handle), Some(Ok(_))),
+                matches!(self.native_reads.onboard.result(handle), Some(Ok(_))),
             );
-            let onboard = self.native_onboard.result(handle).and_then(Result::ok);
+            let onboard = self
+                .native_reads
+                .onboard
+                .result(handle)
+                .and_then(Result::ok);
             let mut firmware = dpi.map(|observation| observation.firmware);
             use razinux_core::device::{CapLevel, Capability};
             if self.route == Route::NativePerformance(handle)
-                && matches!(self.native_power.result(handle), Some(Ok(_)))
+                && matches!(self.native_reads.power.result(handle), Some(Ok(_)))
             {
                 device
                     .capabilities
                     .insert(Capability::Power, CapLevel::Partial);
             }
-            if matches!(self.native_sensor.result(handle), Some(Ok(_))) {
+            if matches!(self.native_reads.sensor.result(handle), Some(Ok(_))) {
                 device
                     .capabilities
                     .insert(Capability::LiftOff, CapLevel::Partial);
             }
             if self.route == Route::NativeDevice(handle) {
-                let battery = self.native_battery.result(handle).and_then(Result::ok);
+                let battery = self
+                    .native_reads
+                    .battery
+                    .result(handle)
+                    .and_then(Result::ok);
                 device.battery_pct = battery.map(|observation| observation.percent());
                 firmware = battery
                     .map(|observation| observation.firmware)
@@ -1203,8 +1097,7 @@ impl DesktopApp {
                         self.audio_playback.refresh(config, ui.ctx());
                     }
                     let audio = self.audio_playback.gear_devices();
-                    let can_start_reads =
-                        !self.workspace_busy() && !self.native_section_reads_pending();
+                    let dpi = self.gear_dpi();
                     crate::ui::screens::home::native::show(
                         ui,
                         content,
@@ -1214,10 +1107,9 @@ impl DesktopApp {
                             audio: &audio,
                             audio_error: self.audio_playback.observation_error(),
                             config: self.native_service.as_ref(),
-                            can_start_reads,
                         },
-                        &mut self.native_dpi,
-                        &mut self.native_receiver_links,
+                        &dpi,
+                        &self.native_receiver_links,
                     )
                 } else {
                     crate::ui::screens::home::show(ui, content, &mut self.home.view, &gear, profile)
@@ -1354,24 +1246,26 @@ impl DesktopApp {
                 None
             }
             Route::NativePerformance(handle) => {
-                let saved = self.native_dpi.wired_identity(handle).and_then(|identity| {
-                    let profile = self
-                        .workspace
-                        .profiles
-                        .iter()
-                        .find(|profile| Some(profile.id) == self.workspace.active_profile)?;
-                    profile
-                        .imported_mice
-                        .values()
-                        .find(|mouse| mouse.target == Some(identity))
-                });
+                let saved =
+                    self.native_reads
+                        .dpi
+                        .wired_identity(handle)
+                        .and_then(|identity| {
+                            let profile = self.workspace.profiles.iter().find(|profile| {
+                                Some(profile.id) == self.workspace.active_profile
+                            })?;
+                            profile
+                                .imported_mice
+                                .values()
+                                .find(|mouse| mouse.target == Some(identity))
+                        });
                 native_performance::show(
                     ui,
                     content,
                     native_connection.as_ref(),
                     inventory_phase,
-                    (&mut self.native_dpi, saved),
-                    (&mut self.native_power, &self.native_sensor),
+                    (&mut self.native_reads.dpi, saved),
+                    (&mut self.native_reads.power, &self.native_reads.sensor),
                     self.native_service.is_some(),
                 )
             }
@@ -1383,14 +1277,16 @@ impl DesktopApp {
                     #[cfg(feature = "naga-side-button-editor")]
                     let saved = self.saved_button_profile().and_then(|profile| {
                         let connection = native_connection.as_ref()?;
-                        self.native_buttons.saved_key(connection.handle, profile)
+                        self.native_reads
+                            .buttons
+                            .saved_key(connection.handle, profile)
                     });
                     native_buttons::show(
                         ui,
                         content,
                         native_connection.as_ref(),
                         inventory_phase,
-                        &mut self.native_buttons,
+                        &mut self.native_reads.buttons,
                         self.native_service.is_some(),
                         native_buttons::LayerSelection {
                             layer: &mut self.native_button_layer,
@@ -1421,7 +1317,7 @@ impl DesktopApp {
                         content,
                         native_connection.as_ref(),
                         inventory_phase,
-                        &mut self.native_lighting,
+                        &mut self.native_reads.lighting,
                         self.native_service.is_some(),
                     )
                 }
@@ -1432,7 +1328,7 @@ impl DesktopApp {
                     content,
                     device,
                     inventory_phase,
-                    (&self.native_onboard, &self.native_battery),
+                    (&self.native_reads.onboard, &self.native_reads.battery),
                     native_connection
                         .as_ref()
                         .filter(|_| self.native_service.is_some()),
@@ -1600,7 +1496,7 @@ impl DesktopApp {
         self.poll_native_lighting_preview(
             lighting_connection.filter(|handle| self.route == Route::NativeLighting(*handle)),
         );
-        if self.native_lighting.pending() {
+        if self.native_reads.lighting.pending() {
             ui.ctx()
                 .request_repaint_after(std::time::Duration::from_millis(100));
         }
@@ -1680,10 +1576,11 @@ impl DesktopApp {
             && !self.search_open
             && self.gear_saved_mouse.is_none()
         {
-            let applying = self.native_lighting.wheel_trial.applying();
+            let applying = self.native_reads.lighting.wheel_trial.applying();
             #[cfg(feature = "naga-wired-brightness-trial")]
             let brightness_dock = self
-                .native_lighting
+                .native_reads
+                .lighting
                 .dock(
                     connection.handle,
                     razinux_core::ipc::BrightnessTarget::NagaProWheelTrial,
@@ -1693,8 +1590,8 @@ impl DesktopApp {
             let brightness_dock = false;
             if !brightness_dock
                 && (applying
-                    || (self.native_lighting.wheel_trial.has_draft()
-                        && !self.native_lighting.pending()))
+                    || (self.native_reads.lighting.wheel_trial.has_draft()
+                        && !self.native_reads.lighting.pending()))
             {
                 let bounds = Rect::from_min_max(
                     Pos2::new(window.left() + theme::RAIL, content.top()),
@@ -1704,14 +1601,15 @@ impl DesktopApp {
                     ui,
                     bounds,
                     applying,
-                    self.native_lighting.wheel_trial.can_apply(),
+                    self.native_reads.lighting.wheel_trial.can_apply(),
                 ) {
                     Some(crate::ui::overlays::DockAction::Discard) => {
-                        self.native_lighting.wheel_trial.discard()
+                        self.native_reads.lighting.wheel_trial.discard()
                     }
                     Some(crate::ui::overlays::DockAction::Apply) => {
                         if let Some(config) = self.native_service.as_ref() {
-                            self.native_lighting
+                            self.native_reads
+                                .lighting
                                 .wheel_trial
                                 .apply(connection.handle, config);
                         }
@@ -1981,6 +1879,8 @@ impl eframe::App for DesktopApp {
 }
 
 mod device_actions;
+mod native_prefetch;
+pub(crate) use native_prefetch::GearDpi;
 #[cfg(any(feature = "naga-dpi-editor", feature = "viper-dpi-write-lab"))]
 mod native_dpi_actions;
 #[cfg(feature = "keyboard-onboard-key-write-lab")]

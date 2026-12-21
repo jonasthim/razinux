@@ -1,5 +1,7 @@
 //! Shared Basic engine colour palettes and startup composition.
 
+pub(crate) mod tidal;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum BreathingColours {
     Single([u8; 3]),
