@@ -1,6 +1,7 @@
 //! Observed USB connections group endpoints without implying mapped controls.
 use super::*;
 use crate::{
+    app::GearDpi,
     native_dpi::DpiRead,
     native_receiver_links::{ReceiverLink, ReceiverLinks},
     workspace_connection::ServiceConfig,
@@ -42,54 +43,19 @@ pub(crate) struct GearSource<'a> {
     pub audio: &'a [UsbPlaybackDevice],
     pub audio_error: Option<&'a str>,
     pub config: Option<&'a ServiceConfig>,
-    pub can_start_reads: bool,
 }
 
 pub(crate) fn show(
     ui: &mut Ui,
     content: Rect,
     source: GearSource<'_>,
-    dpi: &mut DpiRead,
-    receiver_links: &mut ReceiverLinks,
+    dpi: &GearDpi,
+    receiver_links: &ReceiverLinks,
 ) -> Option<HomeAction> {
-    let GearSource {
-        view,
-        profile,
-        config,
-        ..
-    } = source;
+    let GearSource { view, profile, .. } = source;
     let page = content.shrink2(Vec2::new(m::FULL_PAGE_PAD_X, m::PAGE_PAD_Y));
     let mut action = None;
     let connections = view.usb_connections();
-    let ready = view.status.phase == InventoryPhase::Ready;
-    if ready {
-        receiver_links.update(
-            connections.as_deref().unwrap_or_default(),
-            config,
-            source.can_start_reads && !dpi.pending() && !view.status.refreshing,
-        );
-    } else {
-        receiver_links.clear();
-    }
-    let mut candidates = Vec::new();
-    if ready && let Ok(groups) = &connections {
-        let matched = receiver_links.matching_receivers(groups);
-        candidates.extend(
-            groups
-                .iter()
-                .filter(|group| {
-                    group.supports_mouse_dpi_read()
-                        && !shows_as_receiver(group, receiver_links.state(group.handle))
-                        && !matched.values().any(|receiver| *receiver == group.handle)
-                })
-                .map(|group| group.handle),
-        );
-    }
-    dpi.update_gear(
-        &candidates,
-        config,
-        source.can_start_reads && !view.status.refreshing && !receiver_links.pending(),
-    );
     let counts = counts(view, connections.as_deref().ok(), source.audio);
     label(
         ui,
@@ -268,7 +234,7 @@ fn contents(
     source: &GearSource<'_>,
     connections: Option<&[UsbConnection]>,
     counts: &str,
-    dpi: &DpiRead,
+    dpi: &GearDpi,
     receiver_links: &ReceiverLinks,
 ) -> Option<HomeAction> {
     let view = source.view;
@@ -502,7 +468,7 @@ struct UsbCard<'a> {
 fn usb_device(
     ui: &mut Ui,
     card: UsbCard<'_>,
-    dpi: &DpiRead,
+    dpi: &GearDpi,
     receiver_links: &ReceiverLinks,
     can_read: bool,
     can_audio: bool,

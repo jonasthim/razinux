@@ -364,7 +364,7 @@ impl DesktopApp {
     pub(super) fn close_gear_saved_mouse(&mut self) {
         #[cfg(feature = "naga-lighting-editor")]
         if self.gear_saved_mouse.is_some() && matches!(self.route, Route::NativeLighting(_)) {
-            self.native_lighting.stop_preview();
+            self.native_reads.lighting.stop_preview();
         }
         if let Some(key) = self.gear_saved_mouse.take()
             && let Some(draft) = self.saved_mouse_buttons.get_mut(&key)
@@ -387,7 +387,7 @@ impl DesktopApp {
                 handle,
                 "Device assignments",
                 w::segmented_width(ui, &["Base layer", "Second layer"]),
-                self.native_buttons.edit_active(),
+                self.native_reads.buttons.edit_active(),
             ),
             Route::NativeLighting(handle) => (
                 handle,
@@ -397,7 +397,7 @@ impl DesktopApp {
                 } else {
                     w::button_width(ui, "Refresh brightness")
                 },
-                !editing && self.native_lighting.writing(),
+                !editing && self.native_reads.lighting.writing(),
             ),
             _ => return,
         };
@@ -429,10 +429,10 @@ impl DesktopApp {
                 #[cfg(feature = "naga-lighting-editor")]
                 if self.route == Route::NativeLighting(handle)
                     && connection.is_some_and(UsbConnection::is_naga_lighting_lab_connection)
-                    && self.native_lighting.result(handle).is_none()
+                    && self.native_reads.lighting.result(handle).is_none()
                     && let Some(config) = self.native_service.as_ref()
                 {
-                    self.native_lighting.start(handle, config);
+                    self.native_reads.lighting.start(handle, config);
                 }
             }
             ui.ctx().request_repaint();
@@ -639,7 +639,9 @@ impl DesktopApp {
         let caption = "SAVED SETTINGS · PREVIEW UNAVAILABLE";
         #[cfg(feature = "naga-lighting-editor")]
         let caption = preview.map_or(caption, |handle| {
-            self.native_lighting.saved_preview_caption(handle, previous)
+            self.native_reads
+                .lighting
+                .saved_preview_caption(handle, previous)
         });
         ui.add_enabled_ui(interactive, |ui| {
             lighting::show_saved_mouse(
@@ -662,7 +664,8 @@ impl DesktopApp {
             draft.edited = edited;
             #[cfg(feature = "naga-lighting-editor")]
             if let Some(handle) = preview {
-                self.native_lighting
+                self.native_reads
+                    .lighting
                     .queue_saved_preview(handle, previous, edited);
             }
         }
@@ -719,7 +722,7 @@ impl DesktopApp {
             && self.gear_saved_mouse == Some(key)
             && matches!(self.route, Route::NativeLighting(_))
         {
-            self.native_lighting.stop_preview();
+            self.native_reads.lighting.stop_preview();
         }
         match action {
             Some(DockAction::Discard) => {

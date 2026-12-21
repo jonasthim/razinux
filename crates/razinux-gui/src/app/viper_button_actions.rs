@@ -14,8 +14,8 @@ impl DesktopApp {
         current: Option<UsbConnectionId>,
         ctx: &Context,
     ) {
-        let outcome = self.native_buttons.viper.poll_apply(current);
-        if self.native_buttons.viper.applying() {
+        let outcome = self.native_reads.buttons.viper.poll_apply(current);
+        if self.native_reads.buttons.viper.applying() {
             ctx.request_repaint_after(Duration::from_millis(100));
         }
         let Some(outcome) = outcome else { return };
@@ -50,7 +50,7 @@ impl DesktopApp {
     }
 
     pub(super) fn viper_button_dock(&mut self, ui: &Ui, bounds: Rect, id: UsbConnectionId) {
-        let buttons = &mut self.native_buttons.viper;
+        let buttons = &mut self.native_reads.buttons.viper;
         let Some(applying) = buttons.dock(id) else {
             return;
         };

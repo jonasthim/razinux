@@ -9,7 +9,7 @@ use razinux_core::{inventory::UsbConnectionId, ipc::PowerApplyOutcome};
 
 impl DesktopApp {
     pub(super) fn poll_native_power_apply(&mut self, current: Option<UsbConnectionId>) {
-        let Some(outcome) = self.native_power.poll_apply(current) else {
+        let Some(outcome) = self.native_reads.power.poll_apply(current) else {
             return;
         };
         let (kind, title, detail) = match outcome {
@@ -43,17 +43,17 @@ impl DesktopApp {
     }
 
     pub(super) fn native_power_dock(&mut self, ui: &Ui, content: Rect, id: UsbConnectionId) {
-        let Some(applying) = self.native_power.dock(id) else {
+        let Some(applying) = self.native_reads.power.dock(id) else {
             return;
         };
         match overlays::device_apply_dock(ui, content, applying) {
-            Some(DockAction::Discard) => self.native_power.discard_edit(),
+            Some(DockAction::Discard) => self.native_reads.power.discard_edit(),
             Some(DockAction::Apply) => {
-                if !self.native_dpi.pending()
-                    && !self.native_dpi.draft_active()
+                if !self.native_reads.dpi.pending()
+                    && !self.native_reads.dpi.draft_active()
                     && let Some(config) = &self.native_service
                 {
-                    self.native_power.apply_edit(id, config);
+                    self.native_reads.power.apply_edit(id, config);
                 }
             }
             _ => {}

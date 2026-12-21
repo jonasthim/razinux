@@ -41,6 +41,12 @@ impl ReceiverLinks {
             .map_or(ReceiverLink::Unknown, |(_, state)| *state)
     }
 
+    pub fn last_observed_state(&self, handle: UsbConnectionId) -> ReceiverLink {
+        self.observed
+            .get(&handle)
+            .map_or(ReceiverLink::Unknown, |(_, state)| *state)
+    }
+
     pub fn clear(&mut self) {
         self.link_read.clear();
         self.pending_link = None;

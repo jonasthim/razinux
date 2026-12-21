@@ -87,6 +87,32 @@ impl LightingRead {
         self.effects.result(handle)
     }
 
+    pub fn editing(&self) -> bool {
+        #[cfg(feature = "naga-wired-wheel-lighting-trial")]
+        if self.wheel_trial.has_draft() {
+            return true;
+        }
+        #[cfg(feature = "naga-lighting-editor")]
+        if self.editor.has_draft() {
+            return true;
+        }
+        false
+    }
+
+    pub fn leave_view(&mut self) {
+        if self.writing() {
+            self.clear();
+            return;
+        }
+        #[cfg(feature = "naga-wired-wheel-lighting-trial")]
+        self.wheel_trial.discard();
+        #[cfg(feature = "naga-lighting-editor")]
+        {
+            self.editor.clear_draft();
+            self.preview.clear();
+        }
+    }
+
     pub fn clear(&mut self) {
         self.read.clear();
         self.effects.clear();

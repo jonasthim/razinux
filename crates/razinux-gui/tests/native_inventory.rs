@@ -450,7 +450,7 @@ fn check_device_profile_read(product_id: u16, capacity: Option<u8>, usage: &str)
     app.navigate(Route::NativeDevice(handle));
     let labels = render(&mut app);
     assert!(
-        !labels.iter().any(|label| label == "Active profile ID"),
+        labels.iter().any(|label| label == "Active profile ID"),
         "{labels:?}"
     );
 }
@@ -823,6 +823,8 @@ fn gear_collapses_the_idle_receiver_and_opens_it_as_a_mouse_when_linked() {
     ];
     let link = Arc::new(std::sync::atomic::AtomicU8::new(2));
     let sampled = link.clone();
+    let effects_link = link.clone();
+    let receiver_link = link.clone();
     let firmware_reads = Arc::new(AtomicUsize::new(0));
     let firmware_count = firmware_reads.clone();
     let brightness_reads = Arc::new(AtomicUsize::new(0));
@@ -844,8 +846,10 @@ fn gear_collapses_the_idle_receiver_and_opens_it_as_a_mouse_when_linked() {
                     Ok(NagaReceiverObservation { link, firmware })
                 })
                 .with_naga_lighting_reader(move |target, _| {
-                    assert_eq!(target.parent.product_id, NAGA_PRO_RECEIVER_PID);
-                    read_count.fetch_add(1, Ordering::Release);
+                    if target.parent.product_id == NAGA_PRO_RECEIVER_PID {
+                        assert_eq!(receiver_link.load(Ordering::Acquire), 1);
+                        read_count.fetch_add(1, Ordering::Release);
+                    }
                     Ok(NagaLightingObservation { samples: vec![] })
                 })
                 .with_naga_effects_reader(move |target, _| {
@@ -853,7 +857,10 @@ fn gear_collapses_the_idle_receiver_and_opens_it_as_a_mouse_when_linked() {
                         target.parent.product_id,
                         NAGA_PRO_WIRED_PID | NAGA_PRO_RECEIVER_PID
                     ));
-                    effect_count.fetch_add(1, Ordering::Release);
+                    if target.parent.product_id == NAGA_PRO_RECEIVER_PID {
+                        assert_eq!(effects_link.load(Ordering::Acquire), 1);
+                        effect_count.fetch_add(1, Ordering::Release);
+                    }
                     let returned = EffectReport {
                         returned_profile: 0,
                         effect_id: 3,
@@ -878,9 +885,8 @@ fn gear_collapses_the_idle_receiver_and_opens_it_as_a_mouse_when_linked() {
                     })
                 })
                 .with_naga_button_reader(|target, _| {
-                    assert_eq!(target.parent.product_id, NAGA_PRO_RECEIVER_PID);
                     let buttons =
-                        NagaButtonObservation::buttons_for_context(NAGA_PRO_RECEIVER_PID, 3)
+                        NagaButtonObservation::buttons_for_context(target.parent.product_id, 3)
                             .unwrap();
                     let samples = AssignmentLayer::READBACK_ORDER
                         .into_iter()
@@ -1022,6 +1028,8 @@ fn gear_collapses_the_idle_receiver_and_opens_it_as_a_mouse_when_linked() {
         0
     );
 
+    assert_eq!(brightness_reads.load(Ordering::Acquire), 0);
+    assert_eq!(effect_reads.load(Ordering::Acquire), 0);
     link.store(1, Ordering::Release);
     app.home_action(HomeAction::Rescan);
     let labels = wait_for_label(&mut app, "Mouse linked");
@@ -1055,11 +1063,11 @@ fn gear_collapses_the_idle_receiver_and_opens_it_as_a_mouse_when_linked() {
     assert!(labels.iter().any(|label| label == "Selector 0"));
     assert!(labels.iter().any(|label| label == "Selector 1"));
     assert!(labels.iter().any(|label| label == "Backlight"));
-    assert_eq!(effect_reads.load(Ordering::Acquire), 2);
+    assert_eq!(effect_reads.load(Ordering::Acquire), 1);
     app.navigate(Route::NativeLighting(receiver));
     let labels = wait_for_label(&mut app, "Spectrum · Profile 0");
     assert!(labels.iter().any(|label| label == "Backlight"));
-    assert_eq!(effect_reads.load(Ordering::Acquire), 3);
+    assert_eq!(effect_reads.load(Ordering::Acquire), 1);
 }
 
 #[test]
@@ -1839,7 +1847,7 @@ fn buttons_refresh_after_a_sideplate_change_and_preserve_an_unchanged_read() {
     app.navigate(Route::NativePerformance(id));
     app.navigate(Route::NativeButtons(id));
     wait(&mut app, &mut |labels| {
-        labels.iter().any(|label| label == "11") && full_reads.load(Ordering::Acquire) == 4
+        labels.iter().any(|label| label == "11") && full_reads.load(Ordering::Acquire) == 3
     });
 }
 
@@ -4190,6 +4198,9 @@ fn desktop_viper_button_read_displays_requested_and_reported_modes_separately() 
     assert!(!invalid.iter().any(|label| label.contains("Requested mode")));
     app.navigate(Route::NativePerformance(simulated));
     app.navigate(Route::NativeButtons(simulated));
+    wait(&mut app, "Incomplete or invalid observation");
+    assert_eq!(reads.load(Ordering::Acquire), 2);
+    click(&mut app, id.with("read"));
     wait(&mut app, "Requested mode 0");
     assert_eq!(reads.load(Ordering::Acquire), 3);
 }
@@ -5011,5 +5022,210 @@ fn gear_reads_each_eligible_attached_mouse_once_without_a_click() {
             NAGA_PRO_WIRED_PID,
             VIPER_MINI_PID
         ]
+    );
+}
+
+#[test]
+fn discovery_reads_all_supported_mouse_sections_before_opening_any_view() {
+    use razinux_core::ipc::{
+        AssignmentLayer, ButtonAssignmentReport, ButtonAssignmentSample, DpiObservation, DpiStage,
+        DpiStageBank, EffectReport, LightingRegion, NagaBatteryObservation, NagaButtonObservation,
+        NagaEffectsObservation, NagaLightingObservation, NagaOnboardObservation,
+        NagaPowerObservation, NagaSensorObservation, PollingRate, ProfileListObservation,
+        RegionEffects,
+    };
+    use razinux_gui::ui::state::Route;
+    use std::sync::Mutex;
+
+    let entry = naga_control(NAGA_PRO_WIRED_PID, 1);
+    let calls = Arc::new(Mutex::new(Vec::new()));
+    let record = |name| {
+        let calls = calls.clone();
+        move || calls.lock().unwrap().push(name)
+    };
+    let dpi = record("performance");
+    let buttons = record("buttons");
+    let lighting = record("lighting");
+    let effects = record("effects");
+    let power = record("power");
+    let sensor = record("sensor");
+    let onboard = record("onboard");
+    let battery = record("battery");
+    let fixture = Fixture::with_server(
+        move |_| Ok(vec![entry.clone()]),
+        move |server| {
+            server
+                .with_dpi_reader(move |_, _| {
+                    dpi();
+                    Ok(DpiObservation {
+                        firmware: [2, 1],
+                        mode: [0, 0],
+                        profile_one_polling_rate: Some(PollingRate::Hz500),
+                        device_polling_rate: None,
+                        #[cfg(feature = "naga-dpi-wired")]
+                        wired_dpi_ready: false,
+                        bank: DpiStageBank {
+                            class_id: 1,
+                            active_stage: 1,
+                            padding_bytes: 0,
+                            stages: vec![DpiStage {
+                                id: 1,
+                                x: 700,
+                                y: 700,
+                                z: 0,
+                            }],
+                        },
+                    })
+                })
+                .with_naga_button_reader(move |target, _| {
+                    buttons();
+                    let ids =
+                        NagaButtonObservation::buttons_for_context(target.parent.product_id, 3)
+                            .unwrap();
+                    Ok(NagaButtonObservation {
+                        bank_verified: Vec::new(),
+                        wheel_banks: None,
+                        profile_button_rows: None,
+                        sideplate_status: 3,
+                        samples: AssignmentLayer::READBACK_ORDER
+                            .into_iter()
+                            .flat_map(|requested_layer| {
+                                ids.iter()
+                                    .copied()
+                                    .map(move |button| ButtonAssignmentSample {
+                                        button,
+                                        requested_layer,
+                                        report: ButtonAssignmentReport {
+                                            reported_mode: 1,
+                                            function_id: 1,
+                                            data_size: 1,
+                                            data: [1, 0, 0, 0, 0],
+                                        },
+                                    })
+                            })
+                            .collect(),
+                    })
+                })
+                .with_naga_lighting_reader(move |_, _| {
+                    lighting();
+                    Ok(NagaLightingObservation { samples: vec![] })
+                })
+                .with_naga_effects_reader(move |_, _| {
+                    effects();
+                    let returned = EffectReport {
+                        returned_profile: 0,
+                        effect_id: 3,
+                        flags: 0,
+                        rate: 0,
+                        colour_count: 0,
+                        trailing_bytes: vec![0; 6],
+                    };
+                    Ok(NagaEffectsObservation {
+                        samples: vec![RegionEffects {
+                            region: LightingRegion {
+                                id: 5_u8.try_into().unwrap(),
+                                update_rate: 25,
+                                data_type: 3,
+                                array_x: 11,
+                                array_y: 11,
+                            },
+                            available_ids: vec![0, 1, 2, 3, 5, 8],
+                            selector_zero: returned.clone(),
+                            selector_one: returned,
+                        }],
+                    })
+                })
+                .with_naga_power_reader(move |_, _| {
+                    power();
+                    Ok(NagaPowerObservation {
+                        idle_timeout_seconds: 60,
+                        critical_threshold_raw: 13,
+                    })
+                })
+                .with_naga_sensor_reader(move |_, _| {
+                    sensor();
+                    Ok(NagaSensorObservation {
+                        sensor_id: 4,
+                        state_raw: 0,
+                        parameters: [0; 8],
+                    })
+                })
+                .with_naga_battery_reader(move |_, _| {
+                    battery();
+                    Ok(NagaBatteryObservation {
+                        firmware: [2, 1],
+                        level_raw: 255,
+                        charging_raw: 0,
+                    })
+                })
+                .with_naga_onboard_reader(move |_, _| {
+                    onboard();
+                    Ok(NagaOnboardObservation {
+                        firmware: [2, 1],
+                        extended_firmware: Some([2, 1, 0, 0]),
+                        active_id: 1,
+                        count: 1,
+                        capacity: Some(5),
+                        profiles: ProfileListObservation {
+                            reported_total: 5,
+                            returned: vec![1],
+                        },
+                    })
+                })
+        },
+    );
+    let config = fixture.config();
+    let mut backend = NativeBackend::connect(config.clone()).unwrap();
+    wait(&mut backend, |view| {
+        view.status.phase == InventoryPhase::Ready
+    });
+    let id = backend.inventory().unwrap().usb_connections().unwrap()[0].handle;
+    let mut app = DesktopApp::native(Box::new(backend));
+    app.configure_native_service(config);
+    let ui = GearTestUi::new();
+    let until = Instant::now() + Duration::from_secs(8);
+    while calls.lock().unwrap().len() < 8 {
+        ui.frame(&mut app, vec![]);
+        assert!(
+            Instant::now() < until,
+            "Discovery read only {:?}",
+            calls.lock().unwrap()
+        );
+        thread::sleep(Duration::from_millis(5));
+    }
+    // Let the final reader's reply reach the cache before navigating.
+    for _ in 0..30 {
+        ui.frame(&mut app, vec![]);
+        thread::sleep(Duration::from_millis(5));
+    }
+    let mut expected = vec![
+        "performance",
+        "buttons",
+        "lighting",
+        "effects",
+        "power",
+        "sensor",
+        "onboard",
+        "battery",
+    ];
+    expected.sort_unstable();
+    let mut observed = calls.lock().unwrap().clone();
+    observed.sort_unstable();
+    assert_eq!(observed, expected);
+    for (route, label) in [
+        (Route::NativeButtons(id), "Side button 1"),
+        (Route::NativeLighting(id), "Spectrum · Profile 0"),
+        (Route::NativeDevice(id), "1 of 5 used"),
+    ] {
+        app.navigate(route);
+        assert!(ui.has_label(&mut app, label), "Cached view missing {label}");
+        for _ in 0..5 {
+            ui.frame(&mut app, vec![]);
+        }
+    }
+    assert_eq!(
+        calls.lock().unwrap().len(),
+        8,
+        "Navigation issued duplicate native reads"
     );
 }

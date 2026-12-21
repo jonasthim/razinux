@@ -10,10 +10,10 @@ use std::time::Duration;
 
 impl DesktopApp {
     pub(super) fn poll_native_polling_apply(&mut self, context: &Context) {
-        if self.native_dpi.polling_applying() {
+        if self.native_reads.dpi.polling_applying() {
             context.request_repaint_after(Duration::from_millis(100));
         }
-        let Some(outcome) = self.native_dpi.poll_polling_apply() else {
+        let Some(outcome) = self.native_reads.dpi.poll_polling_apply() else {
             return;
         };
         let (kind, title, detail) = match outcome {
@@ -47,14 +47,16 @@ impl DesktopApp {
     }
 
     pub(super) fn native_polling_dock(&mut self, ui: &Ui, content: Rect, handle: UsbConnectionId) {
-        if self.native_dpi.selected() != Some(handle) || self.native_dpi.polling_edit().is_none() {
+        if self.native_reads.dpi.selected() != Some(handle)
+            || self.native_reads.dpi.polling_edit().is_none()
+        {
             return;
         }
-        match overlays::device_apply_dock(ui, content, self.native_dpi.polling_applying()) {
-            Some(DockAction::Discard) => self.native_dpi.discard_polling_edit(),
+        match overlays::device_apply_dock(ui, content, self.native_reads.dpi.polling_applying()) {
+            Some(DockAction::Discard) => self.native_reads.dpi.discard_polling_edit(),
             Some(DockAction::Apply) => {
                 if let Some(config) = &self.native_service
-                    && let Err(error) = self.native_dpi.apply_polling_edit(handle, config)
+                    && let Err(error) = self.native_reads.dpi.apply_polling_edit(handle, config)
                 {
                     self.notices.push(
                         NoticeKind::Failure,
