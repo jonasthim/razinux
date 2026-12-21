@@ -410,6 +410,11 @@ pub enum AnalogKeyboardModel {
     HuntsmanV3Pro,
     HuntsmanV3Pro8Khz,
     HuntsmanSignatureEdition,
+    HuntsmanV3ProTenkeyless8Khz,
+    HuntsmanV3ProMini8Khz,
+    HuntsmanV3HeMagneticMini,
+    HuntsmanV3Tenkeyless8Khz,
+    HuntsmanV3HeMagneticTenkeyless,
 }
 
 impl AnalogKeyboardModel {
@@ -418,6 +423,11 @@ impl AnalogKeyboardModel {
             678 => Some(Self::HuntsmanV3Pro),
             719 => Some(Self::HuntsmanV3Pro8Khz),
             728 => Some(Self::HuntsmanSignatureEdition),
+            720 => Some(Self::HuntsmanV3ProTenkeyless8Khz),
+            721 => Some(Self::HuntsmanV3ProMini8Khz),
+            740 => Some(Self::HuntsmanV3HeMagneticMini),
+            741 => Some(Self::HuntsmanV3Tenkeyless8Khz),
+            746 => Some(Self::HuntsmanV3HeMagneticTenkeyless),
             _ => None,
         }
     }
@@ -427,6 +437,11 @@ impl AnalogKeyboardModel {
             Self::HuntsmanV3Pro => "Razer Huntsman V3 Pro",
             Self::HuntsmanV3Pro8Khz => "Razer Huntsman V3 Pro 8KHz",
             Self::HuntsmanSignatureEdition => "Razer Huntsman Signature Edition",
+            Self::HuntsmanV3ProTenkeyless8Khz => "Razer Huntsman V3 Pro Tenkeyless 8KHz",
+            Self::HuntsmanV3ProMini8Khz => "Razer Huntsman V3 Pro Mini 8KHz",
+            Self::HuntsmanV3HeMagneticMini => "Razer Huntsman V3 HE Magnetic Mini 65% 8KHz",
+            Self::HuntsmanV3Tenkeyless8Khz => "Razer Huntsman V3 Tenkeyless 8KHz",
+            Self::HuntsmanV3HeMagneticTenkeyless => "Razer Huntsman V3 HE Magnetic Tenkeyless 8KHz",
         }
     }
 
@@ -437,7 +452,14 @@ impl AnalogKeyboardModel {
     pub fn input_usages(self) -> &'static [u8] {
         match self {
             Self::HuntsmanV3Pro | Self::HuntsmanV3Pro8Khz => FULL_SIZE_DIGITAL_INPUTS,
-            Self::HuntsmanSignatureEdition => TENKEYLESS_WITHOUT_SYSTEM_KEYS_INPUTS,
+            Self::HuntsmanSignatureEdition | Self::HuntsmanV3ProTenkeyless8Khz => {
+                TENKEYLESS_WITHOUT_SYSTEM_KEYS_INPUTS
+            }
+            Self::HuntsmanV3ProMini8Khz => HUNTSMAN_MINI_DIGITAL_INPUTS,
+            Self::HuntsmanV3HeMagneticMini => MINI_DIGITAL_INPUTS,
+            Self::HuntsmanV3Tenkeyless8Khz | Self::HuntsmanV3HeMagneticTenkeyless => {
+                TENKEYLESS_DIGITAL_INPUTS
+            }
         }
     }
 

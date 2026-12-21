@@ -8499,6 +8499,31 @@ fn modern_huntsman_saved_profiles_preserve_model_and_measured_settings() {
             AnalogKeyboardModel::HuntsmanSignatureEdition,
             82,
         ),
+        (
+            include_bytes!("fixtures/huntsman-analogue-720.synapse4").as_slice(),
+            AnalogKeyboardModel::HuntsmanV3ProTenkeyless8Khz,
+            82,
+        ),
+        (
+            include_bytes!("fixtures/huntsman-analogue-721.synapse4").as_slice(),
+            AnalogKeyboardModel::HuntsmanV3ProMini8Khz,
+            59,
+        ),
+        (
+            include_bytes!("fixtures/huntsman-analogue-740.synapse4").as_slice(),
+            AnalogKeyboardModel::HuntsmanV3HeMagneticMini,
+            66,
+        ),
+        (
+            include_bytes!("fixtures/huntsman-analogue-741.synapse4").as_slice(),
+            AnalogKeyboardModel::HuntsmanV3Tenkeyless8Khz,
+            85,
+        ),
+        (
+            include_bytes!("fixtures/huntsman-analogue-746.synapse4").as_slice(),
+            AnalogKeyboardModel::HuntsmanV3HeMagneticTenkeyless,
+            85,
+        ),
     ] {
         let file = Synapse4File::from_bytes(fixture).unwrap();
         let report = file.draft_huntsman_profile_report(0).unwrap();

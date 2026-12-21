@@ -183,7 +183,12 @@ impl Synapse4File {
     fn require_huntsman_v3_pro(&self) -> io::Result<AnalogKeyboardModel> {
         AnalogKeyboardModel::from_product(self.product_id)
             .filter(|_| self.category == "KEYBOARD")
-            .ok_or_else(|| io::Error::new(io::ErrorKind::InvalidInput, "Expected a supported Huntsman analogue keyboard export (Synapse product 678, 719 or 728)"))
+            .ok_or_else(|| {
+                io::Error::new(
+                    io::ErrorKind::InvalidInput,
+                    "Expected a supported Huntsman analogue keyboard export",
+                )
+            })
     }
 }
 
