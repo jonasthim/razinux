@@ -131,11 +131,14 @@ impl SavedHeadsetModel {
     }
 
     pub const fn supports_saved_microphone_enhancements(self) -> bool {
-        !matches!(
+        !matches!(self, Self::BarracudaV2X)
+    }
+
+    pub const fn supports_saved_microphone_volume(self) -> bool {
+        matches!(
             self,
             Self::BarracudaPro
                 | Self::Barracuda24
-                | Self::BarracudaV2X
                 | Self::BarracudaPro1411
                 | Self::Barracuda24Variant1412
         )
@@ -523,6 +526,7 @@ impl SavedHeadsetEnhancements {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SavedMicrophoneControl {
+    Volume,
     Sidetone,
     VolumeNormalisation,
     VoiceClarity,
@@ -544,6 +548,7 @@ impl SavedMicrophoneControl {
         Self::Sensitivity,
     ];
 
+    const LEGACY_BARRACUDA: [Self; 2] = [Self::Volume, Self::Sidetone];
     const BARRACUDA_V2_PRO: [Self; 4] = [
         Self::Sidetone,
         Self::VolumeNormalisation,
@@ -552,7 +557,9 @@ impl SavedMicrophoneControl {
     ];
 
     pub const fn choices(model: SavedHeadsetModel) -> &'static [Self] {
-        if matches!(model, SavedHeadsetModel::BarracudaV2Pro) {
+        if model.supports_saved_microphone_volume() {
+            &Self::LEGACY_BARRACUDA
+        } else if matches!(model, SavedHeadsetModel::BarracudaV2Pro) {
             &Self::BARRACUDA_V2_PRO
         } else if model.microphone_enhancements_exclusive() {
             &Self::EXCLUSIVE
@@ -563,6 +570,7 @@ impl SavedMicrophoneControl {
 
     pub const fn label(self) -> &'static str {
         match self {
+            Self::Volume => "Microphone volume",
             Self::Sidetone => "Sidetone",
             Self::VolumeNormalisation => "Volume normalisation",
             Self::VoiceClarity => "Voice clarity",
@@ -573,6 +581,11 @@ impl SavedMicrophoneControl {
 
     pub const fn range(self, model: SavedHeadsetModel) -> crate::device::Range {
         match self {
+            Self::Volume => crate::device::Range {
+                min: 0,
+                max: 100,
+                step: 1,
+            },
             Self::Sidetone => crate::device::Range {
                 min: 0,
                 max: if matches!(model, SavedHeadsetModel::BarracudaV2Pro) {
@@ -596,10 +609,15 @@ impl SavedMicrophoneControl {
 #[serde(deny_unknown_fields)]
 pub struct SavedMicrophoneSettings {
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub volume: Option<SavedAudioLevel>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sidetone: Option<SavedAudioLevel>,
-    pub volume_normalisation: SavedAudioLevel,
-    pub voice_clarity: SavedAudioLevel,
-    pub noise_reduction: SavedAudioLevel,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub volume_normalisation: Option<SavedAudioLevel>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub voice_clarity: Option<SavedAudioLevel>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub noise_reduction: Option<SavedAudioLevel>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sensitivity: Option<SavedAudioLevel>,
 }
@@ -607,22 +625,29 @@ pub struct SavedMicrophoneSettings {
 impl SavedMicrophoneSettings {
     pub fn setting(&self, control: SavedMicrophoneControl) -> Option<SavedAudioLevel> {
         match control {
+            SavedMicrophoneControl::Volume => self.volume,
             SavedMicrophoneControl::Sidetone => self.sidetone,
-            SavedMicrophoneControl::VolumeNormalisation => Some(self.volume_normalisation),
-            SavedMicrophoneControl::VoiceClarity => Some(self.voice_clarity),
-            SavedMicrophoneControl::NoiseReduction => Some(self.noise_reduction),
+            SavedMicrophoneControl::VolumeNormalisation => self.volume_normalisation,
+            SavedMicrophoneControl::VoiceClarity => self.voice_clarity,
+            SavedMicrophoneControl::NoiseReduction => self.noise_reduction,
             SavedMicrophoneControl::Sensitivity => self.sensitivity,
         }
     }
 
     fn setting_mut(&mut self, control: SavedMicrophoneControl) -> Option<&mut SavedAudioLevel> {
         match control {
+            SavedMicrophoneControl::Volume => self.volume.as_mut(),
             SavedMicrophoneControl::Sidetone => self.sidetone.as_mut(),
-            SavedMicrophoneControl::VolumeNormalisation => Some(&mut self.volume_normalisation),
-            SavedMicrophoneControl::VoiceClarity => Some(&mut self.voice_clarity),
-            SavedMicrophoneControl::NoiseReduction => Some(&mut self.noise_reduction),
+            SavedMicrophoneControl::VolumeNormalisation => self.volume_normalisation.as_mut(),
+            SavedMicrophoneControl::VoiceClarity => self.voice_clarity.as_mut(),
+            SavedMicrophoneControl::NoiseReduction => self.noise_reduction.as_mut(),
             SavedMicrophoneControl::Sensitivity => self.sensitivity.as_mut(),
         }
+    }
+
+    pub fn control_editable(&self, control: SavedMicrophoneControl) -> bool {
+        control != SavedMicrophoneControl::Sidetone
+            || self.volume.is_none_or(|volume| volume.enabled)
     }
 
     pub fn set_enabled(
@@ -633,6 +658,7 @@ impl SavedMicrophoneSettings {
     ) {
         if !SavedMicrophoneControl::choices(model).contains(&control)
             || self.setting(control).is_none()
+            || !self.control_editable(control)
         {
             return;
         }
@@ -659,7 +685,9 @@ impl SavedMicrophoneSettings {
         control: SavedMicrophoneControl,
         level: u16,
     ) -> bool {
-        if !SavedMicrophoneControl::choices(model).contains(&control) {
+        if !SavedMicrophoneControl::choices(model).contains(&control)
+            || !self.control_editable(control)
+        {
             return false;
         }
         let Some(setting) = self.setting_mut(control) else {
@@ -677,7 +705,12 @@ impl SavedMicrophoneSettings {
 
     fn validate(&self, model: SavedHeadsetModel) -> bool {
         let exclusive = model.microphone_enhancements_exclusive();
-        if self.sensitivity.is_some() != exclusive
+        let volume_support = model.supports_saved_microphone_volume();
+        if self.volume.is_some() != volume_support
+            || self.volume_normalisation.is_some() == volume_support
+            || self.voice_clarity.is_some() == volume_support
+            || self.noise_reduction.is_some() == volume_support
+            || self.sensitivity.is_some() != exclusive
             || self.sidetone.is_some() != model.supports_saved_sidetone()
         {
             return false;

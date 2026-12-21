@@ -570,7 +570,12 @@ fn show_saved_microphone(
                             continue;
                         };
                         let mut enabled = setting.enabled;
-                        if w::toggle(column, id.with((label, "enabled")), label, &mut enabled)
+                        let control_editable = settings.control_editable(control);
+                        if column
+                            .add_enabled_ui(control_editable, |ui| {
+                                w::toggle(ui, id.with((label, "enabled")), label, &mut enabled)
+                            })
+                            .inner
                             .changed()
                         {
                             settings.set_enabled(model, control, enabled);
@@ -579,7 +584,7 @@ fn show_saved_microphone(
                             continue;
                         };
                         let mut level = setting.level;
-                        column.add_enabled_ui(setting.enabled, |ui| {
+                        column.add_enabled_ui(control_editable && setting.enabled, |ui| {
                             let width = ui.available_width();
                             if w::slider_number(
                                 ui,

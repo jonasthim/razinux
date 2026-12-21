@@ -81,7 +81,27 @@ impl Synapse4File {
         } else {
             None
         };
-        let microphone = if model.supports_saved_microphone_enhancements() {
+        let microphone = if model.supports_saved_microphone_volume() {
+            match (payload.get("micVolume"), payload.get("micSideTone")) {
+                (Some(volume), Some(sidetone)) => Some(SavedMicrophoneSettings {
+                    volume: Some(
+                        Enhancement::deserialize(volume)
+                            .map_err(invalid)?
+                            .into_saved(),
+                    ),
+                    sidetone: Some(
+                        Enhancement::deserialize(sidetone)
+                            .map_err(invalid)?
+                            .into_saved(),
+                    ),
+                    volume_normalisation: None,
+                    voice_clarity: None,
+                    noise_reduction: None,
+                    sensitivity: None,
+                }),
+                _ => None,
+            }
+        } else if model.supports_saved_microphone_enhancements() {
             match (
                 extra,
                 payload.get("micVolumeNormalization"),
@@ -99,17 +119,24 @@ impl Synapse4File {
                         .map_err(invalid)?
                         .into_saved();
                     Some(SavedMicrophoneSettings {
+                        volume: None,
                         sidetone: additional_sidetone.or_else(|| (!exclusive).then_some(extra)),
                         sensitivity: exclusive.then_some(extra),
-                        volume_normalisation: Enhancement::deserialize(normalisation)
-                            .map_err(invalid)?
-                            .into_saved(),
-                        voice_clarity: Enhancement::deserialize(voice)
-                            .map_err(invalid)?
-                            .into_saved(),
-                        noise_reduction: Enhancement::deserialize(noise)
-                            .map_err(invalid)?
-                            .into_saved(),
+                        volume_normalisation: Some(
+                            Enhancement::deserialize(normalisation)
+                                .map_err(invalid)?
+                                .into_saved(),
+                        ),
+                        voice_clarity: Some(
+                            Enhancement::deserialize(voice)
+                                .map_err(invalid)?
+                                .into_saved(),
+                        ),
+                        noise_reduction: Some(
+                            Enhancement::deserialize(noise)
+                                .map_err(invalid)?
+                                .into_saved(),
+                        ),
                     })
                 }
                 _ => None,

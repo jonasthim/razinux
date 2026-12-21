@@ -48,6 +48,7 @@ The 0.1.104 release consolidates five milestones with saved playback EQ for six 
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.109](docs/releases/v0.1.109.md) | Saved microphone volume and sidetone for both original and updated Barracuda Pro and 2.4 variants. | Physical device application remains pending. |
 | [0.1.108](docs/releases/v0.1.108.md) | Saved microphone EQ on both Barracuda Pro and both 2.4 variants, with variant-specific ranges. | Physical DSP application remains pending. |
 | [0.1.107](docs/releases/v0.1.107.md) | Saved independent playback enhancements for both Barracuda 2.4 variants, including their initially omitted voice clarity. | Physical DSP application remains pending. |
 | [0.1.106](docs/releases/v0.1.106.md) | Saved independent playback enhancements for both Barracuda Pro variants. | Physical DSP application remains pending. |
