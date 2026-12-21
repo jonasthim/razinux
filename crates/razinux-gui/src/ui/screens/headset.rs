@@ -586,20 +586,34 @@ fn show_saved_microphone(
                         let mut level = setting.level;
                         column.add_enabled_ui(control_editable && setting.enabled, |ui| {
                             let width = ui.available_width();
-                            if w::slider_number(
-                                ui,
-                                id.with((label, "level")),
-                                label,
-                                &mut level,
-                                control.range(model),
-                                "",
-                                w::SliderNumberWidth {
-                                    total: width,
-                                    number: p::VALUE_WIDTH,
-                                },
-                            )
-                            .changed()
+                            let changed = if control == SavedMicrophoneControl::NoiseReduction
+                                && model.microphone_noise_reduction_has_discrete_levels()
                             {
+                                w::dropdown(
+                                    ui,
+                                    id.with((label, "level")),
+                                    label,
+                                    &mut level,
+                                    &[(50, "Low"), (100, "High")],
+                                    width,
+                                )
+                                .changed()
+                            } else {
+                                w::slider_number(
+                                    ui,
+                                    id.with((label, "level")),
+                                    label,
+                                    &mut level,
+                                    control.range(model),
+                                    "",
+                                    w::SliderNumberWidth {
+                                        total: width,
+                                        number: p::VALUE_WIDTH,
+                                    },
+                                )
+                                .changed()
+                            };
+                            if changed {
                                 settings.set_level(model, control, level);
                             }
                         });

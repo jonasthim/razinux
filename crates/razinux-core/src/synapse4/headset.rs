@@ -96,7 +96,18 @@ impl Synapse4File {
                     ),
                     volume_normalisation: None,
                     voice_clarity: None,
-                    noise_reduction: None,
+                    noise_reduction: payload
+                        .get("micAmbientNoiseReduction")
+                        .map(Enhancement::deserialize)
+                        .transpose()
+                        .map_err(invalid)?
+                        .map(Enhancement::into_saved),
+                    legacy_noise_reduction: payload
+                        .get("ambientNoiseReduction")
+                        .map(Enhancement::deserialize)
+                        .transpose()
+                        .map_err(invalid)?
+                        .map(Enhancement::into_saved),
                     sensitivity: None,
                 }),
                 _ => None,
@@ -120,6 +131,7 @@ impl Synapse4File {
                         .into_saved();
                     Some(SavedMicrophoneSettings {
                         volume: None,
+                        legacy_noise_reduction: None,
                         sidetone: additional_sidetone.or_else(|| (!exclusive).then_some(extra)),
                         sensitivity: exclusive.then_some(extra),
                         volume_normalisation: Some(

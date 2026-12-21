@@ -48,6 +48,7 @@ The 0.1.109 release consolidates five milestones with saved microphone enhanceme
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.110](docs/releases/v0.1.110.md) | Saved ambient noise reduction for both Barracuda Pro and 2.4 variants, with variant-specific choices and preserved aliases. | Physical DSP application remains pending. |
 | [0.1.109](docs/releases/v0.1.109.md) | Saved microphone volume and sidetone for both original and updated Barracuda Pro and 2.4 variants. | Physical device application remains pending. |
 | [0.1.108](docs/releases/v0.1.108.md) | Saved microphone EQ on both Barracuda Pro and both 2.4 variants, with variant-specific ranges. | Physical DSP application remains pending. |
 | [0.1.107](docs/releases/v0.1.107.md) | Saved independent playback enhancements for both Barracuda 2.4 variants, including their initially omitted voice clarity. | Physical DSP application remains pending. |
