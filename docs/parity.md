@@ -647,3 +647,5 @@ The [BlackShark V3 saved playback enhancement investigation](research/blackshark
 The [BlackShark V3 saved microphone enhancement investigation](research/blackshark-v3-saved-microphone-enhancements.md) adds four mutually exclusive saved microphone controls for the same six products. Sidetone, microphone EQ, live input and DSP equivalence remain pending.
 
 The [BlackShark V3 microphone transport investigation](research/blackshark-v3-microphone-transport.md) recovers sidetone and microphone EQ packets for six product configurations and verifies the Rust codec against original methods with inert responses. Physical device routing, firmware correspondence and application remain pending.
+
+The [BlackShark V3 game/chat balance investigation](research/blackshark-v3-game-chat-balance.md) adds an editable saved 0–20 balance with the original profile storage precedence and matching packet codec. Physical device routing and applied balance remain pending.

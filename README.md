@@ -48,6 +48,7 @@ The 0.1.89 release consolidates five milestones with saved Huntsman V3 Tenkeyles
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.94](docs/releases/v0.1.94.md) | Saved game/chat balance and reconstructed balance packets for six BlackShark V3 variants. | Physical device application and routing remain pending. |
 | [0.1.93](docs/releases/v0.1.93.md) | Reconstructed BlackShark V3 sidetone and microphone equaliser packet codec for six products. | Physical device admission, routing and controls remain pending. |
 | [0.1.92](docs/releases/v0.1.92.md) | Saved exclusive microphone normalisation, voice clarity, ambient noise reduction and sensitivity for six BlackShark V3 variants. | Other audio controls and physical DSP remain pending. |
 | [0.1.91](docs/releases/v0.1.91.md) | Saved exclusive playback enhancements for six BlackShark V3 and V3 Pro variants. | Additional audio controls and physical endpoint application remain pending. |

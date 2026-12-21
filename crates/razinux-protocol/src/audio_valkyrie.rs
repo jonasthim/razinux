@@ -24,12 +24,15 @@ pub enum Command {
     GetMicrophonePreset,
     SetMicrophonePreset(u8),
     GetMicrophoneBands,
+    GetGameChatBalance,
+    SetGameChatBalance(u8),
     SetMicrophoneBands([i8; 10]),
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EncodeError {
     InvalidPreset(u8),
+    InvalidGameChatBalance(u8),
     InvalidBand(i8),
 }
 
@@ -39,6 +42,7 @@ pub enum Response {
     SidetoneVolume(u8),
     MicrophonePreset(u8),
     MicrophoneBands([i8; 10]),
+    GameChatBalance(u8),
     Acknowledged(u8),
 }
 
@@ -50,6 +54,7 @@ pub enum ReplyError {
     Header([u8; 2]),
     DeviceStatus { status: u8, retry: bool },
     InvalidSidetone(u8),
+    InvalidGameChatBalance(u8),
     InvalidBand(u8),
 }
 
@@ -64,6 +69,8 @@ impl Command {
             Self::SetMicrophonePreset(_) => 0x96,
             Self::GetMicrophoneBands => 0x17,
             Self::SetMicrophoneBands(_) => 0x97,
+            Self::GetGameChatBalance => 0x5c,
+            Self::SetGameChatBalance(_) => 0xdc,
         }
     }
 
@@ -76,6 +83,13 @@ impl Command {
             }
             Self::SetSidetoneVolume(volume) => {
                 payload[0] = volume;
+                1
+            }
+            Self::SetGameChatBalance(balance) => {
+                if balance > 20 {
+                    return Err(EncodeError::InvalidGameChatBalance(balance));
+                }
+                payload[0] = balance;
                 1
             }
             Self::SetMicrophonePreset(preset) => {
@@ -151,6 +165,12 @@ impl Command {
             },
             Self::GetSidetoneVolume => Ok(Response::SidetoneVolume(value)),
             Self::GetMicrophonePreset => Ok(Response::MicrophonePreset(value)),
+            Self::GetGameChatBalance => {
+                if value > 20 {
+                    return Err(ReplyError::InvalidGameChatBalance(value));
+                }
+                Ok(Response::GameChatBalance(value))
+            }
             Self::GetMicrophoneBands => {
                 let mut gains = [0; 10];
                 for (gain, &encoded) in gains

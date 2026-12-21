@@ -1799,9 +1799,9 @@ pub use saved_lighting_effect::{
 mod headset_profiles;
 pub use headset_profiles::{
     HEADSET_ENHANCEMENT_LEVEL, HEADSET_EQ_FREQUENCIES_HZ, HEADSET_EQ_GAIN_DB,
-    ImportedHeadsetProfile, SavedAudioLevel, SavedHeadsetEnhancements, SavedHeadsetEqBank,
-    SavedHeadsetEqMode, SavedHeadsetEqPreset, SavedHeadsetEqualizer, SavedHeadsetModel,
-    SavedMicrophoneControl, SavedMicrophoneEqMode, SavedMicrophoneEqualizer,
+    HEADSET_GAME_CHAT_BALANCE, ImportedHeadsetProfile, SavedAudioLevel, SavedHeadsetEnhancements,
+    SavedHeadsetEqBank, SavedHeadsetEqMode, SavedHeadsetEqPreset, SavedHeadsetEqualizer,
+    SavedHeadsetModel, SavedMicrophoneControl, SavedMicrophoneEqMode, SavedMicrophoneEqualizer,
     SavedMicrophoneSettings, SavedPlaybackEnhancement,
 };
 mod keyboard_profiles;

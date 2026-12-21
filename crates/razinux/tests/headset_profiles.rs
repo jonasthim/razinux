@@ -841,3 +841,83 @@ fn modern_blackshark_microphone_enhancements_match_original_exports() {
         assert!(reopened.profiles[0].devices.is_empty());
     }
 }
+
+#[test]
+fn modern_blackshark_game_chat_balance_matches_original_saved_exports() {
+    for (model, stock, expected) in [
+        (
+            SavedHeadsetModel::BlackSharkV3Pro,
+            include_bytes!("fixtures/headset-v3-stock-1398.synapse4").as_slice(),
+            include_bytes!("fixtures/headset-v3-game-chat-1398.synapse4").as_slice(),
+        ),
+        (
+            SavedHeadsetModel::BlackSharkV3,
+            include_bytes!("fixtures/headset-v3-stock-1401.synapse4").as_slice(),
+            include_bytes!("fixtures/headset-v3-game-chat-1401.synapse4").as_slice(),
+        ),
+        (
+            SavedHeadsetModel::BlackSharkV3ProXbox,
+            include_bytes!("fixtures/headset-v3-stock-2638.synapse4").as_slice(),
+            include_bytes!("fixtures/headset-v3-game-chat-2638.synapse4").as_slice(),
+        ),
+        (
+            SavedHeadsetModel::BlackSharkV3Xbox,
+            include_bytes!("fixtures/headset-v3-stock-2641.synapse4").as_slice(),
+            include_bytes!("fixtures/headset-v3-game-chat-2641.synapse4").as_slice(),
+        ),
+        (
+            SavedHeadsetModel::BlackSharkV3ProPlayStation,
+            include_bytes!("fixtures/headset-v3-stock-4124.synapse4").as_slice(),
+            include_bytes!("fixtures/headset-v3-game-chat-4124.synapse4").as_slice(),
+        ),
+        (
+            SavedHeadsetModel::BlackSharkV3PlayStation,
+            include_bytes!("fixtures/headset-v3-stock-4126.synapse4").as_slice(),
+            include_bytes!("fixtures/headset-v3-game-chat-4126.synapse4").as_slice(),
+        ),
+    ] {
+        let stock = Synapse4File::from_bytes(stock)
+            .unwrap()
+            .draft_headset_profile(0)
+            .unwrap();
+        let expected = Synapse4File::from_bytes(expected)
+            .unwrap()
+            .draft_headset_profile(0)
+            .unwrap();
+        let (&device, before) = stock.profile.imported_headsets.first_key_value().unwrap();
+        let before = before.clone();
+        assert_eq!(before.model, model);
+        assert_eq!(before.game_chat_balance, Some(10));
+        let mut edited = before.clone();
+        edited.game_chat_balance = Some(7);
+        assert_eq!(
+            &edited,
+            expected
+                .profile
+                .imported_headsets
+                .first_key_value()
+                .unwrap()
+                .1
+        );
+        let mut workspace = Workspace::default();
+        let profile = workspace
+            .import_profile(stock, ImportConflict::Reject)
+            .unwrap();
+        let edit = |updated| WorkspaceEdit::EditSavedHeadsetAudio {
+            profile,
+            device,
+            expected: before.clone(),
+            edited: updated,
+        };
+        let mut invalid = edited.clone();
+        invalid.game_chat_balance = Some(21);
+        assert!(workspace.edit(edit(invalid)).is_err());
+        let mut invalid = edited.clone();
+        invalid.game_chat_balance = None;
+        assert!(workspace.edit(edit(invalid)).is_err());
+        workspace.edit(edit(edited.clone())).unwrap();
+        let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+        assert_eq!(reopened.profiles[0].imported_headsets[&device], edited);
+        assert!(reopened.profiles[0].devices.is_empty());
+    }
+}

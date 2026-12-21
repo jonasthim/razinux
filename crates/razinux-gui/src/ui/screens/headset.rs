@@ -332,6 +332,46 @@ pub(crate) fn show_saved_audio(
             settings,
             interactive,
         );
+        top = enhancements.bottom() + m::CARD_GAP;
+    }
+    if let Some(balance) = headset.game_chat_balance.as_mut() {
+        let card = Rect::from_min_size(
+            Pos2::new(rect.left(), top),
+            Vec2::new(rect.width(), h::BALANCE_CARD_HEIGHT),
+        );
+        panel(ui, card);
+        scope(
+            ui,
+            card.shrink(m::CARD_PADDING),
+            id.with("game-chat-balance"),
+            |ui| {
+                use razinux_core::workspace::HEADSET_GAME_CHAT_BALANCE;
+                ui.label(
+                    egui::RichText::new("Game/chat balance").font(FontRole::SectionHeading.id()),
+                );
+                ui.add_enabled_ui(interactive, |ui| {
+                    let width = ui.available_width();
+                    w::slider_number(
+                        ui,
+                        id.with("balance"),
+                        "Game/chat balance",
+                        balance,
+                        HEADSET_GAME_CHAT_BALANCE,
+                        "",
+                        w::SliderNumberWidth {
+                            total: width,
+                            number: p::VALUE_WIDTH,
+                        },
+                    );
+                    ui.horizontal(|ui| {
+                        ui.label("Game");
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            ui.label("Chat");
+                        });
+                    });
+                });
+            },
+        );
     }
 }
 

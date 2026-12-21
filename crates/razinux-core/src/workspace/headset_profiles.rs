@@ -78,6 +78,18 @@ impl SavedHeadsetModel {
         )
     }
 
+    pub const fn supports_saved_game_chat_balance(self) -> bool {
+        matches!(
+            self,
+            Self::BlackSharkV3Pro
+                | Self::BlackSharkV3
+                | Self::BlackSharkV3ProXbox
+                | Self::BlackSharkV3Xbox
+                | Self::BlackSharkV3ProPlayStation
+                | Self::BlackSharkV3PlayStation
+        )
+    }
+
     pub const fn microphone_enhancements_exclusive(self) -> bool {
         !self.supports_saved_playback_equalizer()
     }
@@ -300,6 +312,12 @@ impl SavedHeadsetEqualizer {
 }
 
 /// The vendor's three playback enhancement sliders use integral 10–100 levels.
+pub const HEADSET_GAME_CHAT_BALANCE: crate::device::Range = crate::device::Range {
+    min: 0,
+    max: 20,
+    step: 1,
+};
+
 pub const HEADSET_ENHANCEMENT_LEVEL: crate::device::Range = crate::device::Range {
     min: 10,
     max: 100,
@@ -672,6 +690,8 @@ impl SavedMicrophoneEqualizer {
 pub struct ImportedHeadsetProfile {
     pub model: SavedHeadsetModel,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub game_chat_balance: Option<u16>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub playback_equalizer: Option<SavedHeadsetEqualizer>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub playback_enhancements: Option<SavedHeadsetEnhancements>,
@@ -683,6 +703,14 @@ pub struct ImportedHeadsetProfile {
 
 impl ImportedHeadsetProfile {
     pub(super) fn validate(&self) -> Result<(), WorkspaceError> {
+        if self.game_chat_balance.is_some_and(|balance| {
+            !self.model.supports_saved_game_chat_balance()
+                || !HEADSET_GAME_CHAT_BALANCE.contains(balance)
+        }) {
+            return Err(WorkspaceError::Invalid(
+                "Invalid saved game/chat balance".into(),
+            ));
+        }
         if self.playback_equalizer.is_some() != self.model.supports_saved_playback_equalizer()
             || self
                 .playback_equalizer
@@ -730,6 +758,7 @@ impl ImportedHeadsetProfile {
 
     pub(super) fn permits_edit(&self, edited: &Self) -> bool {
         self.model == edited.model
+            && self.game_chat_balance.is_some() == edited.game_chat_balance.is_some()
             && self.playback_enhancements.is_some() == edited.playback_enhancements.is_some()
             && self.microphone.is_some() == edited.microphone.is_some()
             && match (&self.microphone_equalizer, &edited.microphone_equalizer) {

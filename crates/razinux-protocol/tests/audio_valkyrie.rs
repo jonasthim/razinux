@@ -150,3 +150,64 @@ fn invalid_requests_and_uncorrelated_responses_are_rejected() {
         Err(ReplyError::InvalidSidetone(2))
     );
 }
+
+#[test]
+fn exact_reference_game_chat_balance_packets() {
+    let routes: Vec<ReferenceRoute> = serde_json::from_str(include_str!(
+        "fixtures/audio-valkyrie-game-chat-reference.json"
+    ))
+    .unwrap();
+    let cases = [
+        (
+            "getGameChatBalanceValue",
+            Command::GetGameChatBalance,
+            Ok(Response::GameChatBalance(10)),
+        ),
+        (
+            "setGameChatBalanceValue",
+            Command::SetGameChatBalance(0),
+            Ok(Response::Acknowledged(0)),
+        ),
+        (
+            "setGameChatBalanceValue",
+            Command::SetGameChatBalance(20),
+            Ok(Response::Acknowledged(20)),
+        ),
+        (
+            "setGameChatBalanceValue",
+            Command::SetGameChatBalance(7),
+            Ok(Response::Acknowledged(7)),
+        ),
+        (
+            "getGameChatBalanceValue-busy",
+            Command::GetGameChatBalance,
+            Err(ReplyError::DeviceStatus {
+                status: 3,
+                retry: true,
+            }),
+        ),
+    ];
+    for reference in &routes {
+        let route = match reference.route.as_str() {
+            "wired" | "receiver-direct" => Route::Direct,
+            "receiver-headset" => Route::ReceiverHeadset,
+            _ => panic!("unknown reference route"),
+        };
+        assert_eq!(reference.cases.len(), cases.len());
+        for (reference, (operation, command, decoded)) in reference.cases.iter().zip(cases) {
+            assert_eq!(reference.operation, operation);
+            assert_eq!(command.encode(route).unwrap().as_slice(), reference.request);
+            assert_eq!(command.decode(&reference.synthetic_reply), decoded);
+        }
+    }
+    assert_eq!(
+        Command::SetGameChatBalance(21).encode(Route::Direct),
+        Err(EncodeError::InvalidGameChatBalance(21))
+    );
+    let mut invalid = routes[0].cases[0].synthetic_reply.clone();
+    invalid[13] = 21;
+    assert_eq!(
+        Command::GetGameChatBalance.decode(&invalid),
+        Err(ReplyError::InvalidGameChatBalance(21))
+    );
+}

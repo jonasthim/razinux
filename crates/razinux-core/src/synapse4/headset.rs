@@ -17,6 +17,16 @@ impl Synapse4File {
         let Some(Record::Decoded { name, payload, .. }) = self.profiles.get(index) else {
             return Err(invalid("Choose an existing, decoded profile record"));
         };
+        let game_chat_balance = if model.supports_saved_game_chat_balance() {
+            payload
+                .get("gameChatBalance")
+                .map(GameChatBalance::deserialize)
+                .transpose()
+                .map_err(invalid)?
+                .map(|balance| balance.balance_mode)
+        } else {
+            None
+        };
         let playback_equalizer = if model.supports_saved_playback_equalizer() {
             Some(
                 Equalizer::deserialize(&payload["audioEqualizer"])
@@ -87,6 +97,7 @@ impl Synapse4File {
             name.clone(),
             ImportedHeadsetProfile {
                 model,
+                game_chat_balance,
                 playback_equalizer,
                 playback_enhancements,
                 microphone,
@@ -96,6 +107,12 @@ impl Synapse4File {
         bundle.validate().map_err(invalid)?;
         Ok(bundle)
     }
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct GameChatBalance {
+    balance_mode: u16,
 }
 
 #[derive(Deserialize)]
