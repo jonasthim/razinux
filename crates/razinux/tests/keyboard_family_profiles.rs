@@ -316,8 +316,8 @@ fn saved_keyboard_brightness_preserves_other_saved_settings_and_rejects_stale_ed
         SavedBrightness, SavedBrightnessEdit, SavedBrightnessSlider, WorkspaceError,
     };
     for product in [
-        515, 521, 551, 552, 579, 590, 600, 602, 605, 606, 619, 620, 647, 655, 658, 659, 661, 664,
-        675, 677, 678,
+        515, 521, 529, 534, 542, 545, 551, 552, 554, 556, 579, 590, 600, 602, 605, 606, 619, 620,
+        647, 655, 658, 659, 661, 664, 675, 677, 678,
     ] {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!(
             "tests/fixtures/keyboard-family-brightness-{product}.synapse4"
@@ -479,8 +479,8 @@ fn saved_keyboard_effects_match_all_measured_original_exports() {
         tidal(second, false, Tidal::In),
     ]);
     for product in [
-        515, 521, 551, 552, 579, 590, 600, 602, 605, 606, 619, 620, 647, 655, 658, 659, 661, 664,
-        675, 677, 678,
+        515, 521, 529, 534, 542, 545, 551, 552, 554, 556, 579, 590, 600, 602, 605, 606, 619, 620,
+        647, 655, 658, 659, 661, 664, 675, 677, 678,
     ] {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!(
             "tests/fixtures/keyboard-family-effects-{product}.json"

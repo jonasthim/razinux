@@ -565,3 +565,5 @@ The regular [0.1.46 release](releases.md#verified-0146-release) passed 36 packag
 Both Pro Click V2 models now expose [device-level Performance defaults](research/pro-click-device-performance.md) with a shared local stage bank and original mode-specific bounds. Stored polling changes follow the original dual-scope writer. Physical identity, application switching and firmware operation remain pending.
 
 The [additional digital keyboard investigation](research/remaining-digital-keyboards-i.md) adds saved ordinary-key assignments, both layers, linked macros and Game mode for six more full-size keyboard products. Physical device application, special keys and Lighting remain pending.
+
+The [additional digital keyboard lighting investigation](research/remaining-digital-keyboards-i-lighting.md) extends saved brightness and twelve measured quick effects to the same six products. Physical application and per-key effect execution remain pending.
