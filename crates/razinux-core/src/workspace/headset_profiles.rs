@@ -121,7 +121,6 @@ impl SavedHeadsetModel {
             Self::BarracudaPro
                 | Self::Barracuda24
                 | Self::BarracudaV2X
-                | Self::BarracudaV2Pro
                 | Self::BarracudaPro1411
                 | Self::Barracuda24Variant1412
         )
@@ -156,7 +155,8 @@ impl SavedHeadsetModel {
     }
 
     pub fn enhancements_exclusive(self) -> bool {
-        self == Self::KrakenV4 || !self.supports_saved_playback_equalizer()
+        matches!(self, Self::KrakenV4 | Self::BarracudaV2Pro)
+            || !self.supports_saved_playback_equalizer()
     }
 
     fn updates_saved_current_frequency_data(self) -> bool {

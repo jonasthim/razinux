@@ -48,6 +48,7 @@ The 0.1.99 release consolidates five milestones with saved playback and micropho
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.104](docs/releases/v0.1.104.md) | Saved playback enhancements for Barracuda V2 Pro with mutually exclusive effects. | Physical DSP application remains pending. |
 | [0.1.103](docs/releases/v0.1.103.md) | Saved playback EQ for Barracuda V2 Pro, including its distinct four-preset bank. | Physical routing and application remain pending. |
 | [0.1.102](docs/releases/v0.1.102.md) | Saved standard and esports playback EQ for the updated Barracuda Pro and Barracuda 2.4. | Physical audio endpoint routing and application remain pending. |
 | [0.1.101](docs/releases/v0.1.101.md) | Saved playback EQ for Barracuda V2 X, with its Default preset and ±6 dB range. | Physical routing and application remain pending. |

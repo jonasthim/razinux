@@ -667,3 +667,5 @@ The [Barracuda V2 X saved equaliser investigation](research/barracuda-v2-x-saved
 The [updated Barracuda playback equaliser investigation](research/barracuda-updated-saved-playback-eq.md) adds saved standard and esports EQ banks for independently pinned product IDs 1411 and 1412. Physical endpoint application remains pending.
 
 The [Barracuda V2 Pro saved equaliser investigation](research/barracuda-v2-pro-saved-playback-eq.md) adds its measured single standard bank and −6 to +6 dB editing range using the distinct THX V4 storage action. Physical audio endpoint routing and application remain pending.
+
+The [Barracuda V2 Pro saved playback enhancement investigation](research/barracuda-v2-pro-saved-playback-enhancements.md) adds saved bass boost, sound normalisation and voice clarity with model-specific exclusive selection and retained levels. Physical DSP application remains pending.

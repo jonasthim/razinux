@@ -382,11 +382,17 @@ fn saved_playback_enhancements_match_original_exports_and_preserve_eq() {
         include_bytes!("fixtures/headset-enhancement-1331.synapse4").as_slice(),
         include_bytes!("fixtures/headset-enhancement-1353.synapse4").as_slice(),
         include_bytes!("fixtures/headset-enhancement-1364.synapse4").as_slice(),
+        include_bytes!("fixtures/headset-enhancement-1427.synapse4").as_slice(),
     ];
     for ((model, stock, _), output) in REFERENCE
         .into_iter()
         .chain(BLACKSHARK_REFERENCE)
         .chain(KRAKEN_REFERENCE)
+        .chain([(
+            SavedHeadsetModel::BarracudaV2Pro,
+            include_bytes!("fixtures/headset-stock-1427.synapse4").as_slice(),
+            include_bytes!("fixtures/headset-editor-sequence-1427.synapse4").as_slice(),
+        )])
         .zip(outputs)
     {
         let stock = Synapse4File::from_bytes(stock)
@@ -1066,7 +1072,10 @@ fn barracuda_v2_models_match_original_default_banks_and_six_db_ranges() {
         let before = before.clone();
         let mut edited = before.clone();
         assert_eq!(edited.model, model);
-        assert!(edited.playback_enhancements.is_none());
+        assert_eq!(
+            edited.playback_enhancements.is_some(),
+            model == SavedHeadsetModel::BarracudaV2Pro
+        );
         assert!(edited.microphone.is_none());
         assert!(edited.microphone_equalizer.is_none());
         let eq = edited.playback_equalizer.as_mut().unwrap();
