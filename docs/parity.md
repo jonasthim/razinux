@@ -683,3 +683,5 @@ The [Barracuda family microphone volume and sidetone investigation](research/bar
 The [Barracuda family saved ambient noise reduction investigation](research/barracuda-family-saved-ambient-noise-reduction.md) adds saved microphone ambient noise reduction with measured discrete or continuous levels and retained reference aliases. Physical routing and DSP equivalence remain pending.
 
 The [Barracuda V2 Pro saved spatial audio investigation](research/barracuda-v2-pro-saved-spatial-audio.md) adds its measured stereo/spatial profile choice. Physical spatial rendering, calibration and application routing remain pending.
+
+The [Barracuda Pro saved spatial audio investigation](research/barracuda-pro-saved-spatial-audio.md) adds the same saved profile choice for both legacy variants and records their live equaliser mode interaction. Physical rendering remains pending.

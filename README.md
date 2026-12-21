@@ -48,6 +48,7 @@ The 0.1.109 release consolidates five milestones with saved microphone enhanceme
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.112](docs/releases/v0.1.112.md) | Saved spatial audio for both Barracuda Pro variants. | Physical spatial rendering remains pending. |
 | [0.1.111](docs/releases/v0.1.111.md) | Saved spatial audio choice for Barracuda V2 Pro. | Physical spatial rendering remains pending. |
 | [0.1.110](docs/releases/v0.1.110.md) | Saved ambient noise reduction for both Barracuda Pro and 2.4 variants, with variant-specific choices and preserved aliases. | Physical DSP application remains pending. |
 | [0.1.109](docs/releases/v0.1.109.md) | Saved microphone volume and sidetone for both original and updated Barracuda Pro and 2.4 variants. | Physical device application remains pending. |

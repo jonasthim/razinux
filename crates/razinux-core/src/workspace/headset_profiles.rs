@@ -152,7 +152,10 @@ impl SavedHeadsetModel {
     }
 
     pub const fn supports_saved_spatial_audio(self) -> bool {
-        matches!(self, Self::BarracudaV2Pro)
+        matches!(
+            self,
+            Self::BarracudaV2Pro | Self::BarracudaPro | Self::BarracudaPro1411
+        )
     }
 
     pub const fn supports_saved_game_chat_balance(self) -> bool {

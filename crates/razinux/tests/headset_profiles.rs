@@ -1464,3 +1464,56 @@ fn barracuda_v2_pro_saved_spatial_audio_matches_original_writer() {
     let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
     assert_eq!(reopened.profiles[0].imported_headsets[&device], edited);
 }
+
+#[test]
+fn barracuda_pro_saved_spatial_audio_matches_legacy_storage() {
+    for (stock, measured, initial) in [
+        (
+            include_bytes!("fixtures/headset-stock-1337.synapse4").as_slice(),
+            include_bytes!("fixtures/headset-spatial-1337.synapse4").as_slice(),
+            false,
+        ),
+        (
+            include_bytes!("fixtures/headset-stock-1411.synapse4").as_slice(),
+            include_bytes!("fixtures/headset-spatial-1411.synapse4").as_slice(),
+            true,
+        ),
+    ] {
+        let stock = Synapse4File::from_bytes(stock)
+            .unwrap()
+            .draft_headset_profile(0)
+            .unwrap();
+        let measured = Synapse4File::from_bytes(measured)
+            .unwrap()
+            .draft_headset_profile(0)
+            .unwrap();
+        let (&device, before) = stock.profile.imported_headsets.first_key_value().unwrap();
+        let before = before.clone();
+        assert_eq!(before.spatial_audio, Some(initial));
+        let mut edited = before.clone();
+        edited.spatial_audio = Some(!initial);
+        assert_eq!(
+            &edited,
+            measured
+                .profile
+                .imported_headsets
+                .first_key_value()
+                .unwrap()
+                .1
+        );
+        let mut workspace = Workspace::default();
+        let profile = workspace
+            .import_profile(stock, ImportConflict::Reject)
+            .unwrap();
+        workspace
+            .edit(WorkspaceEdit::EditSavedHeadsetAudio {
+                profile,
+                device,
+                expected: before.clone(),
+                edited: edited.clone(),
+            })
+            .unwrap();
+        let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+        assert_eq!(reopened.profiles[0].imported_headsets[&device], edited);
+    }
+}
