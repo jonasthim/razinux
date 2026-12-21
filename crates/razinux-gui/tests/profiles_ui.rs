@@ -3029,12 +3029,12 @@ fn new_profile_can_open_every_measured_audio_default_without_importing() {
 }
 
 #[test]
-fn new_profile_opens_measured_digital_keyboard_defaults() {
+fn new_profile_opens_measured_keyboard_defaults() {
     use razinux_core::workspace::ProfileBundle;
     use razinux_gui::ui::screens::profiles::ProfileSource;
     let ctx = context();
     let mut app = DesktopApp::demo();
-    assert_eq!(ProfileBundle::measured_keyboard_stock_models().count(), 55);
+    assert_eq!(ProfileBundle::measured_keyboard_stock_models().count(), 66);
     for (product, model) in ProfileBundle::measured_keyboard_stock_models() {
         app.navigate(Route::Page(RailPage::Profiles));
         activate(&ctx, &mut app, Id::unique("profiles").with("new"));

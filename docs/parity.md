@@ -743,3 +743,9 @@ The [digital keyboard stock configuration study](research/digital-keyboard-stock
 The [measured mouse stock defaults](research/mouse-stock-defaults.md) expose 66 additional mouse catalogue products as direct offline profile creation choices. The existing six specialised mouse presets remain available. Model variants with duplicate names have distinct choices. The existing import mapping limits continue to apply.
 
 [Automatic native readback](research/automatic-native-readback.md) loads observed eligible mouse performance in Gear and available settings on mouse device pages. Receiver firmware is queried automatically for confirmed idle receivers. Optional refresh preserves the manual recovery path. The native hardware-control limits and explicit Apply gates remain as recorded.
+
+[Mouse Gear profile selection](research/mouse-stock-defaults.md#gear-profile-selection) associates 98 recovered USB IDs with 70 measured saved mouse catalogue variants. The saved editors remain local; native controls follow the existing model-specific validation.
+
+[Analogue keyboard stock defaults](research/analogue-keyboard-stock-defaults.md) expose eleven additional measured analogue presets in Profiles alongside the specialised Huntsman V3 Pro preset. They remain unbound to hardware.
+
+[Analogue Gear profile selection](research/analogue-keyboard-stock-defaults.md#gear-profile-selection) associates thirteen recovered USB IDs with twelve analogue keyboard models, including Reclusa Mini USB and receiver identities. The combined digital and analogue routing covers 80 USB IDs and 67 keyboard models. Profiles remain unbound to hardware.

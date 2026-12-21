@@ -402,3 +402,48 @@ fn measured_mouse_defaults_match_all_original_stock_imports() {
         ProfileBundle::measured_mouse_stock_label(108)
     );
 }
+
+#[test]
+fn recovered_usb_mouse_products_select_exact_stock_identities() {
+    use std::collections::BTreeSet;
+    let mut matched = BTreeSet::new();
+    let mut raw_count = 0;
+    for row in include_str!("../../../docs/research/usb-catalogue-identities.csv")
+        .lines()
+        .skip(1)
+    {
+        let mut fields = row.split(',');
+        let raw: u16 = fields.next().unwrap().parse().unwrap();
+        let canonical: u32 = fields.next().unwrap().parse().unwrap();
+        if let Some((product, name)) = ProfileBundle::mouse_stock_for_usb(0x1532, raw) {
+            assert_eq!(product, canonical);
+            let stock = match product {
+                153 => ProfileBundle::basilisk_v3_default_profile("Expected".into()),
+                175 => ProfileBundle::cobra_pro_default_profile("Expected".into()),
+                182 => ProfileBundle::deathadder_v3_pro_default_profile("Expected".into()),
+                194 => {
+                    ProfileBundle::deathadder_v3_pro_hyperpolling_default_profile("Expected".into())
+                }
+                _ => ProfileBundle::mouse_default_profile("Expected".into(), product).unwrap(),
+            };
+            let mouse = stock.profile.imported_mice.values().next().unwrap();
+            assert_eq!(mouse.model, name);
+            assert!(mouse.matches_stock_product(product));
+            assert!(mouse.target.is_none());
+            matched.insert(product);
+            raw_count += 1;
+        }
+        assert!(ProfileBundle::mouse_stock_for_usb(0x046d, raw).is_none());
+    }
+    assert_eq!(matched.len(), 70);
+    assert_eq!(raw_count, 98);
+    for raw in [0x008a, 0x008f, 0x0090, 0xffff] {
+        assert!(ProfileBundle::mouse_stock_for_usb(0x1532, raw).is_none());
+    }
+    let distinct = ProfileBundle::mouse_default_profile("Mamba".into(), 70).unwrap();
+    let mouse = distinct.profile.imported_mice.values().next().unwrap();
+    assert!(!mouse.matches_stock_product(108));
+    let orochi = ProfileBundle::mouse_default_profile("Orochi".into(), 148).unwrap();
+    let mouse = orochi.profile.imported_mice.values().next().unwrap();
+    assert!(mouse.matches_stock_product(224));
+}

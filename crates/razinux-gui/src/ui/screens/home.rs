@@ -36,6 +36,7 @@ pub struct HomeState {
 pub enum HomeAction {
     Configure(DeviceId),
     ConfigureAudio(razinux_core::inventory::UsbParent),
+    ConfigureSavedMouse(razinux_core::inventory::UsbConnectionId),
     ConfigureSavedKeyboard(razinux_core::inventory::UsbConnectionId),
     OpenPerformance(razinux_core::inventory::UsbConnectionId),
     ReadSensitivity(razinux_core::inventory::UsbConnectionId),

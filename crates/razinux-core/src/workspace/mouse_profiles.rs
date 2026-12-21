@@ -27,7 +27,39 @@ static MEASURED_MOUSE_STOCK: LazyLock<BTreeMap<u32, MeasuredMouseStock>> = LazyL
         .expect("embedded measured mouse profiles are valid")
 });
 
+fn stock_mouse_identity(product: u32) -> Option<(&'static str, Option<u32>)> {
+    if let Some(stock) = MEASURED_MOUSE_STOCK.get(&product) {
+        return Some((stock.mouse.model.as_str(), stock.mouse.source_product_id));
+    }
+    let model = match product {
+        153 => BASILISK_V3_MODEL,
+        175 => SavedMouseModel::CobraPro.name(),
+        182 => SavedMouseModel::DeathAdderV3Pro.name(),
+        194 => SavedMouseModel::DeathAdderV3ProHyperPolling.name(),
+        _ => return None,
+    };
+    Some((model, None))
+}
+
+impl ImportedMouseProfile {
+    /// Whether a saved entry matches a measured stock product's model identity.
+    /// Catalogue variants with an explicit source ID must retain that exact ID.
+    pub fn matches_stock_product(&self, product: u32) -> bool {
+        stock_mouse_identity(product).is_some_and(|(model, source)| {
+            self.model.eq_ignore_ascii_case(model) && self.source_product_id == source
+        })
+    }
+}
+
 impl ProfileBundle {
+    /// Local profile selection for a USB identity from the recovered reference catalogue.
+    pub fn mouse_stock_for_usb(vendor: u16, product: u16) -> Option<(u32, &'static str)> {
+        let identity = crate::catalogue::reference_usb_model(vendor, product)?;
+        let canonical = u32::from(identity.catalogue_product_id);
+        let (model, _) = stock_mouse_identity(canonical)?;
+        Some((canonical, model))
+    }
+
     /// Models with independently imported stock software-profile settings.
     pub fn measured_mouse_stock_models() -> impl Iterator<Item = (u32, &'static str)> {
         MEASURED_MOUSE_STOCK

@@ -1,0 +1,351 @@
+{
+  "614": {
+    "actuation": {
+      "keys": [],
+      "profile": {
+        "actuation": 105,
+        "release": 105
+      }
+    },
+    "brightness": {
+      "enabled": true,
+      "percent": 100
+    },
+    "family": "huntsman_v2_analog",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "huntsman_v3_pro",
+    "quick_effect": "Spectrum",
+    "snap_tap": {
+      "enabled": false,
+      "first_key": "KEY_A",
+      "id": 1,
+      "second_key": "KEY_D"
+    }
+  },
+  "679": {
+    "actuation": {
+      "continuous_rapid_trigger": false,
+      "keys": [],
+      "profile": {
+        "actuation": 1.2,
+        "release": 1.2
+      }
+    },
+    "brightness": {
+      "enabled": true,
+      "percent": 100
+    },
+    "family": "huntsman_v3_pro_tenkeyless",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "huntsman_v3_pro",
+    "quick_effect": "Spectrum",
+    "snap_tap": {
+      "enabled": false,
+      "first_key": "KEY_A",
+      "id": 1,
+      "second_key": "KEY_D"
+    }
+  },
+  "719": {
+    "actuation": {
+      "continuous_rapid_trigger": false,
+      "keys": [],
+      "profile": {
+        "actuation": 1.2,
+        "release": 1.2
+      }
+    },
+    "brightness": {
+      "enabled": true,
+      "percent": 100
+    },
+    "family": "huntsman_v3_pro8_khz",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "huntsman_v3_pro",
+    "quick_effect": "Spectrum",
+    "snap_tap": {
+      "enabled": false,
+      "first_key": "KEY_A",
+      "id": 1,
+      "mode": "last_input",
+      "second_key": "KEY_D"
+    }
+  },
+  "720": {
+    "actuation": {
+      "continuous_rapid_trigger": false,
+      "keys": [],
+      "profile": {
+        "actuation": 1.2,
+        "release": 1.2
+      }
+    },
+    "brightness": {
+      "enabled": true,
+      "percent": 100
+    },
+    "family": "huntsman_v3_pro_tenkeyless8_khz",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "huntsman_v3_pro",
+    "quick_effect": "Spectrum",
+    "snap_tap": {
+      "enabled": false,
+      "first_key": "KEY_A",
+      "id": 1,
+      "mode": "last_input",
+      "second_key": "KEY_D"
+    }
+  },
+  "721": {
+    "actuation": {
+      "continuous_rapid_trigger": false,
+      "keys": [],
+      "profile": {
+        "actuation": 1.2,
+        "release": 1.2
+      }
+    },
+    "brightness": {
+      "enabled": true,
+      "percent": 100
+    },
+    "family": "huntsman_v3_pro_mini8_khz",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "huntsman_v3_pro",
+    "quick_effect": "Spectrum",
+    "snap_tap": {
+      "enabled": false,
+      "first_key": "KEY_A",
+      "id": 1,
+      "mode": "last_input",
+      "second_key": "KEY_D"
+    }
+  },
+  "728": {
+    "actuation": {
+      "continuous_rapid_trigger": false,
+      "keys": [],
+      "profile": {
+        "actuation": 1.2,
+        "release": 1.2
+      }
+    },
+    "brightness": {
+      "enabled": true,
+      "percent": 100
+    },
+    "family": "huntsman_signature_edition",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "huntsman_v3_pro",
+    "quick_effect": "Spectrum",
+    "snap_tap": {
+      "enabled": false,
+      "first_key": "KEY_A",
+      "id": 1,
+      "mode": "last_input",
+      "second_key": "KEY_D"
+    }
+  },
+  "740": {
+    "actuation": {
+      "continuous_rapid_trigger": false,
+      "keys": [],
+      "profile": {
+        "actuation": 1.2,
+        "release": 1.2
+      }
+    },
+    "brightness": {
+      "enabled": true,
+      "percent": 100
+    },
+    "family": "huntsman_v3_he_magnetic_mini",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "huntsman_v3_pro",
+    "quick_effect": "Spectrum",
+    "snap_tap": {
+      "enabled": false,
+      "first_key": "KEY_A",
+      "id": 1,
+      "mode": "last_input",
+      "second_key": "KEY_D"
+    }
+  },
+  "741": {
+    "actuation": {
+      "continuous_rapid_trigger": false,
+      "keys": [],
+      "profile": {
+        "actuation": 1.2,
+        "release": 1.2
+      }
+    },
+    "brightness": {
+      "enabled": true,
+      "percent": 100
+    },
+    "family": "huntsman_v3_tenkeyless8_khz",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_space_disabled": false,
+      "alt_tab_disabled": false,
+      "custom_combinations": [
+        {
+          "enabled": false,
+          "first_key": null,
+          "second_key": null
+        },
+        {
+          "enabled": false,
+          "first_key": null,
+          "second_key": null
+        },
+        {
+          "enabled": false,
+          "first_key": null,
+          "second_key": null
+        }
+      ],
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "huntsman_v3_pro",
+    "quick_effect": "Spectrum",
+    "snap_tap": {
+      "enabled": false,
+      "first_key": "KEY_A",
+      "id": 1,
+      "mode": "last_input",
+      "second_key": "KEY_D"
+    }
+  },
+  "742": {
+    "actuation": {
+      "continuous_rapid_trigger": false,
+      "keys": [],
+      "profile": {
+        "actuation": 1.2,
+        "release": 1.2
+      }
+    },
+    "brightness": {
+      "enabled": true,
+      "percent": 70
+    },
+    "family": "huntsman_v3_pro_low_profile_tenkeyless8_khz",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "huntsman_v3_pro",
+    "quick_effect": "Spectrum",
+    "snap_tap": {
+      "enabled": false,
+      "first_key": "KEY_A",
+      "id": 1,
+      "mode": "last_input",
+      "second_key": "KEY_D"
+    }
+  },
+  "746": {
+    "actuation": {
+      "continuous_rapid_trigger": false,
+      "keys": [],
+      "profile": {
+        "actuation": 1.2,
+        "release": 1.2
+      }
+    },
+    "brightness": {
+      "enabled": true,
+      "percent": 100
+    },
+    "family": "huntsman_v3_he_magnetic_tenkeyless",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "huntsman_v3_pro",
+    "quick_effect": "Spectrum",
+    "snap_tap": {
+      "enabled": false,
+      "first_key": "KEY_A",
+      "id": 1,
+      "mode": "last_input",
+      "second_key": "KEY_D"
+    }
+  },
+  "756": {
+    "actuation": {
+      "continuous_rapid_trigger": false,
+      "keys": [],
+      "profile": {
+        "actuation": 1.2,
+        "release": 1.2
+      }
+    },
+    "brightness": {
+      "enabled": true,
+      "percent": 50
+    },
+    "family": "reclusa_mini65",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "huntsman_v3_pro",
+    "quick_effect": {
+      "Wave": {
+        "direction": "Right"
+      }
+    },
+    "snap_tap": {
+      "enabled": false,
+      "first_key": "KEY_A",
+      "id": 1,
+      "mode": "last_input",
+      "second_key": "KEY_D"
+    }
+  }
+}

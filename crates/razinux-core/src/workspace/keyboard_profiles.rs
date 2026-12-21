@@ -2477,11 +2477,21 @@ fn measured_keyboard_stock() -> &'static BTreeMap<u32, ImportedKeyboardProfile> 
     })
 }
 
+fn measured_analogue_stock() -> &'static BTreeMap<u32, ImportedKeyboardProfile> {
+    static PROFILES: std::sync::OnceLock<BTreeMap<u32, ImportedKeyboardProfile>> =
+        std::sync::OnceLock::new();
+    PROFILES.get_or_init(|| {
+        serde_json::from_str(include_str!("analogue_stock_profiles.json"))
+            .expect("embedded measured analogue keyboard profiles are valid")
+    })
+}
+
 impl ProfileBundle {
-    /// Digital keyboards with independently imported, measured stock settings.
+    /// Keyboards with independently imported, measured stock settings.
     pub fn measured_keyboard_stock_models() -> impl Iterator<Item = (u32, &'static str)> {
         measured_keyboard_stock()
             .iter()
+            .chain(measured_analogue_stock().iter())
             .map(|(&product, profile)| (product, profile.name()))
     }
 
@@ -2490,13 +2500,24 @@ impl ProfileBundle {
     pub fn keyboard_stock_for_usb(vendor: u16, product: u16) -> Option<(u32, &'static str)> {
         let identity = crate::catalogue::reference_usb_model(vendor, product)?;
         let canonical = u32::from(identity.catalogue_product_id);
-        let profile = measured_keyboard_stock().get(&canonical)?;
+        if canonical == 678 {
+            return Some((canonical, AnalogKeyboardModel::HuntsmanV3Pro.name()));
+        }
+        let profile = measured_keyboard_stock()
+            .get(&canonical)
+            .or_else(|| measured_analogue_stock().get(&canonical))?;
         Some((canonical, profile.name()))
     }
 
     /// New software profile with a fresh identity, independent of physical USB devices.
     pub fn keyboard_default_profile(name: String, product: u32) -> Option<Self> {
-        let keyboard = measured_keyboard_stock().get(&product)?.clone();
+        if product == 678 {
+            return Some(Self::huntsman_v3_pro_default_profile(name));
+        }
+        let keyboard = measured_keyboard_stock()
+            .get(&product)
+            .or_else(|| measured_analogue_stock().get(&product))?
+            .clone();
         Some(Self::unbound_keyboard(name, keyboard))
     }
 

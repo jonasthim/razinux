@@ -43,3 +43,24 @@ The original-export regression compares every embedded preset to its
 corresponding import. The desktop creation test covers all 66 options.
 Device communication and additional unmapped assignments remain subject to
 their independent model and transport validation.
+
+## Gear profile selection
+
+The [recovered USB identity classifier](device-catalog.md#recovered-usb-model-classification)
+associates 98 distinct USB product IDs with the 66 measured stock profiles
+above and the four existing Basilisk V3, Cobra Pro, DeathAdder V3 Pro and
+DeathAdder V3 Pro HyperPolling presets. This joins the two existing data
+sets; no new USB requests or inferred protocol behaviour are introduced.
+The classifier's version, artifact hash, REA function evidence and runtime
+replay are retained in the linked study. Every raw USB ID is checked against
+its original catalogue product ID and the stock preset's typed model.
+
+Gear opens the matching active or unique editable saved profile. If no
+matching profile exists, it opens the New profile dialog with the measured
+preset selected. If multiple matches remain, Profiles allows the user to
+choose. Variants with an explicit source product ID keep that exact identity,
+including the two Mamba Elite products and the DeathAdder Essential variants.
+The two Orochi V2 catalogue IDs share the previously measured identical
+normalised profile and can use the same local saved settings. The connection
+handle is checked again when the action is selected; the profile remains
+unbound to hardware. Naga Pro and Viper Mini retain their native read paths.

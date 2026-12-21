@@ -16,10 +16,11 @@ use razinux_core::{
     settings::{Assignment, DeviceSettings, KeyRemap, KeyboardSettings},
     synapse4::{blackwidow_v4_key_name, saved_keyboard_usage},
     workspace::{
-        DigitalKeyboardModel, ImportedKeyboardProfile, Macro, ProfileBundle, SavedBrightnessEdit,
-        SavedContinuousRapidTriggerEdit, SavedEffectEdit, SavedGameModeEdit, SavedGameModeSetting,
-        SavedHuntsmanKeyEdit, SavedKeyboardAction, SavedKeyboardAssignment, SavedKeyboardLayer,
-        SavedSnapTapEdit, SavedSnapTapSetting, SavedStageEdit, Workspace, WorkspaceEdit,
+        AnalogKeyboardModel, DigitalKeyboardModel, ImportedKeyboardProfile, Macro, ProfileBundle,
+        SavedBrightnessEdit, SavedContinuousRapidTriggerEdit, SavedEffectEdit, SavedGameModeEdit,
+        SavedGameModeSetting, SavedHuntsmanKeyEdit, SavedKeyboardAction, SavedKeyboardAssignment,
+        SavedKeyboardLayer, SavedSnapTapEdit, SavedSnapTapSetting, SavedStageEdit, Workspace,
+        WorkspaceEdit,
     },
 };
 use std::collections::{BTreeMap, BTreeSet};
@@ -547,7 +548,9 @@ enum GearKeyboardTarget {
     Choose,
 }
 
-fn gear_keyboard_target(workspace: &Workspace, family: DigitalKeyboardModel) -> GearKeyboardTarget {
+fn gear_keyboard_target(workspace: &Workspace, product: u32) -> GearKeyboardTarget {
+    let digital = DigitalKeyboardModel::from_product(product);
+    let analogue = AnalogKeyboardModel::from_product(product);
     let matches: Vec<_> = workspace
         .profiles
         .iter()
@@ -555,7 +558,10 @@ fn gear_keyboard_target(workspace: &Workspace, family: DigitalKeyboardModel) -> 
             profile
                 .imported_keyboards
                 .iter()
-                .filter(move |(_, keyboard)| keyboard.digital_family() == Some(family))
+                .filter(move |(_, keyboard)| {
+                    digital.is_some_and(|family| keyboard.digital_family() == Some(family))
+                        || analogue.is_some_and(|family| keyboard.analog_family() == Some(family))
+                })
                 .map(move |(&device, _)| (profile.id, device))
         })
         .collect();
@@ -596,10 +602,7 @@ impl DesktopApp {
         else {
             return;
         };
-        let Some(family) = DigitalKeyboardModel::from_product(product) else {
-            return;
-        };
-        match gear_keyboard_target(&self.workspace, family) {
+        match gear_keyboard_target(&self.workspace, product) {
             GearKeyboardTarget::Existing(profile, device) => {
                 self.navigate(Route::SavedKeyboardKeys(profile, device));
             }
@@ -614,7 +617,11 @@ impl DesktopApp {
                     self.profile_pages.open(Dialog::New {
                         name: format!("{name} profile"),
                         description: String::new(),
-                        source: ProfileSource::KeyboardDefaults(product),
+                        source: if product == 678 {
+                            ProfileSource::HuntsmanV3ProDefaults
+                        } else {
+                            ProfileSource::KeyboardDefaults(product)
+                        },
                     });
                 } else {
                     self.notices.push(
@@ -933,9 +940,9 @@ mod gear_keyboard_tests {
     #[test]
     fn gear_selection_prefers_a_unique_active_model_and_preserves_ambiguity() {
         let mut workspace = Workspace::default();
-        let family = DigitalKeyboardModel::BlackWidowV3;
+        let product = 590;
         assert_eq!(
-            gear_keyboard_target(&workspace, family),
+            gear_keyboard_target(&workspace, product),
             GearKeyboardTarget::New
         );
         let first = ProfileBundle::keyboard_default_profile("First".into(), 590).unwrap();
@@ -945,7 +952,7 @@ mod gear_keyboard_tests {
             .import_profile(first, ImportConflict::Reject)
             .unwrap();
         assert_eq!(
-            gear_keyboard_target(&workspace, family),
+            gear_keyboard_target(&workspace, product),
             GearKeyboardTarget::Existing(first_id, first_device)
         );
 
@@ -961,12 +968,12 @@ mod gear_keyboard_tests {
             .unwrap();
         workspace.active_profile = None;
         assert_eq!(
-            gear_keyboard_target(&workspace, family),
+            gear_keyboard_target(&workspace, product),
             GearKeyboardTarget::Choose
         );
         workspace.active_profile = Some(next_id);
         assert_eq!(
-            gear_keyboard_target(&workspace, family),
+            gear_keyboard_target(&workspace, product),
             GearKeyboardTarget::Existing(next_id, next_device)
         );
 
@@ -980,8 +987,54 @@ mod gear_keyboard_tests {
             .imported_keyboards
             .extend(extra.profile.imported_keyboards);
         assert_eq!(
-            gear_keyboard_target(&workspace, family),
+            gear_keyboard_target(&workspace, product),
             GearKeyboardTarget::Choose
+        );
+    }
+
+    #[test]
+    fn gear_selection_matches_analogue_families_independently() {
+        let mut workspace = Workspace::default();
+        let product = 742;
+        assert_eq!(
+            gear_keyboard_target(&workspace, product),
+            GearKeyboardTarget::New
+        );
+        let digital = ProfileBundle::keyboard_default_profile("Digital".into(), 590).unwrap();
+        workspace
+            .import_profile(digital, ImportConflict::Reject)
+            .unwrap();
+        let other = ProfileBundle::keyboard_default_profile("Other analogue".into(), 719).unwrap();
+        workspace
+            .import_profile(other, ImportConflict::Reject)
+            .unwrap();
+        assert_eq!(
+            gear_keyboard_target(&workspace, product),
+            GearKeyboardTarget::New
+        );
+        let matching = ProfileBundle::keyboard_default_profile("Matching".into(), product).unwrap();
+        let id = matching.profile.id;
+        let device = *matching.profile.imported_keyboards.keys().next().unwrap();
+        workspace
+            .import_profile(matching, ImportConflict::Reject)
+            .unwrap();
+        assert_eq!(
+            gear_keyboard_target(&workspace, product),
+            GearKeyboardTarget::Existing(id, device)
+        );
+        let another = ProfileBundle::keyboard_default_profile("Another".into(), product).unwrap();
+        workspace
+            .import_profile(another, ImportConflict::Reject)
+            .unwrap();
+        workspace.active_profile = None;
+        assert_eq!(
+            gear_keyboard_target(&workspace, product),
+            GearKeyboardTarget::Choose
+        );
+        workspace.active_profile = Some(id);
+        assert_eq!(
+            gear_keyboard_target(&workspace, product),
+            GearKeyboardTarget::Existing(id, device)
         );
     }
 }
