@@ -39,6 +39,24 @@ const BLACKSHARK_REFERENCE: [(SavedHeadsetModel, &[u8], &[u8]); 2] = [
     ),
 ];
 
+const KRAKEN_REFERENCE: [(SavedHeadsetModel, &[u8], &[u8]); 3] = [
+    (
+        SavedHeadsetModel::KrakenV3HyperSense,
+        include_bytes!("fixtures/headset-stock-1331.synapse4"),
+        include_bytes!("fixtures/headset-editor-sequence-1331.synapse4"),
+    ),
+    (
+        SavedHeadsetModel::KrakenV3,
+        include_bytes!("fixtures/headset-stock-1353.synapse4"),
+        include_bytes!("fixtures/headset-editor-sequence-1353.synapse4"),
+    ),
+    (
+        SavedHeadsetModel::KrakenKittyV2Pro,
+        include_bytes!("fixtures/headset-stock-1364.synapse4"),
+        include_bytes!("fixtures/headset-editor-sequence-1364.synapse4"),
+    ),
+];
+
 #[test]
 fn exact_headset_exports_preserve_all_saved_playback_banks() {
     assert_eq!(
@@ -238,7 +256,10 @@ fn saved_eq_edits_match_original_renderer_and_middleware_sequence() {
             BLACKSHARK_REFERENCE[1].1,
             include_bytes!("fixtures/headset-editor-sequence-1365.synapse4").as_slice(),
         ),
-    ] {
+    ]
+    .into_iter()
+    .chain(KRAKEN_REFERENCE)
+    {
         let stock = Synapse4File::from_bytes(stock)
             .unwrap()
             .draft_headset_profile(0)
@@ -919,5 +940,22 @@ fn modern_blackshark_game_chat_balance_matches_original_saved_exports() {
         let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
         assert_eq!(reopened.profiles[0].imported_headsets[&device], edited);
         assert!(reopened.profiles[0].devices.is_empty());
+    }
+}
+
+#[test]
+fn newly_mapped_kraken_profiles_admit_only_the_measured_playback_equalizer() {
+    for (model, stock, _) in KRAKEN_REFERENCE {
+        let bundle = Synapse4File::from_bytes(stock)
+            .unwrap()
+            .draft_headset_profile(0)
+            .unwrap();
+        let profile = bundle.profile.imported_headsets.values().next().unwrap();
+        assert_eq!(profile.model, model);
+        assert!(profile.playback_equalizer.is_some());
+        assert!(profile.playback_enhancements.is_none());
+        assert!(profile.microphone.is_none());
+        assert!(profile.microphone_equalizer.is_none());
+        assert!(profile.game_chat_balance.is_none());
     }
 }

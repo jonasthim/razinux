@@ -23,6 +23,9 @@ pub enum SavedHeadsetModel {
     BlackSharkV3ProPlayStation,
     BlackSharkV3PlayStation,
     KrakenV3Pro,
+    KrakenV3HyperSense,
+    KrakenV3,
+    KrakenKittyV2Pro,
     KrakenV4,
 }
 
@@ -39,6 +42,9 @@ impl SavedHeadsetModel {
             4124 => Some(Self::BlackSharkV3ProPlayStation),
             4126 => Some(Self::BlackSharkV3PlayStation),
             1325 => Some(Self::KrakenV3Pro),
+            1331 => Some(Self::KrakenV3HyperSense),
+            1353 => Some(Self::KrakenV3),
+            1364 => Some(Self::KrakenKittyV2Pro),
             1387 => Some(Self::KrakenV4),
             _ => None,
         }
@@ -56,6 +62,9 @@ impl SavedHeadsetModel {
             Self::BlackSharkV3ProPlayStation => "BlackShark V3 Pro PS",
             Self::BlackSharkV3PlayStation => "BlackShark V3 PS",
             Self::KrakenV3Pro => "Razer Kraken V3 Pro",
+            Self::KrakenV3HyperSense => "Razer Kraken V3 HyperSense",
+            Self::KrakenV3 => "Razer Kraken V3",
+            Self::KrakenKittyV2Pro => "Razer Kraken Kitty V2 Pro",
             Self::KrakenV4 => "Razer Kraken V4",
         }
     }
@@ -74,7 +83,24 @@ impl SavedHeadsetModel {
                 | Self::BlackSharkV2Pro2023
                 | Self::BlackSharkV2HyperSpeed
                 | Self::KrakenV3Pro
+                | Self::KrakenV3HyperSense
+                | Self::KrakenV3
+                | Self::KrakenKittyV2Pro
                 | Self::KrakenV4
+        )
+    }
+
+    pub const fn supports_saved_playback_enhancements(self) -> bool {
+        !matches!(
+            self,
+            Self::KrakenV3HyperSense | Self::KrakenV3 | Self::KrakenKittyV2Pro
+        )
+    }
+
+    pub const fn supports_saved_microphone_enhancements(self) -> bool {
+        !matches!(
+            self,
+            Self::KrakenV3HyperSense | Self::KrakenV3 | Self::KrakenKittyV2Pro
         )
     }
 
@@ -102,8 +128,9 @@ impl SavedHeadsetModel {
         let fortnite = match self {
             Self::BlackSharkV2Pro2020
             | Self::BlackSharkV2Pro2023
-            | Self::BlackSharkV2HyperSpeed => "fortnite",
-            Self::KrakenV3Pro => "fornite",
+            | Self::BlackSharkV2HyperSpeed
+            | Self::KrakenKittyV2Pro => "fortnite",
+            Self::KrakenV3Pro | Self::KrakenV3HyperSense | Self::KrakenV3 => "fornite",
             _ => return None,
         };
         Some(["apexLegends", "callOfDuty", "csgo", fortnite, "valorant"])
@@ -584,7 +611,10 @@ impl SavedMicrophoneEqMode {
     pub const fn choices(model: SavedHeadsetModel) -> &'static [Self] {
         match model {
             SavedHeadsetModel::KrakenV4 => &Self::PRESETS,
-            model if model.supports_saved_playback_equalizer() => &Self::EDITABLE,
+            SavedHeadsetModel::BlackSharkV2Pro2020
+            | SavedHeadsetModel::BlackSharkV2Pro2023
+            | SavedHeadsetModel::BlackSharkV2HyperSpeed
+            | SavedHeadsetModel::KrakenV3Pro => &Self::EDITABLE,
             _ => &[],
         }
     }
@@ -726,20 +756,16 @@ impl ImportedHeadsetProfile {
                 "Invalid saved headset capabilities".into(),
             ));
         }
-        if self
-            .playback_enhancements
-            .as_ref()
-            .is_some_and(|settings| !settings.validate(self.model))
-        {
+        if self.playback_enhancements.as_ref().is_some_and(|settings| {
+            !self.model.supports_saved_playback_enhancements() || !settings.validate(self.model)
+        }) {
             return Err(WorkspaceError::Invalid(
                 "Invalid imported headset playback enhancements".into(),
             ));
         }
-        if self
-            .microphone
-            .as_ref()
-            .is_some_and(|settings| !settings.validate(self.model))
-        {
+        if self.microphone.as_ref().is_some_and(|settings| {
+            !self.model.supports_saved_microphone_enhancements() || !settings.validate(self.model)
+        }) {
             return Err(WorkspaceError::Invalid(
                 "Invalid imported headset microphone settings".into(),
             ));
