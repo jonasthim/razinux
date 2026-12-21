@@ -1,0 +1,13 @@
+{
+  "productId": 3074,
+  "deviceName": "Razer Goliathus Extended Chroma",
+  "category": "MOUSEMAT",
+  "profiles": [
+    {
+      "name": "Stock 3074",
+      "payload": "eyJndWlkIjoiZml4dHVyZS0zMDc0IiwibmFtZSI6IlN0b2NrIDMwNzQiLCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInN3aXRjaE9mZkxpZ2h0aW5nIjp7ImlzRGlzcGxheU9uIjpmYWxzZSwiaXNJZGxlRW5hYmxlZCI6ZmFsc2UsImlkbGVNaW51dGVzIjoxfSwibWFwcGluZ3MiOltdLCJxdWlja0VmZmVjdHMiOnsic2VsZWN0ZWRFZmZlY3RJZCI6M319",
+      "hash": "08f119ec65994f127eb642efb2462528"
+    }
+  ],
+  "macros": []
+}

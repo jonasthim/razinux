@@ -23,6 +23,7 @@ impl Workspace {
                 imported_mice,
                 imported_keyboards,
                 imported_headsets,
+                imported_mats,
                 mouse_macros,
                 mouse_keys,
                 mouse_buttons,
@@ -38,6 +39,7 @@ impl Workspace {
                     imported_mice,
                     imported_keyboards,
                     imported_headsets,
+                    imported_mats,
                     mouse_macros,
                     mouse_keys,
                     mouse_buttons,
@@ -373,6 +375,28 @@ impl Workspace {
                     ));
                 }
                 *headset = edited;
+                result.profile = Some(saved.id);
+            }
+            WorkspaceEdit::EditSavedMatLighting {
+                profile,
+                device,
+                expected,
+                edited,
+            } => {
+                let saved = self.profile_mut(profile)?;
+                let mat = saved
+                    .imported_mats
+                    .get_mut(&device)
+                    .ok_or(WorkspaceError::Missing)?;
+                if *mat != expected {
+                    return Err(WorkspaceError::Conflict);
+                }
+                if !expected.permits_edit(&edited) {
+                    return Err(WorkspaceError::Invalid(
+                        "Saved mouse mat lighting is outside the profile limits".into(),
+                    ));
+                }
+                *mat = edited;
                 result.profile = Some(saved.id);
             }
             WorkspaceEdit::EditSavedMouseLighting {

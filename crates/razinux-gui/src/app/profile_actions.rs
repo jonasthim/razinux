@@ -191,7 +191,7 @@ impl DesktopApp {
                         if let Some(Dialog::Import { bundle: slot, .. }) =
                             &mut self.profile_pages.dialog
                         {
-                            *slot = Some(bundle);
+                            *slot = Some(*bundle);
                         }
                         self.profile_pages.error = None;
                     }

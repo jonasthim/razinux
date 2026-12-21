@@ -196,6 +196,7 @@ fn exact_headset_exports_preserve_all_saved_playback_banks() {
                 imported_mice: exported.profile.imported_mice,
                 imported_keyboards: exported.profile.imported_keyboards,
                 imported_headsets: exported.profile.imported_headsets,
+                imported_mats: exported.profile.imported_mats,
                 mouse_macros: exported.profile.mouse_macros,
                 mouse_keys: exported.profile.mouse_keys,
                 mouse_buttons: exported.profile.mouse_buttons,

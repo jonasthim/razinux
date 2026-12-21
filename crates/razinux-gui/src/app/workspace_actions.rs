@@ -424,6 +424,7 @@ impl DesktopApp {
         let imported_keyboards =
             active.map_or_else(BTreeMap::new, |p| p.imported_keyboards.clone());
         let imported_headsets = active.map_or_else(BTreeMap::new, |p| p.imported_headsets.clone());
+        let imported_mats = active.map_or_else(BTreeMap::new, |p| p.imported_mats.clone());
         let mouse_macros = active.map_or_else(BTreeMap::new, |p| p.mouse_macros.clone());
         let mouse_keys = active.map_or_else(BTreeMap::new, |p| p.mouse_keys.clone());
         let mouse_buttons = active.map_or_else(BTreeMap::new, |p| p.mouse_buttons.clone());
@@ -463,6 +464,7 @@ impl DesktopApp {
             imported_mice,
             imported_keyboards,
             imported_headsets,
+            imported_mats,
             mouse_macros,
             mouse_keys,
             mouse_buttons,

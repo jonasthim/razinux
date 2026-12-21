@@ -479,6 +479,7 @@ pub fn build(input: &Build) -> io::Result<Vec<PathBuf>> {
             "Gear saved profiles for seventy recovered mouse catalogue products",
             "Offline measured stock defaults for eleven additional analogue keyboards",
             "Gear saved profiles for twelve recovered analogue keyboard models",
+            "Saved lighting profile import and editing for seven mouse mats",
         ],
         "rustc": input.toolchain.version,
         "third_party_packages": count,
