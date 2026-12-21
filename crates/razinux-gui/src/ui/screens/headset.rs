@@ -258,7 +258,7 @@ pub(crate) fn show_saved_audio(
     if headset.microphone.is_some() || headset.microphone_equalizer.is_some() {
         choices.push((SavedAudioPage::Microphone, "Microphone"));
     }
-    if headset.spatial_audio.is_some() {
+    if headset.spatial_audio.is_some() || headset.model.supports_saved_center_focus() {
         choices.push((SavedAudioPage::Spatial, "Spatial"));
     }
     if !choices.iter().any(|(choice, _)| choice == page) {
@@ -293,9 +293,10 @@ pub(crate) fn show_saved_audio(
         });
     }
     if *page == SavedAudioPage::Spatial {
+        let mut top = rect.top() + p::HEADER_HEIGHT;
         if let Some(mut enabled) = headset.spatial_audio {
             let card = Rect::from_min_size(
-                Pos2::new(rect.left(), rect.top() + p::HEADER_HEIGHT),
+                Pos2::new(rect.left(), top),
                 Vec2::new(rect.width(), h::BALANCE_CARD_HEIGHT),
             );
             panel(ui, card);
@@ -317,6 +318,44 @@ pub(crate) fn show_saved_audio(
                         .changed()
                         {
                             headset.set_spatial_audio(enabled);
+                        }
+                    });
+                    ui.label(
+                        egui::RichText::new(
+                            "Saved profile setting. Physical audio application is pending.",
+                        )
+                        .font(FontRole::Hint.id())
+                        .color(theme::MUTED),
+                    );
+                },
+            );
+            top = card.bottom() + m::CARD_GAP;
+        }
+        if headset.model.supports_saved_center_focus() {
+            let card = Rect::from_min_size(
+                Pos2::new(rect.left(), top),
+                Vec2::new(rect.width(), h::BALANCE_CARD_HEIGHT),
+            );
+            panel(ui, card);
+            let mut enabled = headset.center_focus_enabled();
+            scope(
+                ui,
+                card.shrink(m::CARD_PADDING),
+                id.with("center-focus"),
+                |ui| {
+                    ui.label(
+                        egui::RichText::new("Centre focus").font(FontRole::SectionHeading.id()),
+                    );
+                    ui.add_enabled_ui(interactive, |ui| {
+                        if w::toggle(
+                            ui,
+                            id.with("center-focus-enabled"),
+                            "Centre focus",
+                            &mut enabled,
+                        )
+                        .changed()
+                        {
+                            headset.set_center_focus(enabled);
                         }
                     });
                     ui.label(

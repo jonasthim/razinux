@@ -225,6 +225,10 @@ impl SavedHeadsetModel {
         )
     }
 
+    pub const fn supports_saved_center_focus(self) -> bool {
+        matches!(self, Self::LeviathanV2 | Self::LeviathanV2Variant1443)
+    }
+
     pub const fn retains_saved_spatial_mode(self) -> bool {
         matches!(self, Self::Barracuda24 | Self::Barracuda24Variant1412)
     }
@@ -1131,6 +1135,8 @@ pub struct ImportedHeadsetProfile {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub subwoofer: Option<SavedAudioLevel>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub center_focus: Option<SavedAudioLevel>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub playback_equalizer: Option<SavedHeadsetEqualizer>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub playback_enhancements: Option<SavedHeadsetEnhancements>,
@@ -1141,6 +1147,21 @@ pub struct ImportedHeadsetProfile {
 }
 
 impl ImportedHeadsetProfile {
+    pub fn center_focus_enabled(&self) -> bool {
+        self.center_focus.is_some_and(|setting| setting.enabled)
+    }
+
+    pub fn set_center_focus(&mut self, enabled: bool) -> bool {
+        if !self.model.supports_saved_center_focus() {
+            return false;
+        }
+        self.center_focus = Some(SavedAudioLevel {
+            enabled,
+            level: 100,
+        });
+        true
+    }
+
     pub fn set_subwoofer_level(&mut self, level: u16) -> bool {
         if !self
             .model
@@ -1225,6 +1246,14 @@ impl ImportedHeadsetProfile {
                 "Invalid saved spatial audio setting".into(),
             ));
         }
+        if self
+            .center_focus
+            .is_some_and(|setting| !self.model.supports_saved_center_focus() || setting.level > 100)
+        {
+            return Err(WorkspaceError::Invalid(
+                "Invalid saved centre focus setting".into(),
+            ));
+        }
         if self.subwoofer.is_some_and(|settings| {
             !self
                 .model
@@ -1289,6 +1318,11 @@ impl ImportedHeadsetProfile {
             && self.game_chat_balance.is_some() == edited.game_chat_balance.is_some()
             && self.spatial_audio.is_some() == edited.spatial_audio.is_some()
             && self.spatial_audio_mode == edited.spatial_audio_mode
+            && (self.center_focus == edited.center_focus
+                || (self.model.supports_saved_center_focus()
+                    && edited
+                        .center_focus
+                        .is_some_and(|setting| setting.level == 100)))
             && match (self.subwoofer, edited.subwoofer) {
                 (Some(before), Some(after)) => before == after || after.enabled,
                 (None, None) => true,

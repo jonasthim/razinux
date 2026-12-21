@@ -1,8 +1,8 @@
 use razinux_core::{
     synapse4::{Record, Synapse4File},
     workspace::{
-        HEADSET_EQ_FREQUENCIES_HZ, ImportConflict, SavedHeadsetEqMode, SavedHeadsetModel,
-        Workspace, WorkspaceEdit,
+        HEADSET_EQ_FREQUENCIES_HZ, ImportConflict, SavedAudioLevel, SavedHeadsetEqMode,
+        SavedHeadsetModel, Workspace, WorkspaceEdit,
     },
 };
 use razinux_service::workspace_repository::{decode_workspace, encode_workspace};
@@ -2112,6 +2112,104 @@ fn leviathan_spatial_enable_reapplies_the_reference_standard_preset() {
             assert_eq!(edited.playback_equalizer, equalizer);
             assert!(edited.set_spatial_audio(true));
             assert_eq!(edited, *after);
+        }
+    }
+}
+
+#[test]
+fn leviathan_center_focus_preserves_imported_level_until_toggled() {
+    for (absent, enabled, disabled, seeded) in [
+        (
+            include_bytes!("fixtures/headset-coupled-custom-after-1330.synapse4").as_slice(),
+            include_bytes!("fixtures/headset-center-focus-absent-0-1330.synapse4").as_slice(),
+            include_bytes!("fixtures/headset-center-focus-absent-1-1330.synapse4").as_slice(),
+            include_bytes!("fixtures/headset-center-focus-enabled-before-1330.synapse4").as_slice(),
+        ),
+        (
+            include_bytes!("fixtures/headset-coupled-custom-after-1443.synapse4").as_slice(),
+            include_bytes!("fixtures/headset-center-focus-absent-0-1443.synapse4").as_slice(),
+            include_bytes!("fixtures/headset-center-focus-absent-1-1443.synapse4").as_slice(),
+            include_bytes!("fixtures/headset-center-focus-enabled-before-1443.synapse4").as_slice(),
+        ),
+    ] {
+        let parse = |bytes: &[u8]| {
+            Synapse4File::from_bytes(bytes)
+                .unwrap()
+                .draft_headset_profile(0)
+                .unwrap()
+        };
+        let enabled = parse(enabled);
+        let disabled = parse(disabled);
+        let (_, expected_enabled) = enabled.profile.imported_headsets.first_key_value().unwrap();
+        let (_, expected_disabled) = disabled
+            .profile
+            .imported_headsets
+            .first_key_value()
+            .unwrap();
+        for (original, initial) in [
+            (absent, None),
+            (
+                seeded,
+                Some(SavedAudioLevel {
+                    enabled: true,
+                    level: 30,
+                }),
+            ),
+        ] {
+            let original = parse(original);
+            let (&device, before) = original
+                .profile
+                .imported_headsets
+                .first_key_value()
+                .unwrap();
+            assert_eq!(before.center_focus, initial);
+            assert_eq!(before.center_focus_enabled(), initial.is_some());
+            let before = before.clone();
+            let mut edited = before.clone();
+            assert!(edited.set_center_focus(!before.center_focus_enabled()));
+            assert_eq!(
+                &edited,
+                if initial.is_none() {
+                    expected_enabled
+                } else {
+                    expected_disabled
+                }
+            );
+            let mut workspace = Workspace::default();
+            let profile = workspace
+                .import_profile(original, ImportConflict::Reject)
+                .unwrap();
+            let mut invalid = edited.clone();
+            invalid.center_focus.as_mut().unwrap().level = 70;
+            assert!(
+                workspace
+                    .edit(WorkspaceEdit::EditSavedHeadsetAudio {
+                        profile,
+                        device,
+                        expected: before.clone(),
+                        edited: invalid
+                    })
+                    .is_err()
+            );
+            workspace
+                .edit(WorkspaceEdit::EditSavedHeadsetAudio {
+                    profile,
+                    device,
+                    expected: before,
+                    edited: edited.clone(),
+                })
+                .unwrap();
+            let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+            assert_eq!(reopened.profiles[0].imported_headsets[&device], edited);
+            assert!(edited.set_center_focus(!edited.center_focus_enabled()));
+            assert_eq!(
+                &edited,
+                if initial.is_none() {
+                    expected_disabled
+                } else {
+                    expected_enabled
+                }
+            );
         }
     }
 }

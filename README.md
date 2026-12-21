@@ -52,6 +52,8 @@ The 0.1.127 release consolidates five milestones with saved subwoofer levels and
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.129](docs/releases/v0.1.129.md) | Reconstructed and verified Leviathan V2 dialogue filter at 44.1 and 48 kHz. | Full speaker routing and physical audio application pending. |
+| [0.1.128](docs/releases/v0.1.128.md) | Saved centre focus for both Leviathan V2 variants. | Physical rendering pending. |
 | [0.1.127](docs/releases/v0.1.127.md) | Saved spatial audio for both Leviathan V2 variants with coupled EQ reapplication. | Physical spatial rendering pending. |
 | [0.1.126](docs/releases/v0.1.126.md) | Saved playback equaliser for both Leviathan V2 products. | Physical speaker application pending. |
 | [0.1.125](docs/releases/v0.1.125.md) | Reconstructed Nommo V2 subwoofer report codec. | Physical transport and readback pending. |

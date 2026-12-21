@@ -42,6 +42,16 @@ impl Synapse4File {
         } else {
             None
         };
+        let center_focus = if model.supports_saved_center_focus() {
+            payload
+                .get("voiceClarity")
+                .map(Enhancement::deserialize)
+                .transpose()
+                .map_err(invalid)?
+                .map(Enhancement::into_saved)
+        } else {
+            None
+        };
         let subwoofer = if model.subwoofer_level_range().is_some() {
             payload
                 .get("subWoofer")
@@ -196,6 +206,7 @@ impl Synapse4File {
                 spatial_audio,
                 spatial_audio_mode,
                 subwoofer,
+                center_focus,
                 playback_equalizer,
                 playback_enhancements,
                 microphone,
