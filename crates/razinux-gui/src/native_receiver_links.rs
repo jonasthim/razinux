@@ -27,6 +27,7 @@ pub(crate) struct ReceiverLinks {
     observed: HashMap<UsbConnectionId, (Instant, ReceiverLink)>,
     firmware_read: ConnectionRead<[u8; 4]>,
     firmware_target: Option<UsbConnectionId>,
+    firmware_results: HashMap<UsbConnectionId, Result<[u8; 4], String>>,
     comparison_read: ConnectionRead<NagaConnectionObservation, NagaConnectionPair>,
     pending_comparison: Option<NagaConnectionPair>,
     comparisons: HashMap<NagaConnectionPair, (Instant, Option<NagaConnectionObservation>)>,
@@ -46,9 +47,14 @@ impl ReceiverLinks {
         self.observed.clear();
         self.firmware_read.clear();
         self.firmware_target = None;
+        self.firmware_results.clear();
         self.comparison_read.clear();
         self.pending_comparison = None;
         self.comparisons.clear();
+    }
+
+    pub fn pending(&self) -> bool {
+        self.link_read.pending() || self.comparison_read.pending() || self.firmware_read.pending()
     }
 
     pub fn can_read_firmware(&self, handle: UsbConnectionId) -> bool {
@@ -77,8 +83,9 @@ impl ReceiverLinks {
 
     pub fn firmware_result(&self, handle: UsbConnectionId) -> Option<Result<&[u8; 4], &str>> {
         (self.state(handle) == ReceiverLink::Inactive)
-            .then(|| self.firmware_read.result(handle))
+            .then(|| self.firmware_results.get(&handle))
             .flatten()
+            .map(|result| result.as_ref().map_err(String::as_str))
     }
 
     pub fn update(
@@ -146,6 +153,19 @@ impl ReceiverLinks {
             receivers.contains(handle) && self.state(*handle) == ReceiverLink::Inactive
         });
         self.firmware_read.poll(self.firmware_target);
+        if !self.firmware_read.pending()
+            && let Some(handle) = self.firmware_target.take()
+            && let Some(result) = self.firmware_read.result(handle)
+        {
+            self.firmware_results
+                .insert(handle, result.copied().map_err(str::to_owned));
+        }
+        self.firmware_results.retain(|handle, _| {
+            receivers.contains(handle)
+                && self.observed.get(handle).is_some_and(|(at, state)| {
+                    at.elapsed() < MAX_AGE && *state == ReceiverLink::Inactive
+                })
+        });
 
         if !can_start
             || self.link_read.pending()
@@ -156,7 +176,8 @@ impl ReceiverLinks {
         }
         let Some(config) = config else { return };
         let next_link = receivers
-            .into_iter()
+            .iter()
+            .copied()
             .map(|handle| (handle, self.observed.get(&handle).map(|(at, _)| *at)))
             .filter(|(_, observed_at)| needs_refresh(*observed_at))
             .min_by_key(|(_, observed_at)| *observed_at);
@@ -193,6 +214,11 @@ impl ReceiverLinks {
                 Client::poll_naga_connection_read,
             );
             self.pending_comparison = Some(pair);
+        } else if let Some(handle) = receivers.into_iter().find(|handle| {
+            self.state(*handle) == ReceiverLink::Inactive
+                && !self.firmware_results.contains_key(handle)
+        }) {
+            self.read_firmware(handle, config);
         }
     }
 

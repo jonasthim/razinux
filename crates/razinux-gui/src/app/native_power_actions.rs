@@ -26,12 +26,12 @@ impl DesktopApp {
             PowerApplyOutcome::BaselineChanged {} => (
                 NoticeKind::Failure,
                 "Stored power setting changed",
-                "Read power settings before editing again.".into(),
+                "Refresh power settings before editing again.".into(),
             ),
             PowerApplyOutcome::Unconfirmed { .. } => (
                 NoticeKind::Failure,
                 "Power setting change unconfirmed",
-                "Read power settings before editing again.".into(),
+                "Refresh power settings before editing again.".into(),
             ),
         };
         self.notices.push(

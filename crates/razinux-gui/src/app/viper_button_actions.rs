@@ -33,12 +33,12 @@ impl DesktopApp {
             Outcome::BaselineChanged {} => (
                 NoticeKind::Failure,
                 "Stored button assignment changed",
-                "Read assignments before editing again.".into(),
+                "Refresh assignments before editing again.".into(),
             ),
             Outcome::Unconfirmed { .. } => (
                 NoticeKind::Failure,
                 "Button assignment change unconfirmed",
-                "Read assignments before editing again.".into(),
+                "Refresh assignments before editing again.".into(),
             ),
         };
         self.notices.push(

@@ -170,10 +170,10 @@ impl DpiRead {
         config: &ServiceConfig,
     ) -> Result<(), String> {
         if self.pending() || self.selected != Some(handle) {
-            return Err("Read sensitivity stages before applying an edit.".into());
+            return Err("Refresh sensitivity stages before applying an edit.".into());
         }
         let Some(Ok(result)) = self.result.as_ref() else {
-            return Err("Read sensitivity stages before applying an edit.".into());
+            return Err("Refresh sensitivity stages before applying an edit.".into());
         };
         let Some(change) = self.editor.change.clone() else {
             return Err("There is no sensitivity change to apply.".into());

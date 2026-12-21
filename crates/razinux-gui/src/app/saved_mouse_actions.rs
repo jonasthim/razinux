@@ -296,7 +296,7 @@ impl DesktopApp {
                 handle,
                 "Device assignments",
                 w::segmented_width(ui, &["Base layer", "Second layer"]),
-                self.native_buttons.pending() || self.native_buttons.edit_active(),
+                self.native_buttons.edit_active(),
             ),
             Route::NativeLighting(handle) => (
                 handle,
@@ -304,9 +304,9 @@ impl DesktopApp {
                 if editing {
                     0.0
                 } else {
-                    w::button_width(ui, "Read brightness")
+                    w::button_width(ui, "Refresh brightness")
                 },
-                !editing && self.native_lighting.pending(),
+                !editing && self.native_lighting.writing(),
             ),
             _ => return,
         };

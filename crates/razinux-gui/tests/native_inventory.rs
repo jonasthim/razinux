@@ -338,7 +338,7 @@ fn check_device_profile_read(product_id: u16, capacity: Option<u8>, usage: &str)
     use razinux_core::ipc::{
         NagaBatteryObservation, NagaOnboardObservation, ProfileListObservation,
     };
-    use razinux_gui::ui::{screens::home::HomeAction, state::Route, theme};
+    use razinux_gui::ui::{state::Route, theme};
 
     let entry = naga_control(product_id, 2);
     let fixture = Fixture::with_server(
@@ -375,7 +375,6 @@ fn check_device_profile_read(product_id: u16, capacity: Option<u8>, usage: &str)
     let mut app = DesktopApp::native(Box::new(backend));
     app.configure_native_service(config);
     app.navigate(Route::NativeDevice(handle));
-    app.home_action(HomeAction::ReadBattery(handle));
     let ctx = egui::Context::default();
     DesktopApp::configure(&ctx);
     let render = |app: &mut DesktopApp| {
@@ -419,8 +418,6 @@ fn check_device_profile_read(product_id: u16, capacity: Option<u8>, usage: &str)
         "{labels:?}"
     );
 
-    assert!(labels.iter().any(|label| label == "Read on-board slots"));
-    app.home_action(HomeAction::ReadOnboard(handle));
     let labels = wait(&mut app, &|labels| {
         labels.iter().any(|label| label == "Reported profile IDs")
     });
@@ -524,18 +521,24 @@ impl GearTestUi {
             Event,
             accesskit::{Action, ActionRequest, TreeId},
         };
-        self.frame(app, vec![]);
-        let nodes = self.frame(app, vec![]);
-        let (target_node, _) = nodes
-            .iter()
-            .find(|(_, node)| node.label() == Some(label) && !node.is_disabled())
-            .unwrap_or_else(|| panic!("Missing enabled control {label}"));
+        let deadline = Instant::now() + Duration::from_secs(5);
+        let target_node = loop {
+            let nodes = self.frame(app, vec![]);
+            if let Some((id, _)) = nodes
+                .iter()
+                .find(|(_, node)| node.label() == Some(label) && !node.is_disabled())
+            {
+                break *id;
+            }
+            assert!(Instant::now() < deadline, "Missing enabled control {label}");
+            thread::sleep(Duration::from_millis(5));
+        };
         self.frame(
             app,
             vec![Event::AccessKitActionRequest(ActionRequest {
                 action: Action::Click,
                 data: None,
-                target_node: *target_node,
+                target_node,
                 target_tree: TreeId::ROOT,
             })],
         );
@@ -616,7 +619,7 @@ fn gear_edits_the_active_mouse_profile_without_leaving_buttons_or_lighting() {
     assert_eq!(app.workspace, expected);
     assert_eq!(app.route, buttons);
     ui.click(&mut app, "Device assignments");
-    assert!(ui.has_label(&mut app, "Read assignments"));
+    assert!(ui.has_label(&mut app, "Refresh assignments"));
 
     let lighting = Route::NativeLighting(handle);
     app.navigate(lighting);
@@ -640,7 +643,7 @@ fn gear_edits_the_active_mouse_profile_without_leaving_buttons_or_lighting() {
     assert_eq!(app.workspace, expected);
 
     app.workspace.active_profile = Some(app.workspace.profiles[1].id);
-    assert!(ui.has_label(&mut app, "Read brightness"));
+    assert!(ui.has_label(&mut app, "Refresh brightness"));
     assert!(!ui.has_label(&mut app, "Save to profile"));
 }
 
@@ -1003,9 +1006,7 @@ fn gear_collapses_the_idle_receiver_and_opens_it_as_a_mouse_when_linked() {
     let labels = wait_for_label(&mut app, "No active mouse link");
     assert!(labels.iter().any(|label| label == "Recognised only"));
     assert!(labels.iter().any(|label| label == "Partly mapped"));
-    assert!(labels.iter().any(|label| label == "Read firmware"));
-    assert_eq!(firmware_reads.load(Ordering::Acquire), 0);
-    app.home_action(HomeAction::ReadReceiverFirmware(receiver));
+    assert!(!labels.iter().any(|label| label == "Read firmware"));
     let firmware = wait_for_label(&mut app, "2.1.0.0");
     assert!(firmware.iter().any(|label| label == "Dongle firmware"));
     assert_eq!(firmware_reads.load(Ordering::Acquire), 1);
@@ -1016,9 +1017,9 @@ fn gear_collapses_the_idle_receiver_and_opens_it_as_a_mouse_when_linked() {
     assert_eq!(
         labels
             .iter()
-            .filter(|label| *label == "Read performance")
+            .filter(|label| *label == "Refresh performance")
             .count(),
-        1
+        0
     );
 
     link.store(1, Ordering::Release);
@@ -1042,37 +1043,27 @@ fn gear_collapses_the_idle_receiver_and_opens_it_as_a_mouse_when_linked() {
     let labels = wait_for_label(&mut app, "Lighting");
     assert!(labels.iter().any(|label| label == "Buttons"));
     app.navigate(Route::NativeLighting(receiver));
-    let labels = wait_for_label(&mut app, "Read brightness");
-    assert!(labels.iter().any(|label| label == "Read effects"));
-    assert_eq!(brightness_reads.load(Ordering::Acquire), 0);
-    app.home_action(HomeAction::ReadLighting(receiver));
     wait_for_label(&mut app, "No lighting zones reported");
     assert_eq!(brightness_reads.load(Ordering::Acquire), 1);
-    app.home_action(HomeAction::ReadEffects(receiver));
     wait_for_label(&mut app, "Spectrum · Profile 0");
     assert_eq!(effect_reads.load(Ordering::Acquire), 1);
     app.navigate(Route::NativeButtons(receiver));
-    wait_for_label(&mut app, "Read assignments");
-    app.home_action(HomeAction::ReadAssignments(receiver));
     wait_for_label(&mut app, "Side button 1");
 
     app.navigate(Route::NativeLighting(wired));
-    let labels = wait_for_label(&mut app, "Read effects");
-    assert!(!labels.iter().any(|label| label.contains("Profile 0")));
-    assert_eq!(effect_reads.load(Ordering::Acquire), 1);
-    app.home_action(HomeAction::ReadEffects(wired));
     let labels = wait_for_label(&mut app, "Spectrum · Profile 0");
     assert!(labels.iter().any(|label| label == "Selector 0"));
     assert!(labels.iter().any(|label| label == "Selector 1"));
     assert!(labels.iter().any(|label| label == "Backlight"));
     assert_eq!(effect_reads.load(Ordering::Acquire), 2);
     app.navigate(Route::NativeLighting(receiver));
-    let labels = wait_for_label(&mut app, "Read brightness");
-    assert!(!labels.iter().any(|label| label.contains("Profile 0")));
+    let labels = wait_for_label(&mut app, "Spectrum · Profile 0");
+    assert!(labels.iter().any(|label| label == "Backlight"));
+    assert_eq!(effect_reads.load(Ordering::Acquire), 3);
 }
 
 #[test]
-fn native_performance_reads_only_on_click_and_drops_results_after_disconnect() {
+fn native_performance_reads_automatically_and_drops_results_after_disconnect() {
     use eframe::egui;
     use razinux_core::ipc::{
         DpiObservation, DpiStage, DpiStageBank, NagaPowerObservation, NagaSensorObservation,
@@ -1196,15 +1187,16 @@ fn native_performance_reads_only_on_click_and_drops_results_after_disconnect() {
             })
             .collect::<Vec<_>>()
     };
-    for _ in 0..3 {
-        let labels = render(vec![]);
-        assert!(labels.iter().any(|label| label == "Partly mapped"));
-        assert!(!labels.iter().any(|label| label == "Recognised only"));
-        assert!(!labels.iter().any(|label| label.starts_with("500 Hz")));
-    }
-    assert_eq!(calls.load(Ordering::Acquire), 0);
     let click = |render: &mut dyn FnMut(Vec<egui::Event>) -> Vec<String>, id: egui::Id| {
-        let point = ctx.read_response(id).unwrap().rect.center();
+        let deadline = Instant::now() + Duration::from_secs(5);
+        let point = loop {
+            render(vec![]);
+            if let Some(response) = ctx.read_response(id).filter(|response| response.enabled()) {
+                break response.rect.center();
+            }
+            assert!(Instant::now() < deadline, "Missing enabled {id:?}");
+            thread::sleep(Duration::from_millis(5));
+        };
         for pressed in [true, false] {
             render(vec![
                 egui::Event::PointerMoved(point),
@@ -1217,23 +1209,16 @@ fn native_performance_reads_only_on_click_and_drops_results_after_disconnect() {
             ]);
         }
     };
-    click(&mut render, egui::Id::unique(("native-read-dpi", handle)));
     let deadline = Instant::now() + Duration::from_secs(5);
     loop {
         let labels = render(vec![]);
         if labels
             .iter()
-            .any(|label| label == "X 700 DPI · Y 450 DPI · Z 0")
+            .any(|label| label == "1 reported stage · 500 Hz · Profile 1")
         {
             assert!(labels.iter().any(|label| label == "Partly mapped"));
-            assert!(labels.iter().any(|label| label == "Polling rate"));
-            assert!(labels.iter().any(|label| label == "500 Hz · Profile 1"));
-            assert!(labels.iter().any(|label| label == "ID 5"));
-            assert!(
-                labels
-                    .iter()
-                    .any(|label| label.contains("Raw active field 1"))
-            );
+            assert!(labels.iter().any(|label| label == "Active settings"));
+            assert!(!labels.iter().any(|label| label == "ID 5"));
             assert!(!labels.iter().any(|label| label.contains("Apply to device")));
             break;
         }
@@ -1242,18 +1227,17 @@ fn native_performance_reads_only_on_click_and_drops_results_after_disconnect() {
     }
     assert_eq!(calls.load(Ordering::Acquire), 1);
     click(&mut render, egui::Id::unique(("native-configure", handle)));
-    let labels = render(vec![]);
-    assert!(labels.iter().any(|label| label == "Reads back from device"));
-    assert!(labels.iter().any(|label| label == "ID 5"));
+    let deadline = Instant::now() + Duration::from_secs(5);
+    loop {
+        let labels = render(vec![]);
+        if labels.iter().any(|label| label == "Reads back from device") {
+            assert!(labels.iter().any(|label| label == "ID 5"));
+            break;
+        }
+        assert!(Instant::now() < deadline, "{labels:?}");
+        thread::sleep(Duration::from_millis(5));
+    }
     assert_eq!(calls.load(Ordering::Acquire), 1);
-    assert!(labels.iter().any(|label| label == "Read power settings"));
-    assert_eq!(power_reads.load(Ordering::Acquire), 0);
-    click(
-        &mut render,
-        egui::Id::unique(("native-performance", handle))
-            .with("power")
-            .with("read"),
-    );
     let deadline = Instant::now() + Duration::from_secs(5);
     loop {
         let labels = render(vec![]);
@@ -1273,13 +1257,6 @@ fn native_performance_reads_only_on_click_and_drops_results_after_disconnect() {
         thread::sleep(Duration::from_millis(5));
     }
     assert_eq!(power_reads.load(Ordering::Acquire), 1);
-    assert_eq!(sensor_reads.load(Ordering::Acquire), 0);
-    click(
-        &mut render,
-        egui::Id::unique(("native-performance", handle))
-            .with("lift")
-            .with("read"),
-    );
     let deadline = Instant::now() + Duration::from_secs(5);
     loop {
         let labels = render(vec![]);
@@ -1576,7 +1553,7 @@ fn buttons_refresh_after_a_sideplate_change_and_preserve_an_unchanged_read() {
         AssignmentLayer, ButtonAssignmentReport, ButtonAssignmentSample, ButtonBankRow, NagaButton,
         NagaButtonObservation, NagaWheelBanks,
     };
-    use razinux_gui::ui::{screens::home::HomeAction, state::Route, theme};
+    use razinux_gui::ui::{state::Route, theme};
     use std::{
         cell::{Cell, RefCell},
         sync::atomic::{AtomicBool, AtomicU8},
@@ -1751,12 +1728,6 @@ fn buttons_refresh_after_a_sideplate_change_and_preserve_an_unchanged_read() {
             thread::sleep(Duration::from_millis(20));
         }
     };
-    wait(&mut app, &mut |labels| {
-        labels.iter().any(|label| label == "No reading yet")
-    });
-    assert_eq!(full_reads.load(Ordering::Acquire), 0);
-    assert!(probes.try_recv().is_err());
-
     let buttons_id = egui::Id::unique(("native-buttons", id));
     let marker_by_selector = |selector| {
         let marker = buttons_id.with("stage").with(("button", selector));
@@ -1764,8 +1735,6 @@ fn buttons_refresh_after_a_sideplate_change_and_preserve_an_unchanged_read() {
             .map(|response| response.rect.center())
     };
     let marker = |button: NagaButton| marker_by_selector(button.selector());
-    assert!(marker(NagaButton::TwelveSide12).is_none());
-    app.home_action(HomeAction::ReadAssignments(id));
     wait(&mut app, &mut |labels| {
         labels.iter().any(|label| label == "Sideplate") && labels.iter().any(|label| label == "17")
     });
@@ -1870,9 +1839,8 @@ fn buttons_refresh_after_a_sideplate_change_and_preserve_an_unchanged_read() {
     app.navigate(Route::NativePerformance(id));
     app.navigate(Route::NativeButtons(id));
     wait(&mut app, &mut |labels| {
-        labels.iter().any(|label| label == "No reading yet")
+        labels.iter().any(|label| label == "11") && full_reads.load(Ordering::Acquire) == 4
     });
-    assert_eq!(full_reads.load(Ordering::Acquire), 3);
 }
 
 #[cfg(feature = "keyboard-onboard-key-write-lab")]
@@ -2193,7 +2161,6 @@ fn exercise_keyboard_slot(bundled: bool) {
         click(app, option);
     };
 
-    button(&mut app, "Read assignments");
     if bundled {
         wait(&mut app, "Nordic key Å", &|node| {
             node.label() == Some("Å") && node.supports_action(Action::Click)
@@ -2213,7 +2180,9 @@ fn exercise_keyboard_slot(bundled: bool) {
         }));
     }
     assert!(edits.try_recv().is_err());
-    button(&mut app, "Read assignments");
+    if !bundled {
+        button(&mut app, "Refresh assignments");
+    }
     if bundled {
         button(&mut app, "F12");
         let labels = frame(&mut app, vec![]);
@@ -3366,7 +3335,7 @@ fn gear_groups_only_a_mutually_unique_naga_pair_and_keeps_both_interfaces() {
     });
     click(&mut app, egui::Id::unique(("native-configure", primary)));
     wait_for(&mut app, &|labels| {
-        labels.iter().any(|label| label == "Read performance")
+        labels.iter().any(|label| label == "Refresh performance")
     });
     assert_eq!(app.route, Route::NativePerformance(primary));
 
@@ -4193,15 +4162,12 @@ fn desktop_viper_button_read_displays_requested_and_reported_modes_separately() 
         }
     };
     app.navigate(Route::NativePerformance(physical));
-    let labels = wait(&mut app, "Read sensitivity stages");
+    let labels = wait(&mut app, "Refresh sensitivity stages");
     assert!(!labels.iter().any(|label| label == "Buttons"));
     assert_eq!(reads.load(Ordering::Acquire), 0);
 
     app.navigate(Route::NativeButtons(simulated));
-    wait(&mut app, "No reading yet");
-    assert_eq!(reads.load(Ordering::Acquire), 0);
     let id = egui::Id::unique(("native-buttons", simulated));
-    click(&mut app, id.with("read"));
     let base = wait(&mut app, "Requested mode 0");
     assert!(base.iter().any(|label| label == "Back · Mode 0"));
     assert!(!base.iter().any(|label| label == "Forward · Mode 1"));
@@ -4222,8 +4188,8 @@ fn desktop_viper_button_read_displays_requested_and_reported_modes_separately() 
     assert!(!invalid.iter().any(|label| label.contains("Requested mode")));
     app.navigate(Route::NativePerformance(simulated));
     app.navigate(Route::NativeButtons(simulated));
-    wait(&mut app, "No reading yet");
-    assert_eq!(reads.load(Ordering::Acquire), 2);
+    wait(&mut app, "Requested mode 0");
+    assert_eq!(reads.load(Ordering::Acquire), 3);
 }
 
 #[cfg(feature = "viper-button-write-lab")]
@@ -4391,7 +4357,6 @@ fn desktop_viper_button_edit_waits_for_apply_and_revalidates_the_second_layer() 
     };
     app.navigate(Route::NativeButtons(id));
     assert!(find(&frame(&mut app, vec![]), &is_editor).is_none());
-    press(&mut app, egui::Role::Button, "Read assignments");
     wait_node(&mut app, "Normal layer readback", &|node| {
         node.label()
             .or(node.value())
@@ -4431,7 +4396,7 @@ fn desktop_viper_button_edit_waits_for_apply_and_revalidates_the_second_layer() 
     );
     notice(&mut app, "Button assignment change unconfirmed");
     assert!(find(&frame(&mut app, vec![]), &is_editor).is_none());
-    press(&mut app, egui::Role::Button, "Read assignments");
+    press(&mut app, egui::Role::Button, "Refresh assignments");
     wait_node(&mut app, "Aliased layer", &|node| {
         node.label()
             .or(node.value())
@@ -4802,9 +4767,7 @@ fn desktop_wired_brightness_trial_stages_applies_and_recovers_after_reopen() {
     };
     let mut app = open();
     let ui = GearTestUi::new();
-    ui.click(&mut app, "Read wheel effect");
     wait_for(&ui, &mut app, "Static");
-    ui.click(&mut app, "Read brightness");
     let deadline = Instant::now() + Duration::from_secs(5);
     let slider = loop {
         if let Some((id, _)) = ui.frame(&mut app, vec![]).into_iter().find(|(_, node)| {
@@ -4839,7 +4802,6 @@ fn desktop_wired_brightness_trial_stages_applies_and_recovers_after_reopen() {
 
     let mut app = open();
     let ui = GearTestUi::new();
-    ui.click(&mut app, "Read brightness");
     wait_for(&ui, &mut app, "Restore brightness");
     assert!(received.try_recv().is_err());
     ui.click(&mut app, "Restore brightness");
@@ -4912,7 +4874,6 @@ fn desktop_wheel_trial_applies_and_restores_only_through_the_device_dock() {
         }
     };
 
-    ui.click(&mut app, "Read wheel effect");
     wait_for(&mut app, "Static");
     wait_for(&mut app, "Partly mapped");
     ui.click(&mut app, "Static");
@@ -4936,4 +4897,117 @@ fn desktop_wheel_trial_applies_and_restores_only_through_the_device_dock() {
     }
     assert!(received.try_recv().is_err());
     assert_eq!(app.workspace, workspace);
+}
+
+#[test]
+fn gear_reads_each_eligible_attached_mouse_once_without_a_click() {
+    use razinux_core::ipc::{DpiObservation, DpiStage, DpiStageBank, PollingRate};
+    use razinux_gui::ui::screens::home::HomeAction;
+    use std::sync::Mutex;
+
+    let naga = naga_control(NAGA_PRO_WIRED_PID, 1);
+    // The Viper Mini was observed with USB interface 0 in the retained Linux inventory.
+    let mut viper = naga_control(VIPER_MINI_PID, 2);
+    if let HidAssociation::Usb { parent, .. } = &mut viper.association {
+        parent.product = Some("Razer Viper Mini".into());
+    }
+    let captures = Arc::new(Mutex::new(Vec::new()));
+    let recorded = captures.clone();
+    let fixture = Fixture::with_server(
+        move |_| Ok(vec![naga.clone(), viper.clone()]),
+        |server| {
+            server.with_dpi_reader(move |target, _| {
+                let product = target.parent.product_id;
+                recorded.lock().unwrap().push(product);
+                let level = if product == NAGA_PRO_WIRED_PID {
+                    700
+                } else {
+                    1200
+                };
+                Ok(DpiObservation {
+                    firmware: if product == NAGA_PRO_WIRED_PID {
+                        [2, 1]
+                    } else {
+                        [1, 3]
+                    },
+                    mode: [0, 0],
+                    profile_one_polling_rate: (product == NAGA_PRO_WIRED_PID)
+                        .then_some(PollingRate::Hz500),
+                    device_polling_rate: (product == VIPER_MINI_PID).then_some(PollingRate::Hz1000),
+                    #[cfg(feature = "naga-dpi-wired")]
+                    wired_dpi_ready: false,
+                    bank: DpiStageBank {
+                        class_id: 1,
+                        active_stage: 1,
+                        padding_bytes: 0,
+                        stages: vec![DpiStage {
+                            id: 1,
+                            x: level,
+                            y: level,
+                            z: if product == NAGA_PRO_WIRED_PID {
+                                0
+                            } else {
+                                level
+                            },
+                        }],
+                    },
+                })
+            })
+        },
+    );
+    let config = fixture.config();
+    let mut backend = NativeBackend::connect(config.clone()).unwrap();
+    wait(&mut backend, |view| {
+        view.status.phase == InventoryPhase::Ready
+    });
+    let mut app = DesktopApp::native(Box::new(backend));
+    app.configure_native_service(config);
+    let ui = GearTestUi::new();
+    let wait_for = |app: &mut DesktopApp, count| {
+        let until = Instant::now() + Duration::from_secs(5);
+        loop {
+            let nodes = ui.frame(app, vec![]);
+            let found = |text| {
+                nodes
+                    .iter()
+                    .any(|(_, node)| node.label() == Some(text) || node.value() == Some(text))
+            };
+            if captures.lock().unwrap().len() >= count
+                && found("700 DPI · Stage 1 · 500 Hz · Profile 1")
+                && found("1200 DPI · Stage 1 · 1000 Hz")
+            {
+                assert!(!found("Read performance") && !found("Read sensitivity stages"));
+                break;
+            }
+            assert!(
+                Instant::now() < until,
+                "Gear did not load both readouts: {:?}, {:?}",
+                captures.lock().unwrap(),
+                nodes
+                    .iter()
+                    .filter_map(|(_, node)| node.label().or(node.value()))
+                    .collect::<Vec<_>>()
+            );
+            thread::sleep(Duration::from_millis(5));
+        }
+    };
+    wait_for(&mut app, 2);
+    for _ in 0..10 {
+        ui.frame(&mut app, vec![]);
+    }
+    assert_eq!(
+        *captures.lock().unwrap(),
+        vec![NAGA_PRO_WIRED_PID, VIPER_MINI_PID]
+    );
+    app.home_action(HomeAction::Rescan);
+    wait_for(&mut app, 4);
+    assert_eq!(
+        *captures.lock().unwrap(),
+        vec![
+            NAGA_PRO_WIRED_PID,
+            VIPER_MINI_PID,
+            NAGA_PRO_WIRED_PID,
+            VIPER_MINI_PID
+        ]
+    );
 }

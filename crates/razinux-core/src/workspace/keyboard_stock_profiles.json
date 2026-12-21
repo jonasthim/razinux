@@ -1,0 +1,928 @@
+{
+  "2595": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 100
+    },
+    "family": "turret_gears_of_war5",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "digital",
+    "quick_effect": {
+      "Static": {
+        "color": [
+          0,
+          255,
+          255
+        ]
+      }
+    }
+  },
+  "2596": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 100
+    },
+    "family": "black_widow_v3_tenkeyless",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "digital",
+    "quick_effect": "Spectrum"
+  },
+  "515": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 100
+    },
+    "family": "black_widow_chroma",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "digital",
+    "quick_effect": "Spectrum"
+  },
+  "521": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 100
+    },
+    "family": "black_widow_te_chroma",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "digital",
+    "quick_effect": "Spectrum"
+  },
+  "529": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 100
+    },
+    "family": "black_widow_chroma_overwatch",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "digital",
+    "quick_effect": {
+      "Static": {
+        "color": [
+          225,
+          120,
+          10
+        ]
+      }
+    }
+  },
+  "534": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 100
+    },
+    "family": "black_widow_x_chroma",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "digital",
+    "quick_effect": "Spectrum"
+  },
+  "542": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 100
+    },
+    "family": "ornata_chroma",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "digital",
+    "quick_effect": "Spectrum"
+  },
+  "545": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 100
+    },
+    "family": "black_widow_chroma_v2",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "digital",
+    "quick_effect": "Spectrum"
+  },
+  "550": {
+    "assignments": [],
+    "family": "huntsman_elite",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "digital"
+  },
+  "551": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 100
+    },
+    "family": "huntsman",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "digital",
+    "quick_effect": "Spectrum"
+  },
+  "552": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 100
+    },
+    "family": "black_widow_elite",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "digital",
+    "quick_effect": "Spectrum"
+  },
+  "554": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 100
+    },
+    "family": "cynosa_chroma",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "digital",
+    "quick_effect": "Spectrum"
+  },
+  "556": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 100
+    },
+    "family": "cynosa_chroma_pro",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "digital",
+    "quick_effect": "Spectrum"
+  },
+  "565": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 100
+    },
+    "family": "black_widow_lite",
+    "model": "digital"
+  },
+  "567": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 100
+    },
+    "family": "black_widow_essential",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "digital"
+  },
+  "574": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 100
+    },
+    "family": "turret_xbox_one",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "digital",
+    "quick_effect": "Spectrum"
+  },
+  "575": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 100
+    },
+    "family": "cynosa_lite",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "digital",
+    "quick_effect": "Spectrum"
+  },
+  "577": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 100
+    },
+    "family": "black_widow",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "digital",
+    "quick_effect": "Spectrum"
+  },
+  "579": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 100
+    },
+    "family": "huntsman_tournament_edition",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "digital",
+    "quick_effect": "Spectrum"
+  },
+  "585": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 30
+    },
+    "family": "pro_type",
+    "model": "digital",
+    "quick_effect": {
+      "Static": {
+        "color": [
+          255,
+          255,
+          255
+        ]
+      }
+    }
+  },
+  "590": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 100
+    },
+    "family": "black_widow_v3",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "digital",
+    "quick_effect": "Spectrum"
+  },
+  "591": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 100
+    },
+    "family": "black_widow_x_tenkeyless",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "digital"
+  },
+  "592": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 100
+    },
+    "family": "huntsman_essential",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "digital",
+    "quick_effect": {
+      "Static": {
+        "color": [
+          0,
+          255,
+          0
+        ]
+      }
+    }
+  },
+  "593": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 100
+    },
+    "family": "pokemon_pikachu_backlit",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "digital"
+  },
+  "599": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 100
+    },
+    "family": "huntsman_mini",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "digital",
+    "quick_effect": "Spectrum"
+  },
+  "600": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 30
+    },
+    "family": "black_widow_v3_mini_hyper_speed",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "digital",
+    "quick_effect": "Spectrum"
+  },
+  "602": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 30
+    },
+    "family": "black_widow_v3_pro",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "digital",
+    "quick_effect": "Spectrum"
+  },
+  "605": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 100
+    },
+    "family": "ornata_v2",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "digital",
+    "quick_effect": "Spectrum"
+  },
+  "606": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 100
+    },
+    "family": "cynosa_v2",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "digital",
+    "quick_effect": "Spectrum"
+  },
+  "617": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 100
+    },
+    "family": "huntsman_mini_japanese",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "digital",
+    "quick_effect": "Spectrum"
+  },
+  "619": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 100
+    },
+    "family": "huntsman_v2_tenkeyless",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "digital",
+    "quick_effect": "Spectrum"
+  },
+  "620": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 100
+    },
+    "family": "huntsman_v2",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "digital",
+    "quick_effect": "Spectrum"
+  },
+  "631": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 30
+    },
+    "family": "pro_type_ultra",
+    "model": "digital",
+    "quick_effect": {
+      "Static": {
+        "color": [
+          255,
+          255,
+          255
+        ]
+      }
+    }
+  },
+  "653": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 100
+    },
+    "family": "black_widow_v4_pro",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "digital",
+    "quick_effect": "Spectrum"
+  },
+  "654": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 100
+    },
+    "family": "cynosa_pro",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "digital",
+    "quick_effect": {
+      "CynosaPro": {
+        "active": "Static",
+        "breathing_colour": "Green",
+        "static_colour": "Green"
+      }
+    }
+  },
+  "655": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 100
+    },
+    "family": "ornata_v3",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "digital",
+    "quick_effect": "Spectrum"
+  },
+  "658": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 50
+    },
+    "family": "death_stalker_v2_pro",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "digital",
+    "quick_effect": "Spectrum"
+  },
+  "659": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 100
+    },
+    "family": "black_widow_v4_x",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "digital",
+    "quick_effect": "Spectrum"
+  },
+  "660": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 100
+    },
+    "family": "ornata_v3_x_product660",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "digital",
+    "quick_effect": "Spectrum"
+  },
+  "661": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 100
+    },
+    "family": "death_stalker_v2",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "digital",
+    "quick_effect": "Spectrum"
+  },
+  "664": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 50
+    },
+    "family": "death_stalker_v2_pro_tenkeyless",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "digital",
+    "quick_effect": "Spectrum"
+  },
+  "673": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 100
+    },
+    "family": "ornata_v3_product673",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "digital",
+    "quick_effect": "Spectrum"
+  },
+  "674": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 100
+    },
+    "family": "ornata_v3_x_product674",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "digital",
+    "quick_effect": "Spectrum"
+  },
+  "675": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 100
+    },
+    "family": "ornata_v3_tenkeyless",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "digital",
+    "quick_effect": "Spectrum"
+  },
+  "677": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 100
+    },
+    "family": "black_widow_v475",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "digital",
+    "quick_effect": "Spectrum"
+  },
+  "689": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 100
+    },
+    "family": "huntsman_v3_x_tenkeyless",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "digital",
+    "quick_effect": "Spectrum"
+  },
+  "691": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 50
+    },
+    "family": "black_widow_v4_pro75",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "digital",
+    "quick_effect": "Spectrum"
+  },
+  "697": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 30
+    },
+    "family": "black_widow_v4_mini_hyper_speed",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "digital",
+    "quick_effect": "Spectrum"
+  },
+  "708": {
+    "assignments": [],
+    "family": "pro_type_ergo",
+    "model": "digital"
+  },
+  "716": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 25
+    },
+    "family": "black_widow_v4_low_profile_hyper_speed",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "digital",
+    "quick_effect": {
+      "Tidal": {
+        "direction": "Out",
+        "first": {
+          "Rgb": [
+            0,
+            255,
+            0
+          ]
+        },
+        "random": false,
+        "second": {
+          "Rgb": [
+            0,
+            0,
+            255
+          ]
+        }
+      }
+    }
+  },
+  "717": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 50
+    },
+    "family": "joro",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "digital",
+    "quick_effect": "Spectrum"
+  },
+  "724": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 25
+    },
+    "family": "black_widow_v4_low_profile_tenkeyless_hyper_speed",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "digital",
+    "quick_effect": {
+      "Tidal": {
+        "direction": "Out",
+        "first": {
+          "Rgb": [
+            0,
+            255,
+            0
+          ]
+        },
+        "random": false,
+        "second": {
+          "Rgb": [
+            0,
+            0,
+            255
+          ]
+        }
+      }
+    }
+  },
+  "727": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 30
+    },
+    "family": "black_widow_v4_tenkeyless_hyper_speed",
+    "game_mode": {
+      "alt_f4_disabled": false,
+      "alt_tab_disabled": false,
+      "state": "off",
+      "super_key_disabled": false
+    },
+    "model": "digital",
+    "quick_effect": "Spectrum"
+  },
+  "739": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 100
+    },
+    "family": "reclusa_x_mini",
+    "model": "digital",
+    "quick_effect": {
+      "Wave": {
+        "direction": "Right"
+      }
+    }
+  },
+  "752": {
+    "assignments": [],
+    "brightness": {
+      "enabled": true,
+      "percent": 100
+    },
+    "family": "black_widow_v475_xbox",
+    "model": "digital",
+    "quick_effect": {
+      "Static": {
+        "color": [
+          163,
+          224,
+          31
+        ]
+      }
+    }
+  }
+}

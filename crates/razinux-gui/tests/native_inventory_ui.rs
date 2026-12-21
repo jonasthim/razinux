@@ -237,12 +237,15 @@ fn observed_usb_parents_render_a_mouse_and_receiver_disclosure() {
     assert_eq!(
         labels
             .iter()
-            .filter(|s| *s == "Read sensitivity stages")
+            .filter(|s| *s == "Refresh sensitivity stages")
             .count(),
-        1
+        0
     );
     assert_eq!(
-        labels.iter().filter(|s| *s == "Read performance").count(),
+        labels
+            .iter()
+            .filter(|s| *s == "Refresh performance")
+            .count(),
         0
     );
     assert_eq!(

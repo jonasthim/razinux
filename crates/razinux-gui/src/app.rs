@@ -39,6 +39,7 @@ pub struct DesktopApp {
     native_macro_test: Option<crate::native_macro_test::TestRun>,
     native_macro_enabled: bool,
     native_dpi: crate::native_dpi::DpiRead,
+    automatic_native_reads: Vec<crate::ui::screens::home::HomeAction>,
     #[cfg(feature = "keyboard-onboard-key-write-lab")]
     native_keyboard: crate::native_keyboard::SlotPage,
     native_buttons: crate::native_buttons::ButtonRead,
@@ -132,6 +133,7 @@ impl DesktopApp {
             native_macro_test: None,
             native_macro_enabled: false,
             native_dpi: Default::default(),
+            automatic_native_reads: Vec::new(),
             #[cfg(feature = "keyboard-onboard-key-write-lab")]
             native_keyboard: Default::default(),
             native_buttons: Default::default(),
@@ -270,6 +272,127 @@ impl DesktopApp {
         })
     }
 
+    fn requires_wired_read_identity(&self, id: razinux_core::inventory::UsbConnectionId) -> bool {
+        self.workspace.profiles.iter().any(|profile| {
+            Some(profile.id) == self.workspace.active_profile
+                && profile
+                    .imported_mice
+                    .values()
+                    .any(|mouse| mouse.target.is_some())
+        }) && self
+            .wired_profile_targets()
+            .iter()
+            .any(|target| target.handle == id)
+    }
+
+    fn native_section_reads_pending(&self) -> bool {
+        #[cfg(feature = "keyboard-onboard-key-write-lab")]
+        if self.native_keyboard.pending() {
+            return true;
+        }
+        self.native_power.pending()
+            || self.native_power.edit_active()
+            || self.native_sensor.pending()
+            || self.native_buttons.pending()
+            || self.native_buttons.checking_plate()
+            || self.native_buttons.edit_active()
+            || self.native_lighting.pending()
+            || self.native_onboard.pending()
+            || self.native_battery.pending()
+    }
+
+    fn read_native_page_automatically(
+        &mut self,
+        connection: Option<&razinux_core::inventory::UsbConnection>,
+    ) {
+        use crate::ui::screens::home::HomeAction;
+        let Some(connection) = connection else {
+            self.automatic_native_reads.clear();
+            return;
+        };
+        if self.native_service.is_none()
+            || self.workspace_busy()
+            || self.native_dpi.pending()
+            || self.native_receiver_links.pending()
+            || self.native_section_reads_pending()
+        {
+            return;
+        }
+        let id = connection.handle;
+        let mut reads = Vec::new();
+        match self.route {
+            Route::NativePerformance(_) => {
+                if self.native_dpi.selected() != Some(id)
+                    || self
+                        .native_dpi
+                        .result()
+                        .is_none_or(|result| result.is_err())
+                    || (self.requires_wired_read_identity(id)
+                        && self.native_dpi.wired_identity(id).is_none())
+                {
+                    reads.push(HomeAction::ReadSensitivity(id));
+                }
+                if connection.supports_naga_power_read() && self.native_power.result(id).is_none() {
+                    reads.push(HomeAction::ReadPower(id));
+                }
+                if connection.supports_naga_sensor_read() && self.native_sensor.result(id).is_none()
+                {
+                    reads.push(HomeAction::ReadSensor(id));
+                }
+            }
+            Route::NativeButtons(_) if self.gear_saved_mouse.is_none() => {
+                #[cfg(feature = "viper-button-read-lab")]
+                if connection.supports_viper_button_lab_read()
+                    && self.native_buttons.viper.result(id).is_none()
+                {
+                    reads.push(HomeAction::ReadViperAssignments(id));
+                }
+                if connection.supports_naga_button_read()
+                    && self.native_buttons.result(id).is_none()
+                {
+                    reads.push(HomeAction::ReadAssignments(id));
+                }
+            }
+            Route::NativeLighting(_) if self.gear_saved_mouse.is_none() => {
+                #[cfg(feature = "naga-wired-wheel-lighting-trial")]
+                if connection.is_naga_wheel_lighting_trial_connection()
+                    && !self.native_lighting.wheel_trial.has_readback(id)
+                    && self.native_lighting.wheel_trial.status().is_none()
+                {
+                    reads.push(HomeAction::ReadWheelEffect(id));
+                }
+                if self.native_lighting.result(id).is_none() {
+                    reads.push(HomeAction::ReadLighting(id));
+                }
+                if connection.supports_naga_effect_read()
+                    && self.native_lighting.effect_result(id).is_none()
+                {
+                    reads.push(HomeAction::ReadEffects(id));
+                }
+            }
+            Route::NativeDevice(_) => {
+                if connection.supports_naga_battery_read()
+                    && self.native_battery.result(id).is_none()
+                {
+                    reads.push(HomeAction::ReadBattery(id));
+                }
+                if connection.supports_naga_onboard_read()
+                    && self.native_onboard.result(id).is_none()
+                {
+                    reads.push(HomeAction::ReadOnboard(id));
+                }
+            }
+            _ => {}
+        }
+        if let Some(action) = reads
+            .into_iter()
+            .find(|action| !self.automatic_native_reads.contains(action))
+        {
+            self.automatic_native_reads.push(action.clone());
+            self.home_action(action);
+        }
+    }
+
     pub fn home_action(&mut self, action: crate::ui::screens::home::HomeAction) {
         if self.workspace_busy() {
             return;
@@ -278,6 +401,7 @@ impl DesktopApp {
         match action {
             HomeAction::Configure(id) => self.navigate(Route::Device(id, DeviceSection::Overview)),
             HomeAction::ConfigureAudio(parent) => self.open_audio_from_gear(parent),
+            HomeAction::ConfigureSavedKeyboard(handle) => self.open_keyboard_from_gear(handle),
             HomeAction::OpenPerformance(id) => {
                 #[cfg(feature = "keyboard-onboard-key-write-lab")]
                 if self.keyboard_slot_connected(id) {
@@ -292,16 +416,7 @@ impl DesktopApp {
                     && !self.native_sensor.pending()
                     && let Some(config) = self.native_service.as_ref()
                 {
-                    let verify_identity = self.workspace.profiles.iter().any(|profile| {
-                        Some(profile.id) == self.workspace.active_profile
-                            && profile
-                                .imported_mice
-                                .values()
-                                .any(|mouse| mouse.target.is_some())
-                    }) && self
-                        .wired_profile_targets()
-                        .iter()
-                        .any(|target| target.handle == id);
+                    let verify_identity = self.requires_wired_read_identity(id);
                     self.native_dpi.start(id, config, verify_identity);
                 }
             }
@@ -423,6 +538,8 @@ impl DesktopApp {
             HomeAction::Rescan => {
                 self.audio_playback.refresh_gear();
                 self.native_receiver_links.clear();
+                self.native_dpi.clear_gear();
+                self.native_dpi.clear();
                 self.retry_initial_workspace_load();
                 let (kind, title, message) = match self.backend.rescan() {
                     Ok(RescanOutcome::Queued) => (
@@ -562,6 +679,10 @@ impl DesktopApp {
             _ => false,
         };
         if self.route != route {
+            self.automatic_native_reads.clear();
+            if route == Route::Page(RailPage::Gear) {
+                self.native_dpi.clear_gear();
+            }
             if let Some(key) = self.current_saved_mouse_buttons()
                 && let Some(draft) = self.saved_mouse_buttons.get_mut(&key)
             {
@@ -850,6 +971,11 @@ impl DesktopApp {
         if self.gear_saved_mouse != gear_saved_target {
             self.close_gear_saved_mouse();
         }
+        if self.route != Route::Page(RailPage::Gear) {
+            // Navigation cancels Gear-only work; continue reaping its readers
+            // before starting new device-tab reads on the same connection.
+            self.native_receiver_links.update(&[], None, false);
+        }
         #[cfg(feature = "keyboard-onboard-key-write-lab")]
         let native_keyboard = self.poll_native_keyboard(ui.ctx());
         if native_page.is_some() {
@@ -912,6 +1038,7 @@ impl DesktopApp {
             ui.ctx()
                 .request_repaint_after(std::time::Duration::from_millis(100));
         }
+        self.read_native_page_automatically(native_connection.as_ref());
         let native_mouse = native_page.map(|(handle, _)| {
             let dpi = (self.native_dpi.selected() == Some(handle))
                 .then(|| self.native_dpi.result())
@@ -1069,6 +1196,8 @@ impl DesktopApp {
                         self.audio_playback.refresh(config, ui.ctx());
                     }
                     let audio = self.audio_playback.gear_devices();
+                    let can_start_reads =
+                        !self.workspace_busy() && !self.native_section_reads_pending();
                     crate::ui::screens::home::native::show(
                         ui,
                         content,
@@ -1078,6 +1207,7 @@ impl DesktopApp {
                             audio: &audio,
                             audio_error: self.audio_playback.observation_error(),
                             config: self.native_service.as_ref(),
+                            can_start_reads,
                         },
                         &mut self.native_dpi,
                         &mut self.native_receiver_links,

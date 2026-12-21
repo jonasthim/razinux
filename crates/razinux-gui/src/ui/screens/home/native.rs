@@ -11,6 +11,7 @@ use razinux_core::inventory::{
     HidAssociation, HidTransport, InventoryPhase, InventoryView, NAGA_PRO_RECEIVER_PID,
     UsbConnection,
 };
+use razinux_core::workspace::ProfileBundle;
 pub(crate) fn escaped(text: &str) -> String {
     text.chars().flat_map(|c| {
         if c.is_control() || matches!(c,'\u{061c}'|'\u{200e}'|'\u{200f}'|'\u{202a}'..='\u{202e}'|'\u{2066}'..='\u{2069}') {c.escape_default().collect::<Vec<_>>()}else{vec![c]}
@@ -41,6 +42,7 @@ pub(crate) struct GearSource<'a> {
     pub audio: &'a [UsbPlaybackDevice],
     pub audio_error: Option<&'a str>,
     pub config: Option<&'a ServiceConfig>,
+    pub can_start_reads: bool,
 }
 
 pub(crate) fn show(
@@ -64,21 +66,30 @@ pub(crate) fn show(
         receiver_links.update(
             connections.as_deref().unwrap_or_default(),
             config,
-            !dpi.pending(),
+            source.can_start_reads && !dpi.pending() && !view.status.refreshing,
         );
     } else {
         receiver_links.clear();
     }
-    dpi.poll(|handle| {
-        ready
-            && connections.as_ref().is_ok_and(|groups| {
-                groups.iter().any(|group| {
-                    group.handle == handle
-                        && group.supports_mouse_dpi_read()
-                        && !shows_as_receiver(group, receiver_links.state(handle))
+    let mut candidates = Vec::new();
+    if ready && let Ok(groups) = &connections {
+        let matched = receiver_links.matching_receivers(groups);
+        candidates.extend(
+            groups
+                .iter()
+                .filter(|group| {
+                    group.supports_mouse_dpi_read()
+                        && !shows_as_receiver(group, receiver_links.state(group.handle))
+                        && !matched.values().any(|receiver| *receiver == group.handle)
                 })
-            })
-    });
+                .map(|group| group.handle),
+        );
+    }
+    dpi.update_gear(
+        &candidates,
+        config,
+        source.can_start_reads && !view.status.refreshing && !receiver_links.pending(),
+    );
     let counts = counts(view, connections.as_deref().ok(), source.audio);
     label(
         ui,
@@ -546,31 +557,31 @@ fn usb_device(
                     return audio_action;
                 }
                 if receiver_only {
-                    if link != ReceiverLink::Inactive {
-                        return None;
+                    if receiver_links.firmware_pending(connection.handle) {
+                        w::hint(ui, "Reading firmware…");
                     }
-                    let caption = if receiver_links.firmware_pending(connection.handle) {
-                        "Reading firmware…"
-                    } else {
-                        "Read firmware"
-                    };
+                    return None;
+                }
+                if !configurable {
+                    ProfileBundle::keyboard_stock_for_usb(
+                        connection.parent.vendor_id,
+                        connection.parent.product_id,
+                    )?;
+                    let caption = crate::ui::screens::profiles::EDIT_SAVED_SETTINGS;
                     let (rect, _) = ui.allocate_exact_size(
                         Vec2::new(w::button_width(ui, caption), theme::CONTROL_HEIGHT),
                         egui::Sense::hover(),
                     );
                     return w::button(
                         ui,
-                        Id::unique(("receiver-firmware", connection.handle)),
+                        Id::unique(("native-saved-keyboard", connection.handle)),
                         rect,
                         caption,
                         w::ButtonKind::Normal,
-                        can_read && receiver_links.can_read_firmware(connection.handle),
+                        can_read,
                     )
                     .clicked()
-                    .then_some(HomeAction::ReadReceiverFirmware(connection.handle));
-                }
-                if !configurable {
-                    return None;
+                    .then_some(HomeAction::ConfigureSavedKeyboard(connection.handle));
                 }
                 let (rect, _) = ui.allocate_exact_size(
                     Vec2::new(w::button_width(ui, "Configure"), theme::CONTROL_HEIGHT),
@@ -584,30 +595,22 @@ fn usb_device(
                     w::ButtonKind::Normal,
                     can_read,
                 );
-                let read = dpi_button(
-                    ui,
-                    Id::unique(("native-read-dpi", connection.handle)),
-                    connection,
-                    dpi,
-                    can_read,
-                );
-                if configure.clicked() {
-                    Some(HomeAction::OpenPerformance(connection.handle))
-                } else {
-                    read.then_some(HomeAction::ReadSensitivity(connection.handle))
+                if dpi.selected() == Some(connection.handle) && dpi.reading() {
+                    w::hint(ui, "Reading performance…");
                 }
+                configure
+                    .clicked()
+                    .then_some(HomeAction::OpenPerformance(connection.handle))
             })
             .inner;
-        if !receiver_only
-            && dpi.selected() == Some(connection.handle)
-            && let Some(result) = dpi.result()
-        {
+        if !receiver_only && let Some(result) = dpi.gear_result(connection.handle) {
             match result {
                 Ok(reading) => {
-                    if let Some(rate) = polling_readout(connection, reading) {
-                        w::key_value(ui, "Polling rate", &rate);
-                    }
-                    sensitivity_stages(ui, reading);
+                    w::key_value(
+                        ui,
+                        "Active settings",
+                        &performance_summary(connection, reading),
+                    );
                 }
                 Err(error) => {
                     let message = format!("Could not read sensitivity stages: {}", escaped(error));
@@ -757,9 +760,9 @@ pub(crate) fn dpi_button(
     let pending = dpi.selected() == Some(connection.handle) && dpi.reading();
     let label = match (connection.supports_naga_polling_read(), pending) {
         (true, true) => "Reading performance…",
-        (true, false) => "Read performance",
+        (true, false) => "Refresh performance",
         (false, true) => "Reading sensitivity stages…",
-        (false, false) => "Read sensitivity stages",
+        (false, false) => "Refresh sensitivity stages",
     };
     let (rect, _) = ui.allocate_exact_size(
         Vec2::new(w::button_width(ui, label), theme::CONTROL_HEIGHT),
@@ -789,6 +792,36 @@ pub(crate) fn polling_readout(
             |rate| format!("{} Hz · Profile 1", rate.hertz()),
         )
     })
+}
+
+fn performance_summary(
+    connection: &UsbConnection,
+    reading: &razinux_core::ipc::DpiObservation,
+) -> String {
+    let bank = &reading.bank;
+    let active = super::super::mouse::native_performance::standard_stage_layout(bank, connection)
+        .then(|| usize::from(bank.active_stage).checked_sub(1))
+        .flatten()
+        .and_then(|index| bank.stages.get(index));
+    let sensitivity = if let Some(stage) = active {
+        let dpi = if stage.x == stage.y {
+            stage.x.to_string()
+        } else {
+            format!("{} × {}", stage.x, stage.y)
+        };
+        format!("{dpi} DPI · Stage {}", stage.id)
+    } else {
+        format!(
+            "{} reported stage{}",
+            bank.stages.len(),
+            if bank.stages.len() == 1 { "" } else { "s" }
+        )
+    };
+    if let Some(rate) = polling_readout(connection, reading) {
+        format!("{sensitivity} · {rate}")
+    } else {
+        sensitivity
+    }
 }
 
 pub(crate) fn sensitivity_stages(ui: &mut Ui, reading: &razinux_core::ipc::DpiObservation) {

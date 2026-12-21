@@ -1,14 +1,77 @@
 use super::{
-    BASILISK_V3_MODEL, MouseBindingInput, MouseButtonAction, MouseButtonBinding, MouseButtonLayer,
-    MouseButtonTurbo, MouseKeyBinding, MouseProfileNavigation, MouseScrollDirection,
-    MouseScrollMode, MouseSensitivityAction, MouseSensitivityBinding, MouseSideplate,
-    NAGA_PRO_MODEL, ProfileBundle, SavedBrightness, SavedLightingEffect, SavedMouseAssignment,
-    SavedMouseModel, SavedMousePerformance, SavedMouseScrollWheel, VIPER_MINI_MODEL,
+    BASILISK_V3_MODEL, ImportedMouseProfile, MouseBindingInput, MouseButtonAction,
+    MouseButtonBinding, MouseButtonLayer, MouseButtonTurbo, MouseKeyBinding,
+    MouseProfileNavigation, MouseScrollDirection, MouseScrollMode, MouseSensitivityAction,
+    MouseSensitivityBinding, MouseSideplate, NAGA_PRO_MODEL, ProfileBundle, SavedBrightness,
+    SavedLightingEffect, SavedMouseAssignment, SavedMouseModel, SavedMousePerformance,
+    SavedMouseScrollWheel, VIPER_MINI_MODEL,
 };
 use crate::{device::DeviceId, settings::Sensitivity};
-use std::{num::NonZeroU32, sync::LazyLock};
+use serde::Deserialize;
+use std::{collections::BTreeMap, num::NonZeroU32, sync::LazyLock};
+
+#[derive(Clone, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct MeasuredMouseStock {
+    mouse: ImportedMouseProfile,
+    #[serde(default)]
+    keys: Vec<MouseKeyBinding>,
+    #[serde(default)]
+    buttons: Vec<MouseButtonBinding>,
+    #[serde(default)]
+    layer_triggers: Vec<MouseBindingInput>,
+}
+
+static MEASURED_MOUSE_STOCK: LazyLock<BTreeMap<u32, MeasuredMouseStock>> = LazyLock::new(|| {
+    serde_json::from_str(include_str!("mouse_stock_profiles.json"))
+        .expect("embedded measured mouse profiles are valid")
+});
 
 impl ProfileBundle {
+    /// Models with independently imported stock software-profile settings.
+    pub fn measured_mouse_stock_models() -> impl Iterator<Item = (u32, &'static str)> {
+        MEASURED_MOUSE_STOCK
+            .iter()
+            .map(|(&product, profile)| (product, profile.mouse.model.as_str()))
+    }
+
+    /// The display label keeps catalogue variants with identical model names distinguishable.
+    pub fn measured_mouse_stock_label(product: u32) -> Option<String> {
+        let stock = MEASURED_MOUSE_STOCK.get(&product)?;
+        let name = &stock.mouse.model;
+        let duplicated = MEASURED_MOUSE_STOCK
+            .values()
+            .filter(|candidate| candidate.mouse.model == *name)
+            .count()
+            > 1;
+        Some(if duplicated {
+            format!("{name} ({product})")
+        } else {
+            name.clone()
+        })
+    }
+
+    /// Create a fresh unbound software profile, with the original mapped settings.
+    pub fn mouse_default_profile(name: String, product: u32) -> Option<Self> {
+        let stock = MEASURED_MOUSE_STOCK.get(&product)?.clone();
+        let entry = DeviceId::new_v4();
+        let mut bundle = Self::empty(name);
+        bundle.profile.imported_mice.insert(entry, stock.mouse);
+        if !stock.keys.is_empty() {
+            bundle.profile.mouse_keys.insert(entry, stock.keys);
+        }
+        if !stock.buttons.is_empty() {
+            bundle.profile.mouse_buttons.insert(entry, stock.buttons);
+        }
+        if !stock.layer_triggers.is_empty() {
+            bundle
+                .profile
+                .mouse_layer_triggers
+                .insert(entry, stock.layer_triggers);
+        }
+        Some(bundle)
+    }
+
     /// An editable offline starter for the three Naga Pro sideplates.
     /// Sideplate actions and wired performance defaults are from the pinned
     /// product 143 task and export replay in docs/research/synapse4-profile-files.md.

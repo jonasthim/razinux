@@ -62,7 +62,7 @@ impl DesktopApp {
             } else {
                 (
                     NoticeKind::Failure,
-                    "The draft or connection changed before Apply. Read assignments before trying again.",
+                    "The draft or connection changed before Apply. Refresh assignments before trying again.",
                 )
             };
             self.notices.push(
@@ -96,12 +96,12 @@ impl DesktopApp {
             SideButtonApplyOutcome::BaselineChanged {} => (
                 NoticeKind::Failure,
                 "Stored assignment changed",
-                "Read assignments before editing again.".into(),
+                "Refresh assignments before editing again.".into(),
             ),
             SideButtonApplyOutcome::Unconfirmed { .. } => (
                 NoticeKind::Failure,
                 "Assignment change unconfirmed",
-                "Read assignments before editing again.".into(),
+                "Refresh assignments before editing again.".into(),
             ),
         };
         let (title, detail) = match origin {

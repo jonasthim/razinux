@@ -50,15 +50,32 @@ fn body(
                     .color(theme::MUTED),
             );
             ui.add_space(p::ICON_GAP);
-            let mut audio_sources: Vec<_> = SavedHeadsetModel::measured_stock_models()
+            let mut measured_sources: Vec<_> = SavedHeadsetModel::measured_stock_models()
                 .map(|model| {
                     (
                         ProfileSource::AudioDefaults(model),
                         format!("{} defaults", model.name()),
                     )
                 })
+                .chain(
+                    ProfileBundle::measured_keyboard_stock_models().map(|(product, name)| {
+                        (
+                            ProfileSource::KeyboardDefaults(product),
+                            format!("{name} defaults"),
+                        )
+                    }),
+                )
+                .chain(
+                    ProfileBundle::measured_mouse_stock_models().filter_map(|(product, _)| {
+                        let name = ProfileBundle::measured_mouse_stock_label(product)?;
+                        Some((
+                            ProfileSource::MouseDefaults(product),
+                            format!("{name} defaults"),
+                        ))
+                    }),
+                )
                 .collect();
-            audio_sources.sort_by(|left, right| left.1.cmp(&right.1));
+            measured_sources.sort_by(|left, right| left.1.cmp(&right.1));
             let sources: Vec<_> = [
                 (ProfileSource::CurrentSettings, "Current settings"),
                 (ProfileSource::NagaDefaults, "Naga Pro defaults"),
@@ -80,7 +97,7 @@ fn body(
             ]
             .into_iter()
             .chain(
-                audio_sources
+                measured_sources
                     .iter()
                     .map(|(source, label)| (*source, label.as_str())),
             )

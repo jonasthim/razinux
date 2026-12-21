@@ -78,7 +78,7 @@ pub(crate) fn show(
     let caption = if read.reading() {
         "Reading…"
     } else {
-        "Read brightness"
+        "Refresh brightness"
     };
     let size = Vec2::new(w::button_width(ui, caption), theme::CONTROL_HEIGHT);
     let button = Rect::from_min_size(
@@ -90,7 +90,7 @@ pub(crate) fn show(
         id.with("read"),
         button,
         caption,
-        w::ButtonKind::Primary,
+        w::ButtonKind::Normal,
         can_read && !read.pending(),
     )
     .clicked();
@@ -296,7 +296,7 @@ pub(crate) fn show(
 fn show_wheel_trial(ui: &mut Ui, id: Id, read: &mut LightingRead) -> bool {
     ui.add_space(m::CARD_GAP);
     w::key_value(ui, "Zone", "Wheel");
-    let caption = "Read wheel effect";
+    let caption = "Refresh wheel effect";
     let size = Vec2::new(w::button_width(ui, caption), theme::CONTROL_HEIGHT);
     let (button, _) = ui.allocate_exact_size(size, egui::Sense::hover());
     let enabled = !read.pending();
@@ -363,7 +363,7 @@ fn show_effects(
     let caption = if read.effects_reading() {
         "Reading…"
     } else {
-        "Read effects"
+        "Refresh effects"
     };
     let size = Vec2::new(w::button_width(ui, caption), theme::CONTROL_HEIGHT);
     let (button, _) = ui.allocate_exact_size(size, egui::Sense::hover());

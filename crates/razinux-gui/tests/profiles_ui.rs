@@ -3027,3 +3027,83 @@ fn new_profile_can_open_every_measured_audio_default_without_importing() {
         assert!(app.profile_pages.dialog.is_none());
     }
 }
+
+#[test]
+fn new_profile_opens_measured_digital_keyboard_defaults() {
+    use razinux_core::workspace::ProfileBundle;
+    use razinux_gui::ui::screens::profiles::ProfileSource;
+    let ctx = context();
+    let mut app = DesktopApp::demo();
+    assert_eq!(ProfileBundle::measured_keyboard_stock_models().count(), 55);
+    for (product, model) in ProfileBundle::measured_keyboard_stock_models() {
+        app.navigate(Route::Page(RailPage::Profiles));
+        activate(&ctx, &mut app, Id::unique("profiles").with("new"));
+        let Some(Dialog::New {
+            name,
+            description,
+            source,
+        }) = &mut app.profile_pages.dialog
+        else {
+            panic!("expected a new profile dialog");
+        };
+        *name = format!("{model} {product} preset");
+        *description = "Measured stock keyboard settings".into();
+        *source = ProfileSource::KeyboardDefaults(product);
+        assert!(
+            warm(&ctx, &mut app)
+                .iter()
+                .any(|label| label == &format!("{model} defaults"))
+        );
+        activate(&ctx, &mut app, Id::unique("profile-confirm"));
+        let saved = app.workspace.profiles.last().unwrap();
+        let (&device, keyboard) = saved.imported_keyboards.first_key_value().unwrap();
+        let expected = ProfileBundle::keyboard_default_profile("Expected".into(), product).unwrap();
+        assert_eq!(
+            Some(keyboard),
+            expected.profile.imported_keyboards.values().next()
+        );
+        assert!(saved.devices.is_empty());
+        assert_eq!(saved.description, "Measured stock keyboard settings");
+        assert_eq!(app.route, Route::SavedKeyboardKeys(saved.id, device));
+        assert!(app.profile_pages.dialog.is_none());
+    }
+}
+
+#[test]
+fn new_profile_opens_measured_mouse_stock_defaults() {
+    use razinux_core::workspace::ProfileBundle;
+    use razinux_gui::ui::screens::profiles::ProfileSource;
+    let ctx = context();
+    let mut app = DesktopApp::demo();
+    assert_eq!(ProfileBundle::measured_mouse_stock_models().count(), 66);
+    for (product, _) in ProfileBundle::measured_mouse_stock_models() {
+        let label = ProfileBundle::measured_mouse_stock_label(product).unwrap();
+        app.navigate(Route::Page(RailPage::Profiles));
+        activate(&ctx, &mut app, Id::unique("profiles").with("new"));
+        let Some(Dialog::New {
+            name,
+            description,
+            source,
+        }) = &mut app.profile_pages.dialog
+        else {
+            panic!("expected a new profile dialog");
+        };
+        *name = format!("{label} preset");
+        *description = "Measured stock mouse settings".into();
+        *source = ProfileSource::MouseDefaults(product);
+        assert!(
+            warm(&ctx, &mut app)
+                .iter()
+                .any(|text| text == &format!("{label} defaults"))
+        );
+        activate(&ctx, &mut app, Id::unique("profile-confirm"));
+        let saved = app.workspace.profiles.last().unwrap();
+        let (&device, mouse) = saved.imported_mice.first_key_value().unwrap();
+        let expected = ProfileBundle::mouse_default_profile("Expected".into(), product).unwrap();
+        assert_eq!(Some(mouse), expected.profile.imported_mice.values().next());
+        assert!(saved.devices.is_empty() && mouse.target.is_none());
+        assert_eq!(saved.description, "Measured stock mouse settings");
+        assert_eq!(app.route, Route::SavedMouseButtons(saved.id, device));
+        assert!(app.profile_pages.dialog.is_none());
+    }
+}

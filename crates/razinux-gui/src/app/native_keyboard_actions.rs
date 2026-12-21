@@ -70,6 +70,17 @@ impl DesktopApp {
                 self.started.elapsed().as_millis() as u64,
             );
         }
+        if current.is_some()
+            && !self.workspace_busy()
+            && !self.native_dpi.pending()
+            && !self.native_receiver_links.pending()
+            && !self.native_section_reads_pending()
+            && self.native_keyboard.settings().is_none()
+            && self.native_keyboard.status().is_none()
+            && let Some(config) = self.native_service.as_ref()
+        {
+            self.native_keyboard.read(config);
+        }
         if self.native_keyboard.pending() {
             ctx.request_repaint_after(Duration::from_millis(100));
         }
@@ -126,7 +137,7 @@ impl DesktopApp {
             let label = if self.native_keyboard.pending() {
                 "Reading assignments…"
             } else {
-                "Read assignments"
+                "Refresh assignments"
             };
             let button = Rect::from_min_size(
                 inner.min,
@@ -137,7 +148,7 @@ impl DesktopApp {
                 id.with("read"),
                 button,
                 label,
-                w::ButtonKind::Primary,
+                w::ButtonKind::Normal,
                 device.connected
                     && interactive
                     && !self.native_keyboard.pending()

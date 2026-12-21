@@ -112,6 +112,8 @@ pub enum ProfileSource {
     DeathAdderV3ProDefaults,
     DeathAdderV3ProHyperPollingDefaults,
     HuntsmanV3ProDefaults,
+    KeyboardDefaults(u32),
+    MouseDefaults(u32),
     AudioDefaults(SavedHeadsetModel),
 }
 

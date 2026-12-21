@@ -13,13 +13,14 @@ Release packages contain compiled Rust executables.
 
 ![Razinux Gear showing the wired Naga Pro's five observed sensitivity stages](docs/images/development/wired-naga-sensitivity.png)
 
-On the wired Naga Pro, **Gear → Configure → Performance** reads sensitivity
+Gear automatically loads available performance readouts for recognised mice.
+On the wired Naga Pro, **Gear → Configure → Performance** loads sensitivity
 stages and the stored polling rate. The wired mouse shown here returned five
 rows from 400 to 6400 DPI on firmware 2.1. The receiver offers sensitivity
 readback from Gear.
 [Hardware observations](docs/research/naga-read-state.md)
 
-**Gear → Configure → Buttons → Read assignments** shows the five mapped top
+**Gear → Configure → Buttons** automatically shows the five mapped top
 buttons and all twelve side assignments on the measured Naga Pro with the
 twelve-button plate, over cable or a linked USB receiver. The cabled
 six-button plate also shows its six side assignments. The Base layer and
@@ -32,15 +33,16 @@ and **Discard** to restore the previous assignment after verification.
 The measured configuration is firmware `2.1.0.0` with onboard slot 1 active.
 [Button assignment evidence](docs/research/naga-button-assignment.md)
 
-On the measured wired Naga Pro, **Gear → Configure → Performance → Read
-sensitivity stages** enables coupled DPI editing for the active stage.
+On the measured wired Naga Pro, **Gear → Configure → Performance**
+automatically loads the sensitivity stages and enables coupled DPI editing
+for the active stage.
 **Apply to device** confirms both axes and all five stages by reading them
 back from the mouse. [DPI evidence](docs/research/naga-read-state.md#physical-linux-edit-and-restoration)
 
-**Lighting → Read wheel effect** enables **Off** and **Static** with a
+**Lighting** automatically loads the wheel effect and enables **Off** and **Static** with a
 custom RGB colour on the measured wired Naga Pro with the six-button
 plate. Use **Apply to device** to send the draft. With Static `#2468AC`
-applied and the verified 75% baseline, **Read brightness** also enables
+applied and the verified 75% baseline, the automatic brightness read also enables
 a 50% wheel setting and restoration to 75%. Both changes were exercised
 physically. Stored brightness readback remains available for both measured
 wired plates and the twelve-button plate through the linked receiver.
@@ -48,10 +50,14 @@ wired plates and the twelve-button plate through the linked receiver.
 
 ## What you can use today
 
-The [0.1.143 release](docs/releases/v0.1.143.md) adds USB Gear discovery for seven measured saved audio models and native BlackShark V2 Pro driver reference import, with thirteen packaged desktop scenarios and isolated playback routes verified. Physical audio validation remains in development. The [0.1.141 release](docs/releases/v0.1.141.md) consolidates five milestones with measured stock profiles for twenty headsets and speakers, saved Leviathan playback EQ and centre focus converted to native targets, official driver reference import, and desktop selected-sink stereo playback control. Physical audio device validation and spatial rendering remain in development. The [0.1.136 release](docs/releases/v0.1.136.md) consolidates seven milestones with the independently verified Leviathan V2 48 kHz stereo signal path, including non-flat equalisation and centre focus in foreground and resident selected-sink PipeWire routes. Physical speaker and spatial rendering remain in development. The 0.1.129 release adds saved centre focus for both Leviathan V2 variants and the independently verified Rust dialogue-enhancement filter. Physical speaker rendering remains in development. The 0.1.127 release consolidates five milestones with saved subwoofer levels and corrected device classification for Nommo V2 Pro and V2, their reconstructed subwoofer report codec, and saved playback EQ and spatial audio for both Leviathan V2 products. The 0.1.122 release consolidates eight milestones with saved playback EQ and spatial audio for all three Nommo V2 speakers, including the V2 X coupled EQ behaviour, and reconstructed Barracuda X Chroma sidetone, playback EQ, brightness, Chroma frame, battery and charging report codecs. The 0.1.114 release consolidates five milestones with saved ambient noise reduction and spatial audio for both Barracuda Pro and both Barracuda 2.4 variants, saved spatial audio for Barracuda V2 Pro, and saved microphone volume and sidetone for Barracuda X Chroma. The 0.1.109 release consolidates five milestones with saved microphone enhancements and sidetone on Barracuda V2 Pro, independent playback enhancements, microphone equaliser banks, volume and sidetone on both Barracuda Pro and both Barracuda 2.4 variants. The 0.1.104 release consolidates five milestones with saved playback EQ for six Barracuda product variants, including model-specific banks and gain ranges, and saved exclusive playback enhancements on Barracuda V2 Pro. The 0.1.99 release consolidates five milestones with saved playback and microphone EQ, playback enhancements, sidetone and microphone enhancements for Kraken V3 HyperSense, Kraken V3 and Kraken Kitty V2 Pro, and the reconstructed BlackShark V3 Pro ANC control packet codec. The 0.1.94 release consolidates five milestones with saved microphone EQ for both BlackShark V2 Pro generations, saved exclusive playback and microphone enhancements and game/chat balance for all six BlackShark V3 and V3 Pro variants, and reconstructed sidetone and microphone EQ packets. The 0.1.89 release consolidates five milestones with saved Huntsman V3 Tenkeyless custom Game mode combinations, the reconstructed keyboard Game mode packet codec and saved playback and microphone enhancements for both BlackShark V2 Pro generations. The 0.1.84 release consolidates five milestones with saved lighting and Game mode preferences for eleven analogue keyboards, including model-specific quick effect lists and the Huntsman V3 Tenkeyless Alt+Space option. The 0.1.79 release consolidates five milestones adding saved analogue key editors for Reclusa Mini 65%, Huntsman V3 Pro Tenkeyless and Low-Profile Tenkeyless 8KHz, and Huntsman V2 Analog with model-specific Rapid Trigger. The 0.1.74 release consolidates three milestones adding saved analogue key editors to seven Huntsman keyboards and saved lighting to three additional keyboards. The 0.1.71 release consolidates six milestones covering twelve additional keyboard products, including saved ordinary keys, Game mode and model-specific Lighting where measured. The 0.1.65 release adds saved ordinary keys, Game mode and model-specific Lighting for eleven keyboard products. The 0.1.57 release consolidates saved device-level settings for both Pro Click V2 models and saved ordinary keys, Game mode and model-specific Lighting for twelve keyboard products. The 0.1.50 release consolidates saved Lighting for twenty-two more mouse products. The 0.1.43 release consolidates the saved Buttons editors for twenty-five additional mice. The 0.1.41 release consolidates development milestones 0.1.38–0.1.40 with saved Performance for thirty additional mouse products. The 0.1.37 release consolidates development milestones 0.1.34–0.1.36 for nine older wired mouse variants. The preceding 0.1.33 release consolidated milestones 0.1.19–0.1.32. The linked notes retain each milestone’s validation scope.
+The [0.1.148 release](docs/releases/v0.1.148.md) expands USB identity discovery to 395 recovered IDs and adds saved audio controls and selected-sink stereo EQ for BlackShark V2 Pro. All ten published packages matched the accepted build. The [0.1.143 release](docs/releases/v0.1.143.md) adds USB Gear discovery for seven measured saved audio models and native BlackShark V2 Pro driver reference import, with thirteen packaged desktop scenarios and isolated playback routes verified. Physical audio validation remains in development. The [0.1.141 release](docs/releases/v0.1.141.md) consolidates five milestones with measured stock profiles for twenty headsets and speakers, saved Leviathan playback EQ and centre focus converted to native targets, official driver reference import, and desktop selected-sink stereo playback control. Physical audio device validation and spatial rendering remain in development. The [0.1.136 release](docs/releases/v0.1.136.md) consolidates seven milestones with the independently verified Leviathan V2 48 kHz stereo signal path, including non-flat equalisation and centre focus in foreground and resident selected-sink PipeWire routes. Physical speaker and spatial rendering remain in development. The 0.1.129 release adds saved centre focus for both Leviathan V2 variants and the independently verified Rust dialogue-enhancement filter. Physical speaker rendering remains in development. The 0.1.127 release consolidates five milestones with saved subwoofer levels and corrected device classification for Nommo V2 Pro and V2, their reconstructed subwoofer report codec, and saved playback EQ and spatial audio for both Leviathan V2 products. The 0.1.122 release consolidates eight milestones with saved playback EQ and spatial audio for all three Nommo V2 speakers, including the V2 X coupled EQ behaviour, and reconstructed Barracuda X Chroma sidetone, playback EQ, brightness, Chroma frame, battery and charging report codecs. The 0.1.114 release consolidates five milestones with saved ambient noise reduction and spatial audio for both Barracuda Pro and both Barracuda 2.4 variants, saved spatial audio for Barracuda V2 Pro, and saved microphone volume and sidetone for Barracuda X Chroma. The 0.1.109 release consolidates five milestones with saved microphone enhancements and sidetone on Barracuda V2 Pro, independent playback enhancements, microphone equaliser banks, volume and sidetone on both Barracuda Pro and both Barracuda 2.4 variants. The 0.1.104 release consolidates five milestones with saved playback EQ for six Barracuda product variants, including model-specific banks and gain ranges, and saved exclusive playback enhancements on Barracuda V2 Pro. The 0.1.99 release consolidates five milestones with saved playback and microphone EQ, playback enhancements, sidetone and microphone enhancements for Kraken V3 HyperSense, Kraken V3 and Kraken Kitty V2 Pro, and the reconstructed BlackShark V3 Pro ANC control packet codec. The 0.1.94 release consolidates five milestones with saved microphone EQ for both BlackShark V2 Pro generations, saved exclusive playback and microphone enhancements and game/chat balance for all six BlackShark V3 and V3 Pro variants, and reconstructed sidetone and microphone EQ packets. The 0.1.89 release consolidates five milestones with saved Huntsman V3 Tenkeyless custom Game mode combinations, the reconstructed keyboard Game mode packet codec and saved playback and microphone enhancements for both BlackShark V2 Pro generations. The 0.1.84 release consolidates five milestones with saved lighting and Game mode preferences for eleven analogue keyboards, including model-specific quick effect lists and the Huntsman V3 Tenkeyless Alt+Space option. The 0.1.79 release consolidates five milestones adding saved analogue key editors for Reclusa Mini 65%, Huntsman V3 Pro Tenkeyless and Low-Profile Tenkeyless 8KHz, and Huntsman V2 Analog with model-specific Rapid Trigger. The 0.1.74 release consolidates three milestones adding saved analogue key editors to seven Huntsman keyboards and saved lighting to three additional keyboards. The 0.1.71 release consolidates six milestones covering twelve additional keyboard products, including saved ordinary keys, Game mode and model-specific Lighting where measured. The 0.1.65 release adds saved ordinary keys, Game mode and model-specific Lighting for eleven keyboard products. The 0.1.57 release consolidates saved device-level settings for both Pro Click V2 models and saved ordinary keys, Game mode and model-specific Lighting for twelve keyboard products. The 0.1.50 release consolidates saved Lighting for twenty-two more mouse products. The 0.1.43 release consolidates the saved Buttons editors for twenty-five additional mice. The 0.1.41 release consolidates development milestones 0.1.38–0.1.40 with saved Performance for thirty additional mouse products. The 0.1.37 release consolidates development milestones 0.1.34–0.1.36 for nine older wired mouse variants. The preceding 0.1.33 release consolidated milestones 0.1.19–0.1.32. The linked notes retain each milestone’s validation scope.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.152](docs/releases/v0.1.152.md) | Gear and device pages read available native settings automatically. | Multi-device IPC replay and page readback checks. |
+| [0.1.151](docs/releases/v0.1.151.md) | Create editable stock profiles for 66 additional mouse catalogue products without importing a file. | Measured stock exports and Rust import comparison; physical application pending. |
+| [0.1.150](docs/releases/v0.1.150.md) | Open existing saved keyboard profiles or create measured defaults directly from Gear for 55 models. | Recovered USB identity mapping and local profile creation; physical application pending. |
+| [0.1.149](docs/releases/v0.1.149.md) | Create editable saved defaults for 55 digital keyboards directly in Profiles. | Exact stock exports and Rust import comparison; physical application pending. |
 | [0.1.148](docs/releases/v0.1.148.md) | Gear adds reference model and connection metadata for 395 recovered USB IDs across peripheral families. | Exact classifier replay; physical capability verification remains model-specific. |
 | [0.1.147](docs/releases/v0.1.147.md) | Gear opens saved controls for all twenty measured stock audio models through twenty-six recovered USB product IDs. | Original USB catalogue classifier verified; physical audio routes pending. |
 | [0.1.146](docs/releases/v0.1.146.md) | Gear recognises twelve additional driver-identified USB audio product IDs and opens their measured saved controls. | Twenty-one USB IDs map to eighteen saved audio models; physical application follows measured capabilities. |
@@ -376,8 +382,8 @@ whose link state is still unknown. On a simulated wired Naga, lab builds can app
 DPI and stored polling changes, and apply or restore one lighting zone's
 brightness. The current release reads sensitivity and device-wide
 polling on the wired Viper Mini, firmware 1.3. Open **Gear → Configure →
-Performance → Read sensitivity stages** or run `razinux viper-mini-status`.
-Its **Lighting → Read brightness** action reads the reported zone in slot 1.
+Performance** or run `razinux viper-mini-status`.
+Its **Lighting** page reads the reported zone in slot 1 automatically.
 [Viper Mini brightness evidence](docs/research/viper-mini-lighting.md)
 [DPI lab](docs/research/naga-read-state.md#performance-editor-in-lab-builds) · [Polling lab](docs/research/naga-polling.md) · [Brightness lab](docs/research/naga-lighting.md#desktop-brightness-editor-in-the-lab) · [Viper Mini reference evidence](docs/research/viper-mini-dpi.md)
 
@@ -490,7 +496,7 @@ the count was 1 and capacity 5. The ID list remains labelled incomplete.
 In the current development source, the Naga Pro Device tab and
 `razinux naga-battery-status` can read battery level on the firmware 2.1 cable
 or active USB receiver connection. Use `razinux naga-receiver-status` to check
-the receiver link. Its **Performance → Read power settings** action reports
+the receiver link. Its **Performance** page automatically reports
 the stored on-battery timeout and low-battery warning. The same read is
 available from `razinux naga-power-status`.
 [Wireless power evidence](docs/research/naga-power.md#active-usb-receiver-read)
@@ -582,7 +588,7 @@ On current source, import a Naga Pro profile without a template, then open
 the profile card’s menu in **Profiles** and choose **Assign wired Naga Pro**.
 Razinux saves the local association and shows **Assigned** on the card.
 The CLI also supports `razinux assign-naga-profile "Profile name"`.
-With the profile active, **Performance → Read performance** shows the
+With the profile active, **Performance** automatically shows the
 saved DPI and polling rate alongside the wired mouse's readback.
 Applying the imported settings to physical hardware is in development.
 [Profile assignment and evidence](docs/research/naga-profile-macro-links.md#assigning-an-imported-profile-to-a-wired-mouse)
