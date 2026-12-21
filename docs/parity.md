@@ -756,4 +756,6 @@ The [measured mouse stock defaults](research/mouse-stock-defaults.md) expose 66 
 
 [Mouse mat Gear selection](research/mousemat-saved-lighting.md#gear-profile-selection) associates seven recovered USB identities with the measured stock mat models and their saved Lighting editor. Physical settings remain unverified.
 
+[Mouse mat display-triggered switch-off](research/mousemat-saved-lighting.md#display-triggered-switch-off) recovers the display preference and preserves the latent idle settings for all seven models. The desktop edits the saved preference; native system-event handling and physical lighting require further validation.
+
 [Mouse mat native brightness investigation](research/mousemat-native-brightness.md) records the current original hardware-enabled task dispatch for seven products through the inert queue and the Firefly driver initialization decompilation. Physical firmware reports and Linux hardware application require further verification.

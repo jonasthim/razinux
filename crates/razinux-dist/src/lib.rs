@@ -482,6 +482,7 @@ pub fn build(input: &Build) -> io::Result<Vec<PathBuf>> {
             "Saved lighting profile import and editing for seven mouse mats",
             "Desktop saved lighting editor and stock profiles for seven mouse mats",
             "Gear saved lighting profile selection for seven mouse mat USB identities",
+            "Saved mouse mat display-triggered lighting switch-off preferences",
         ],
         "rustc": input.toolchain.version,
         "third_party_packages": count,

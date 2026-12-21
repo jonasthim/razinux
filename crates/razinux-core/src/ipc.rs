@@ -12,7 +12,7 @@ pub use razinux_protocol::naga_pro::stages::{
 use serde::{Deserialize, Serialize};
 // The new resident accepts the verified embedded Leviathan configuration. An
 // idle protocol-185 process may predate that admission and must be replaced.
-pub const VERSION: u16 = 187;
+pub const VERSION: u16 = 188;
 
 mod equalizer;
 pub use equalizer::{

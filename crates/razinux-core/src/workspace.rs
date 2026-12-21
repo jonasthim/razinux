@@ -1811,7 +1811,7 @@ pub use saved_lighting_effect::{
 };
 
 mod mousemat_profiles;
-pub use mousemat_profiles::{ImportedMatProfile, SavedMatEffect, SavedMatModel};
+pub use mousemat_profiles::{ImportedMatProfile, SavedMatEffect, SavedMatModel, SavedMatSwitchOff};
 mod headset_profiles;
 pub use headset_profiles::{
     BlackSharkEqualizerIntent, HEADSET_ENHANCEMENT_LEVEL, HEADSET_EQ_FREQUENCIES_HZ,

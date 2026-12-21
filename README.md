@@ -54,6 +54,7 @@ The [0.1.152 release](docs/releases/v0.1.152.md) automatically loads available s
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.159](docs/releases/v0.1.159.md) | Save the display-sleep lighting preference for seven mouse mats. | Fourteen original edited profile exports; physical system-event handling pending. |
 | [0.1.158](docs/releases/v0.1.158.md) | Open existing saved mouse mat lighting profiles or create a measured preset from Gear. | Seven recovered USB identities; physical application pending. |
 | [0.1.157](docs/releases/v0.1.157.md) | Create, import and edit saved mouse mat lighting in the desktop. | Seven models, 105 original custom effect exports; physical settings remain pending. |
 | [0.1.156](docs/releases/v0.1.156.md) | Import and edit saved lighting for seven mouse mats in the Rust workspace. | 99 original profile exports; desktop editor and hardware application pending. |

@@ -96,12 +96,32 @@ pub enum SavedMatEffect {
     UnconfiguredWave,
 }
 
+/// Display-triggered switch-off and the latent settings preserved by the vendor callback.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SavedMatSwitchOff {
+    pub display_off: bool,
+    pub idle_enabled: bool,
+    pub idle_minutes: u32,
+}
+
+impl Default for SavedMatSwitchOff {
+    fn default() -> Self {
+        Self {
+            display_off: false,
+            idle_enabled: false,
+            idle_minutes: 1,
+        }
+    }
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ImportedMatProfile {
     pub model: SavedMatModel,
     pub brightness: SavedBrightness,
     pub quick_effect: SavedMatEffect,
+    pub switch_off: SavedMatSwitchOff,
 }
 
 impl ImportedMatProfile {
@@ -119,7 +139,10 @@ impl ImportedMatProfile {
     }
 
     pub fn permits_edit(&self, edited: &Self) -> bool {
-        self.model == edited.model && edited.validate().is_ok()
+        self.model == edited.model
+            && self.switch_off.idle_enabled == edited.switch_off.idle_enabled
+            && self.switch_off.idle_minutes == edited.switch_off.idle_minutes
+            && edited.validate().is_ok()
     }
 }
 
@@ -144,6 +167,7 @@ impl ProfileBundle {
                     percent: brightness,
                 },
                 quick_effect,
+                switch_off: SavedMatSwitchOff::default(),
             },
         )
     }

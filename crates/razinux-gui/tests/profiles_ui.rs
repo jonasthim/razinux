@@ -3168,8 +3168,14 @@ fn saved_strider_wave_and_brightness_keep_the_unconfigured_draft_until_save() {
             .any(|label| label.contains("Direction unspecified"))
     );
     let page = Id::unique(("saved-mat-lighting", profile, device));
+    assert!(
+        labels
+            .iter()
+            .any(|label| label == "Turn off lighting when display sleeps")
+    );
     activate(&ctx, &mut app, page.with(SavedLightingEffectKind::Wave));
     activate(&ctx, &mut app, page.with("brightness-enabled"));
+    activate(&ctx, &mut app, page.with("mat-display-off"));
     assert_eq!(app.workspace, before);
     activate(&ctx, &mut app, Id::unique(("dock", "Apply to device")));
     assert_eq!(app.workspace, before);
@@ -3182,6 +3188,7 @@ fn saved_strider_wave_and_brightness_keep_the_unconfigured_draft_until_save() {
             .any(|label| label.contains("Direction unspecified"))
     );
     activate(&ctx, &mut app, page.with(SavedLightingEffectKind::Wave));
+    activate(&ctx, &mut app, page.with("mat-display-off"));
     activate(&ctx, &mut app, page.with("brightness-enabled"));
     activate(&ctx, &mut app, Id::unique(("dock", "Save to profile")));
     let mut wanted = before;
@@ -3194,6 +3201,7 @@ fn saved_strider_wave_and_brightness_keep_the_unconfigured_draft_until_save() {
         .get_mut(&device)
         .unwrap();
     mat.brightness.enabled = false;
+    mat.switch_off.display_off = true;
     mat.quick_effect = SavedMatEffect::Configured(SavedLightingEffect::Wave {
         direction: SavedWaveDirection::Anticlockwise,
     });

@@ -358,6 +358,15 @@ pub(crate) fn show_saved_mat(
                         SavedBrightnessSlider::KeepSwitch,
                         &mut values.brightness,
                     );
+                    ui.add_space(theme::GAP);
+                    ui.add_enabled_ui(values.brightness.enabled, |ui| {
+                        w::toggle(
+                            ui,
+                            id.with("mat-display-off"),
+                            "Turn off lighting when display sleeps",
+                            &mut values.switch_off.display_off,
+                        );
+                    });
                 });
         },
     );

@@ -159,3 +159,53 @@ X11 trial with a synthetic catalogue USB observation opened the Strider stock
 preset from Gear, edited and saved the Wave direction, reopened that same
 saved profile from Gear and verified persistence after restarting the resident.
 The trial used no physical device. Receipt SHA-256 `811488acc025a404b7f3f734169cde56862af3bf80125eb1c5ceea924c741cb0`.
+
+## Display-triggered switch-off
+
+The same pinned renderer and middleware chunk hashes in the preceding tables
+identify the source of the display-sleep preference. REA 6.7.0 analysed a
+source-range projection of the original component, reducer and task writer
+as evidence `ev_89e01c49d8531bb43a40fbbd75dc052b015d4d4ee464b3fc4c0e363476cbb046`.
+The original class is connected to the active brightness and switch-off
+reducers and appears in each model's Lighting panel. The projection retains
+the original component, reducer case and writer body with their exact ranges.
+
+| Product | Component range | Reducer case range | Writer range |
+| --- | --- | --- | --- |
+| 3072 | `[138839, 139536]` | `[4470628, 4471136]` | `ut [1567436, 1569215]` |
+| 3073 | `[4685704, 4686403]` | `[4341479, 4341988]` | `ut [1567446, 1569225]` |
+| 3074 | `[139067, 139764]` | `[4471906, 4472414]` | `dt [1527949, 1529729]` |
+| 3076 | `[138827, 139524]` | `[4471415, 4471923]` | `ut [1567442, 1569221]` |
+| 3077 | `[141207, 141904]` | `[4488610, 4489118]` | `dt [565919, 567700]` |
+| 3078 | `[149415, 150112]` | `[4470015, 4470523]` | `ut [1567454, 1569233]` |
+| 3080 | `[4312063, 4312760]` | `[4497735, 4498243]` | `ut [1567436, 1569215]` |
+
+Two isolated Chromium replays per product invoked the original component's
+rendered checkbox callback and reducer without launching the complete
+Synapse application. The original checkbox is disabled when brightness is
+disabled. When enabled, toggling the display setting reverses
+`isDisplayOn` and preserves `isIdleEnabled` and `idleMinutes`.
+The replay also supplied an artificial existing idle setting of true and 13
+minutes to confirm that the callback preserves those fields. This is a
+preservation observation. A configurable idle timer has not been established
+for these products. The original writer and exporter processed the resulting
+messages twice with inert Windows listener interfaces and generated fourteen
+matching exported files. The stock setting is display false, idle false,
+one minute for all seven products.
+
+- Original source projection SHA-256 `a5ddf9bae80cb1c68c7e2f013d12a5214dcd31fa0bc2fe1c81bb93b958cbf80a`.
+- Component and reducer replay receipt SHA-256 `b6d6246b6ae1fa9dbf8b9253379879cb5845540ef23d697950edd71a0d5733b3`.
+- Writer and export replay receipt SHA-256 `2c5f304767aaa0fd308c2445aa37918b88641ffa97634a6db49ea79a8f7dba97`.
+
+The Rust saved profile stores the three fields and allows a user to edit
+the display preference in the existing Lighting panel while brightness is
+enabled. Workspace edit validation retains the accompanying idle fields.
+Physical light switching, Windows system-event behaviour and Linux display
+power integration remain unverified. The origin of the checkbox field does
+not establish that a specific firmware supports a native switch-off timer.
+
+The Rust workspace passed formatting, Clippy and all workspace tests. An
+isolated 1280 × 800 X11 trial created the stock Strider profile, changed the
+display setting, discarded the draft, repeated the change, saved it and
+verified the persisted setting after resident restart. The receipt SHA-256
+is `0f989d7848d422a0d61f3ac96f294d240551baebd80659800c1ae60619c6f71f`. Physical devices were excluded from the trial.

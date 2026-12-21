@@ -3,8 +3,8 @@ use razinux_core::{
     workspace::{
         ImportConflict, ImportedMatProfile, ProfileBundle, SavedAudioGain, SavedBrightness,
         SavedEffectColor, SavedLightingEffect as Effect, SavedLightingEffectKind as Kind,
-        SavedMatEffect, SavedMatModel, SavedReactiveDuration, SavedTidalDirection,
-        SavedWaveDirection, Workspace, WorkspaceEdit, WorkspaceError,
+        SavedMatEffect, SavedMatModel, SavedMatSwitchOff, SavedReactiveDuration,
+        SavedTidalDirection, SavedWaveDirection, Workspace, WorkspaceEdit, WorkspaceError,
     },
 };
 use razinux_service::workspace_repository::{decode_workspace, encode_workspace};
@@ -557,4 +557,91 @@ fn all_original_custom_effect_exports_preserve_the_parameter_changes() {
         );
     }
     assert_eq!(total, 105);
+}
+
+#[test]
+fn original_display_switch_exports_preserve_the_latent_idle_settings() {
+    let exports = [
+        (
+            include_bytes!("fixtures/mousemat/display-3072-0.synapse4").as_slice(),
+            include_bytes!("fixtures/mousemat/display-3072-1.synapse4").as_slice(),
+        ),
+        (
+            include_bytes!("fixtures/mousemat/display-3073-0.synapse4").as_slice(),
+            include_bytes!("fixtures/mousemat/display-3073-1.synapse4").as_slice(),
+        ),
+        (
+            include_bytes!("fixtures/mousemat/display-3074-0.synapse4").as_slice(),
+            include_bytes!("fixtures/mousemat/display-3074-1.synapse4").as_slice(),
+        ),
+        (
+            include_bytes!("fixtures/mousemat/display-3076-0.synapse4").as_slice(),
+            include_bytes!("fixtures/mousemat/display-3076-1.synapse4").as_slice(),
+        ),
+        (
+            include_bytes!("fixtures/mousemat/display-3077-0.synapse4").as_slice(),
+            include_bytes!("fixtures/mousemat/display-3077-1.synapse4").as_slice(),
+        ),
+        (
+            include_bytes!("fixtures/mousemat/display-3078-0.synapse4").as_slice(),
+            include_bytes!("fixtures/mousemat/display-3078-1.synapse4").as_slice(),
+        ),
+        (
+            include_bytes!("fixtures/mousemat/display-3080-0.synapse4").as_slice(),
+            include_bytes!("fixtures/mousemat/display-3080-1.synapse4").as_slice(),
+        ),
+    ];
+    for (model, (display_on, latent_idle)) in SavedMatModel::ALL.into_iter().zip(exports) {
+        let on = import(display_on);
+        let idle = import(latent_idle);
+        assert_eq!(mat(&on).model, model);
+        assert_eq!(mat(&idle).model, model);
+        assert_eq!(
+            mat(&on).switch_off,
+            SavedMatSwitchOff {
+                display_off: true,
+                idle_enabled: false,
+                idle_minutes: 1,
+            }
+        );
+        assert_eq!(
+            mat(&idle).switch_off,
+            SavedMatSwitchOff {
+                display_off: false,
+                idle_enabled: true,
+                idle_minutes: 13,
+            }
+        );
+        let (&device, before) = idle.profile.imported_mats.first_key_value().unwrap();
+        let mut workspace = Workspace::default();
+        let profile = workspace
+            .import_profile(idle.clone(), ImportConflict::Reject)
+            .unwrap();
+        let mut edited = before.clone();
+        edited.switch_off.display_off = true;
+        workspace
+            .edit(WorkspaceEdit::EditSavedMatLighting {
+                profile,
+                device,
+                expected: before.clone(),
+                edited: edited.clone(),
+            })
+            .unwrap();
+        assert_eq!(mat(&workspace.export_profile(profile).unwrap()), &edited);
+        assert_eq!(
+            decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap(),
+            workspace
+        );
+        let mut invalid = edited.clone();
+        invalid.switch_off.idle_minutes = 2;
+        assert!(matches!(
+            workspace.edit(WorkspaceEdit::EditSavedMatLighting {
+                profile,
+                device,
+                expected: edited,
+                edited: invalid,
+            }),
+            Err(WorkspaceError::Invalid(_))
+        ));
+    }
 }
