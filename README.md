@@ -56,6 +56,7 @@ The [0.1.155 release](docs/releases/v0.1.155.md) adds saved profile routing from
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.164](docs/releases/v0.1.164.md) | Saved mouse mat Lighting editor. | Native-matched Tidal rendering for four layouts; physical delivery pending. |
 | [0.1.163](docs/releases/v0.1.163.md) | Saved mouse mat Lighting editor. | Recovered host lighting activation and catalogue default exit reports; physical delivery pending. |
 | [0.1.162](docs/releases/v0.1.162.md) | Saved mouse mat Lighting editor. | Native-matched Static, Breathing and Spectrum host renderer; physical delivery pending. |
 | [0.1.161](docs/releases/v0.1.161.md) | Saved mouse mat Lighting editor. | Original layout and native frame report encoding for seven mat models; physical delivery pending. |

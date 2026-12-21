@@ -13,7 +13,8 @@ use std::{num::NonZeroU8, time::Duration};
 
 pub use crate::host_lighting::BreathingColours;
 use crate::host_lighting::{
-    StartupBlend, blend_rgb, colour_gradient, draw_colour, spectrum_palette,
+    StartupBlend, blend_rgb, spectrum_palette,
+    tidal::{TidalColours, TidalWave},
 };
 
 /// The render interval measured for the wired Basic engine at 25 frames per second.
@@ -136,11 +137,7 @@ pub fn preview_spectrum_cycles<T: PreviewTransport>(
     preview_started_colours(encoder, transport, frames)
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum TidalDirection {
-    Inward,
-    Outward,
-}
+pub use crate::host_lighting::tidal::TidalDirection;
 
 /// Render the wired Quick Effects Tidal wave with two fixed colours.
 pub fn preview_tidal_cycles<T: PreviewTransport>(
@@ -170,37 +167,6 @@ pub fn preview_random_tidal_cycles<T: PreviewTransport>(
     preview_tidal(encoder, transport, TidalColours::Random, direction, count)
 }
 
-const TIDAL_CYCLE_FRAMES: i32 = 5_000 / FRAME_INTERVAL.as_millis() as i32;
-
-#[derive(Clone, Copy)]
-enum TidalColours {
-    Fixed([[u8; 3]; 2]),
-    Random,
-}
-
-impl TidalColours {
-    fn palette(self, state: &mut u32) -> Vec<[u8; 3]> {
-        const OFF: [u8; 3] = [0; 3];
-        let (first, second, stops) = match self {
-            Self::Fixed([first, second]) => (first, second, [10, 25, 60, 75]),
-            Self::Random => (draw_colour(state), draw_colour(state), [15, 30, 65, 70]),
-        };
-        colour_gradient(
-            TIDAL_CYCLE_FRAMES as usize,
-            &[
-                (0, OFF),
-                (stops[0], OFF),
-                (stops[1], first),
-                (40, OFF),
-                (stops[2], OFF),
-                (stops[3], second),
-                (90, OFF),
-                (100, OFF),
-            ],
-        )
-    }
-}
-
 fn preview_tidal<T: PreviewTransport>(
     encoder: &mut Protocol25Encoder,
     transport: &mut T,
@@ -209,52 +175,11 @@ fn preview_tidal<T: PreviewTransport>(
     count: NonZeroU8,
 ) -> Result<PreviewAttempt<T::Error>, PreviewError<T::Error>> {
     // Locations in the measured 7-by-5 render matrix, in USB column order.
-    const PIXELS: [(f64, f64); 3] = [(0.0, 2.0), (6.0, 2.0), (3.0, 0.0)];
-    let cycle = TIDAL_CYCLE_FRAMES;
-    let angle = 160.0_f64.to_radians() as f32;
-    let horizontal = f64::from(angle.cos() * cycle as f32);
-    let vertical = f64::from(angle.sin() * cycle as f32);
-    let width = f64::from(cycle);
-    let offsets = PIXELS.map(|(row, col)| {
-        let projected = ((col - 2.0) / 5.0 * horizontal + (row - 3.0) / 7.0 * vertical).abs();
-        match direction {
-            TidalDirection::Inward => width - projected,
-            TidalDirection::Outward => projected,
-        }
-    });
-    // The effect starts with three phases one width apart. When recycling a
-    // phase, the engine uses the positions already advanced on this tick and
-    // the positions still waiting for their turn.
-    let mut positions = [0, -cycle, -2 * cycle];
-    let mut state = 0;
-    let mut palettes = std::array::from_fn::<_, 3, _>(|_| colours.palette(&mut state));
-    let rows = (0..i32::from(count.get()) * cycle).map(|_| {
-        for wave in 0..positions.len() {
-            positions[wave] += 1;
-            if positions[wave] > 2 * cycle {
-                positions[wave] = positions.into_iter().min().unwrap() - cycle;
-                if matches!(colours, TidalColours::Random) {
-                    palettes[wave] = colours.palette(&mut state);
-                }
-            }
-        }
-        offsets.map(|offset| {
-            positions
-                .iter()
-                .zip(&palettes)
-                .find_map(|(&position, palette)| {
-                    let age = f64::from(position) - offset;
-                    if age <= 0.0 || age > width {
-                        return None;
-                    }
-                    let index = match direction {
-                        TidalDirection::Inward => width - age,
-                        TidalDirection::Outward => age - 1.0,
-                    };
-                    Some(palette[index as usize])
-                })
-                .unwrap_or([0; 3])
-        })
+    const PIXELS: [[u8; 2]; 3] = [[0, 2], [6, 2], [3, 0]];
+    let mut wave = TidalWave::new(7, 5, [3, 2], &PIXELS, colours, direction);
+    let rows = (0..usize::from(count.get()) * wave.cycle()).map(|_| {
+        wave.advance();
+        std::array::from_fn(|pixel| wave.colour(pixel))
     });
     preview_started_rows(encoder, transport, rows)
 }
@@ -425,7 +350,8 @@ fn set<T: PreviewTransport>(
 
 #[cfg(test)]
 mod tests {
-    use super::{BreathingColours, draw_colour};
+    use super::BreathingColours;
+    use crate::host_lighting::draw_colour;
     use serde::Deserialize;
 
     #[test]

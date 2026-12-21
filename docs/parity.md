@@ -765,3 +765,5 @@ The [measured mouse stock defaults](research/mouse-stock-defaults.md) expose 66 
 [Mouse mat uniform renderer](research/mousemat-uniform-renderer.md) shares the recovered Basic engine palette and startup logic with wired Naga previews. A 4 ms polling replay verified 8,357 renderer ticks from seven models and custom-colour or seeded random cases, including full Spectrum cycles on two layouts. Spatial effects, audio meter and physical mat delivery remain in development.
 
 [Mouse mat host activation](research/mousemat-activation.md) reproduces the conditional device-mode setter and initial custom-frame command for all seven model declarations, plus the default-exit builder for the six Chroma class models. Legacy exit behaviour outside that builder, physical delivery and state restoration remain in development.
+
+[Mouse mat Tidal renderer](research/mousemat-tidal.md) matches 8,016 native output ticks across the four multicolumn layouts, both directions and fixed/random colours. The shared calculation retains the recovered geometry-specific cycle lengths. Physical delivery and other spatial and audio effects remain in development.

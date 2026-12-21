@@ -9,6 +9,7 @@ use crate::{
 
 pub mod activation;
 pub mod frame;
+pub mod tidal;
 pub mod uniform;
 
 pub const REPORT_ID: u8 = 0;
