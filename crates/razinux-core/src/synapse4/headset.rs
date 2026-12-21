@@ -39,38 +39,34 @@ impl Synapse4File {
             (None, None, None) => None,
             _ => return Err(invalid("Incomplete saved playback enhancements")),
         };
-        let microphone = if model.supports_saved_microphone() {
-            match (
-                payload.get("micSideTone"),
-                payload.get("micVolumeNormalization"),
-                payload.get("micVoiceClarity"),
-                payload
-                    .get("ambientNoiseReduction")
-                    .or_else(|| payload.get("micAmbientNoiseReduction")),
-            ) {
-                (Some(sidetone), Some(normalisation), Some(voice), Some(noise)) => {
-                    Some(SavedMicrophoneSettings {
-                        sidetone: Enhancement::deserialize(sidetone)
-                            .map_err(invalid)?
-                            .into_saved(),
-                        volume_normalisation: Enhancement::deserialize(normalisation)
-                            .map_err(invalid)?
-                            .into_saved(),
-                        voice_clarity: Enhancement::deserialize(voice)
-                            .map_err(invalid)?
-                            .into_saved(),
-                        noise_reduction: Enhancement::deserialize(noise)
-                            .map_err(invalid)?
-                            .into_saved(),
-                    })
-                }
-                _ => None,
+        let microphone = match (
+            payload.get("micSideTone"),
+            payload.get("micVolumeNormalization"),
+            payload.get("micVoiceClarity"),
+            payload
+                .get("ambientNoiseReduction")
+                .or_else(|| payload.get("micAmbientNoiseReduction")),
+        ) {
+            (Some(sidetone), Some(normalisation), Some(voice), Some(noise)) => {
+                Some(SavedMicrophoneSettings {
+                    sidetone: Enhancement::deserialize(sidetone)
+                        .map_err(invalid)?
+                        .into_saved(),
+                    volume_normalisation: Enhancement::deserialize(normalisation)
+                        .map_err(invalid)?
+                        .into_saved(),
+                    voice_clarity: Enhancement::deserialize(voice)
+                        .map_err(invalid)?
+                        .into_saved(),
+                    noise_reduction: Enhancement::deserialize(noise)
+                        .map_err(invalid)?
+                        .into_saved(),
+                })
             }
-        } else {
-            None
+            _ => None,
         };
         let microphone_equalizer = model
-            .supports_saved_microphone()
+            .supports_saved_microphone_equalizer()
             .then(|| payload.get("micEqualizer"))
             .flatten()
             .and_then(|value| MicrophoneEqualizer::deserialize(value).ok())

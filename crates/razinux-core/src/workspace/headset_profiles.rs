@@ -49,7 +49,7 @@ impl SavedHeadsetModel {
         }
     }
 
-    pub fn supports_saved_microphone(self) -> bool {
+    pub fn supports_saved_microphone_equalizer(self) -> bool {
         !matches!(self, Self::BlackSharkV2Pro2020 | Self::BlackSharkV2Pro2023)
     }
 
@@ -595,11 +595,10 @@ impl ImportedHeadsetProfile {
                 "Invalid imported headset equaliser".into(),
             ));
         }
-        if !self.model.supports_saved_microphone()
-            && (self.microphone.is_some() || self.microphone_equalizer.is_some())
+        if !self.model.supports_saved_microphone_equalizer() && self.microphone_equalizer.is_some()
         {
             return Err(WorkspaceError::Invalid(
-                "Saved microphone controls are unavailable for this model".into(),
+                "Saved microphone equaliser is unavailable for this model".into(),
             ));
         }
         if self

@@ -398,8 +398,14 @@ fn saved_microphone_settings_match_original_writers_and_preserve_playback() {
         include_bytes!("fixtures/headset-microphone-1390.synapse4").as_slice(),
         include_bytes!("fixtures/headset-microphone-1387.synapse4").as_slice(),
         include_bytes!("fixtures/headset-microphone-1325.synapse4").as_slice(),
+        include_bytes!("fixtures/headset-microphone-1320.synapse4").as_slice(),
+        include_bytes!("fixtures/headset-microphone-1365.synapse4").as_slice(),
     ];
-    for ((_, stock, _), output) in REFERENCE.into_iter().zip(outputs) {
+    for ((_, stock, _), output) in REFERENCE
+        .into_iter()
+        .chain(BLACKSHARK_REFERENCE)
+        .zip(outputs)
+    {
         let stock = Synapse4File::from_bytes(stock)
             .unwrap()
             .draft_headset_profile(0)

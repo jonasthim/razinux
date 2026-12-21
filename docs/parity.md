@@ -637,3 +637,5 @@ The [keyboard Game mode transport investigation](research/keyboard-game-mode-tra
 The [BlackShark V2 Pro saved playback EQ investigation](research/blackshark-v2-pro-saved-playback-eq.md) adds both measured generations with their distinct gain ranges. Additional saved audio settings and live endpoint application remain pending.
 
 The [BlackShark V2 Pro playback enhancement investigation](research/blackshark-v2-pro-saved-playback-enhancements.md) adds saved independent playback enhancement controls to both generations. Microphone controls and endpoint application remain pending.
+
+The [BlackShark V2 Pro saved microphone investigation](research/blackshark-v2-pro-saved-microphone.md) adds saved sidetone and microphone enhancements to both generations. Microphone EQ, input sensitivity, actual monitoring and Linux DSP equivalence remain pending.
