@@ -655,3 +655,5 @@ The [BlackShark V3 Pro active noise cancellation investigation](research/blacksh
 The [Kraken V3 family saved playback equaliser investigation](research/kraken-v3-family-saved-playback-eq.md) adds standard and esports EQ banks for three more headsets, with their original renderer ranges and product-specific preset identifiers. Physical audio endpoint application remains pending.
 
 The [Kraken V3 family playback enhancements investigation](research/kraken-v3-family-saved-playback-enhancements.md) adds saved bass boost, sound normalisation and voice clarity for three products with independent switches and levels. Physical DSP application remains pending.
+
+The [Kraken V3 family microphone enhancement investigation](research/kraken-v3-family-saved-microphone-enhancements.md) adds saved sidetone and independent volume normalisation, voice clarity and ambient noise reduction. Physical microphone and DSP application remain pending.

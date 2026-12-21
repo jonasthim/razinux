@@ -90,13 +90,6 @@ impl SavedHeadsetModel {
         )
     }
 
-    pub const fn supports_saved_microphone_enhancements(self) -> bool {
-        !matches!(
-            self,
-            Self::KrakenV3HyperSense | Self::KrakenV3 | Self::KrakenKittyV2Pro
-        )
-    }
-
     pub const fn supports_saved_game_chat_balance(self) -> bool {
         matches!(
             self,
@@ -758,9 +751,11 @@ impl ImportedHeadsetProfile {
                 "Invalid imported headset playback enhancements".into(),
             ));
         }
-        if self.microphone.as_ref().is_some_and(|settings| {
-            !self.model.supports_saved_microphone_enhancements() || !settings.validate(self.model)
-        }) {
+        if self
+            .microphone
+            .as_ref()
+            .is_some_and(|settings| !settings.validate(self.model))
+        {
             return Err(WorkspaceError::Invalid(
                 "Invalid imported headset microphone settings".into(),
             ));

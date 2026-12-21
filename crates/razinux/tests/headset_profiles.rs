@@ -460,10 +460,14 @@ fn saved_microphone_settings_match_original_writers_and_preserve_playback() {
         include_bytes!("fixtures/headset-microphone-1325.synapse4").as_slice(),
         include_bytes!("fixtures/headset-microphone-1320.synapse4").as_slice(),
         include_bytes!("fixtures/headset-microphone-1365.synapse4").as_slice(),
+        include_bytes!("fixtures/headset-microphone-1331.synapse4").as_slice(),
+        include_bytes!("fixtures/headset-microphone-1353.synapse4").as_slice(),
+        include_bytes!("fixtures/headset-microphone-1364.synapse4").as_slice(),
     ];
     for ((model, stock, _), output) in REFERENCE
         .into_iter()
         .chain(BLACKSHARK_REFERENCE)
+        .chain(KRAKEN_REFERENCE)
         .zip(outputs)
     {
         let stock = Synapse4File::from_bytes(stock)
@@ -948,7 +952,7 @@ fn modern_blackshark_game_chat_balance_matches_original_saved_exports() {
 }
 
 #[test]
-fn newly_mapped_kraken_profiles_admit_the_measured_playback_controls() {
+fn newly_mapped_kraken_profiles_admit_the_measured_playback_and_microphone_controls() {
     for (model, stock, _) in KRAKEN_REFERENCE {
         let bundle = Synapse4File::from_bytes(stock)
             .unwrap()
@@ -958,7 +962,7 @@ fn newly_mapped_kraken_profiles_admit_the_measured_playback_controls() {
         assert_eq!(profile.model, model);
         assert!(profile.playback_equalizer.is_some());
         assert!(profile.playback_enhancements.is_some());
-        assert!(profile.microphone.is_none());
+        assert!(profile.microphone.is_some());
         assert!(profile.microphone_equalizer.is_none());
         assert!(profile.game_chat_balance.is_none());
     }
