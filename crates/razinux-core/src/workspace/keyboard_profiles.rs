@@ -236,25 +236,11 @@ impl DigitalKeyboardModel {
     }
 
     pub fn supports_saved_brightness(self) -> bool {
-        !matches!(
-            self,
-            Self::HuntsmanElite
-                | Self::BlackWidowV4Pro75
-                | Self::ProTypeErgo
-                | Self::ReclusaXMini
-                | Self::BlackWidowV475Xbox
-        )
+        !matches!(self, Self::HuntsmanElite | Self::ProTypeErgo)
     }
 
     pub fn supports_saved_effects(self) -> bool {
-        !matches!(
-            self,
-            Self::HuntsmanElite
-                | Self::BlackWidowV4Pro75
-                | Self::ProTypeErgo
-                | Self::ReclusaXMini
-                | Self::BlackWidowV475Xbox
-        )
+        !matches!(self, Self::HuntsmanElite | Self::ProTypeErgo)
     }
 
     pub fn saved_effect_limits(self) -> SavedEffectLimits {
