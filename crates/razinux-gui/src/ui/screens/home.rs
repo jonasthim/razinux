@@ -35,6 +35,7 @@ pub struct HomeState {
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum HomeAction {
     Configure(DeviceId),
+    ConfigureAudio(razinux_core::inventory::UsbParent),
     OpenPerformance(razinux_core::inventory::UsbConnectionId),
     ReadSensitivity(razinux_core::inventory::UsbConnectionId),
     ReadAssignments(razinux_core::inventory::UsbConnectionId),

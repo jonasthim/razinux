@@ -473,3 +473,229 @@ fn both_usb_cards_and_existing_home_actions_fit_the_default_viewport() {
         assert!(minimum.contains_rect(ctx.read_response(egui::Id::unique(id)).unwrap().rect));
     }
 }
+
+#[test]
+fn gear_groups_observed_audio_with_hid_and_opens_stock_settings_for_the_selected_usb_parent() {
+    use eframe::egui::{Event, Id, Key, Modifiers};
+    use razinux_core::{
+        ProfileId,
+        audio_inventory::{PlaybackObservation, PlaybackSink, UsbPlaybackParent},
+        workspace::SavedHeadsetModel,
+    };
+    use razinux_gui::{
+        ui::{
+            screens::profiles::{Dialog, ProfileSource},
+            state::{RailPage, Route},
+        },
+        workspace_connection::ServiceConfig,
+    };
+    use razinux_service::session::Server;
+    use std::{
+        os::unix::fs::DirBuilderExt,
+        path::PathBuf,
+        sync::{Arc, Mutex},
+        thread,
+        time::{Duration, Instant},
+    };
+    struct Private(PathBuf);
+    impl Private {
+        fn new() -> Self {
+            let path = std::env::temp_dir().join(format!("rz-audio-gear-{}", ProfileId::new_v4()));
+            std::fs::DirBuilder::new()
+                .mode(0o700)
+                .create(&path)
+                .unwrap();
+            Self(path)
+        }
+    }
+    impl Drop for Private {
+        fn drop(&mut self) {
+            let _ = std::fs::remove_dir_all(&self.0);
+        }
+    }
+    fn parent(handle: u128, product: u16, name: &str) -> UsbParent {
+        let HidAssociation::Usb { parent, .. } = usb_endpoints(handle, product, name, &[0])
+            .pop()
+            .unwrap()
+            .association
+        else {
+            unreachable!()
+        };
+        parent
+    }
+    fn sink(serial: u64, parent: UsbParent, stereo: bool) -> PlaybackSink {
+        PlaybackSink {
+            serial,
+            node_name: format!("fixture-audio-{serial}"),
+            stereo,
+            usb: Some(UsbPlaybackParent {
+                alsa_card: parent.generation.inode as u32,
+                pipewire_device_serial: parent.generation.inode + 100,
+                parent,
+            }),
+        }
+    }
+    let first = parent(1, 0x0532, "Fixture wired speaker");
+    let second = parent(2, 0x0532, "Fixture second speaker");
+    let variant = parent(3, 0x05a3, "Fixture other variant");
+    let unknown = parent(4, 0xffff, "Fixture unknown audio");
+    let mut foreign = parent(5, 0x0532, "Other vendor audio");
+    foreign.vendor_id = 0x046d;
+    let observed = Arc::new(Mutex::new(PlaybackObservation {
+        graph_cookie: 8,
+        sinks: vec![
+            sink(101, first.clone(), true),
+            sink(105, first.clone(), false),
+            sink(102, second.clone(), true),
+            sink(103, variant, true),
+            sink(104, unknown, false),
+            sink(106, foreign, true),
+        ],
+    }));
+    let read = Arc::clone(&observed);
+    let runtime = Private::new();
+    let state = Private::new();
+    let server = Server::bind_state(&runtime.0, &state.0)
+        .unwrap()
+        .with_audio_playback_reader(move || Ok(read.lock().unwrap().clone()));
+    let shutdown = server.shutdown_handle();
+    let worker = thread::spawn(move || server.run());
+    let mut view = view(InventoryPhase::Ready, true);
+    view.endpoints = usb_endpoints(1, 0x0532, "Fixture wired speaker", &[0]);
+    view.status.endpoints = 1;
+    let mut app = DesktopApp::native(Box::new(Fixed(view)));
+    app.configure_native_service(ServiceConfig {
+        runtime: runtime.0.clone(),
+        state: state.0.clone(),
+        executable: PathBuf::from("/unused/razinux"),
+        devices: false,
+    });
+    let ctx = egui::Context::default();
+    DesktopApp::configure(&ctx);
+    ctx.enable_accesskit();
+    let frame = |app: &mut DesktopApp, focus: Option<Id>| -> Vec<String> {
+        if let Some(id) = focus {
+            ctx.memory_mut(|memory| memory.request_focus(id));
+        }
+        let mut output = ctx.run_ui(
+            RawInput {
+                screen_rect: Some(egui::Rect::from_min_size(
+                    egui::Pos2::ZERO,
+                    theme::WINDOW_SIZE.into(),
+                )),
+                events: focus
+                    .map(|_| Event::Key {
+                        key: Key::Enter,
+                        physical_key: Some(Key::Enter),
+                        pressed: true,
+                        repeat: false,
+                        modifiers: Modifiers::NONE,
+                    })
+                    .into_iter()
+                    .collect(),
+                ..Default::default()
+            },
+            |ui| app.show(ui),
+        );
+        let labels = output
+            .platform_output
+            .accesskit_update
+            .as_ref()
+            .map(|tree| {
+                tree.nodes
+                    .iter()
+                    .filter_map(|(_, node)| node.value().or(node.label()))
+                    .map(str::to_owned)
+                    .collect()
+            })
+            .unwrap_or_default();
+        output.textures_delta.clear();
+        labels
+    };
+    let wait = |app: &mut DesktopApp, target: &str| {
+        let deadline = Instant::now() + Duration::from_secs(8);
+        loop {
+            let labels = frame(app, None);
+            if labels.iter().any(|label| label.contains(target)) {
+                break labels;
+            }
+            assert!(Instant::now() < deadline, "missing {target}: {labels:?}");
+            thread::sleep(Duration::from_millis(30));
+        }
+    };
+    let labels = wait(&mut app, "4 audio playback devices");
+    assert!(
+        labels
+            .iter()
+            .any(|label| label.contains("4 USB connections"))
+    );
+    assert!(
+        labels
+            .iter()
+            .any(|label| label == "USB audio · 2 playback sinks · 1 stereo")
+    );
+    assert_eq!(
+        labels
+            .iter()
+            .filter(|label| label.as_str() == "Configure audio")
+            .count(),
+        3
+    );
+    assert!(
+        !labels
+            .iter()
+            .any(|label| label.contains("Other vendor audio"))
+    );
+    frame(
+        &mut app,
+        Some(Id::unique(("native-configure-audio", &second.generation))),
+    );
+    assert_eq!(app.route, Route::Page(RailPage::Profiles));
+    let Some(Dialog::New { name, source, .. }) = &mut app.profile_pages.dialog else {
+        panic!("expected a new audio profile form");
+    };
+    assert_eq!(
+        *source,
+        ProfileSource::AudioDefaults(SavedHeadsetModel::LeviathanV2)
+    );
+    *name = "Gear speaker".into();
+    for _ in 0..3 {
+        frame(&mut app, None);
+    }
+    frame(&mut app, Some(Id::unique("profile-confirm")));
+    let (profile, device) = match app.route {
+        Route::SavedHeadsetAudio(profile, device) => (profile, device),
+        route => panic!("unexpected route {route:?}"),
+    };
+    assert_eq!(app.workspace.profiles.len(), 1);
+    for _ in 0..3 {
+        frame(&mut app, None);
+    }
+    frame(
+        &mut app,
+        Some(
+            Id::unique(("saved-headset-audio", profile, device))
+                .with("audio-page-selector")
+                .with(2usize),
+        ),
+    );
+    wait(&mut app, "fixture-audio-102");
+    observed
+        .lock()
+        .unwrap()
+        .sinks
+        .retain(|sink| sink.serial != 102);
+    wait(&mut app, "Waiting for the selected USB speaker");
+    app.navigate(Route::Page(RailPage::Gear));
+    wait(&mut app, "3 audio playback devices");
+    frame(
+        &mut app,
+        Some(Id::unique(("native-configure-audio", &first.generation))),
+    );
+    assert_eq!(app.route, Route::SavedHeadsetAudio(profile, device));
+    assert_eq!(app.workspace.profiles.len(), 1);
+    wait(&mut app, "fixture-audio-101");
+    drop(app);
+    shutdown.stop().unwrap();
+    worker.join().unwrap().unwrap();
+}

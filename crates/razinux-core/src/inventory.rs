@@ -32,6 +32,13 @@ pub struct UsbParent {
     pub product: Option<String>,
 }
 impl UsbParent {
+    /// A kernel USB generation identifies a connection independently of display text.
+    pub fn same_connection(&self, other: &Self) -> bool {
+        self.vendor_id == other.vendor_id
+            && self.product_id == other.product_id
+            && self.generation == other.generation
+    }
+
     pub fn is_valid(&self) -> bool {
         let generation = &self.generation;
         generation.inode != 0

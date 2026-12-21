@@ -11,7 +11,7 @@ use razinux_audio::{
     LEVIATHAN_REFERENCE_SOURCE_LIMIT, LeviathanEqConfig, import_leviathan_reference,
 };
 use razinux_core::{
-    audio_inventory::PlaybackObservation,
+    audio_inventory::{PlaybackObservation, UsbPlaybackDevice},
     inventory::UsbParent,
     ipc::{
         EqualizerRoutePhase, EqualizerRouteStatus, LeviathanStereoRouteRequest,
@@ -157,6 +157,7 @@ pub(crate) struct Control {
     picker: Option<(Picker, PathBuf)>,
     importer: Option<atomic_files::Job>,
     pub selected: Option<Target>,
+    gear_parent: Option<UsbParent>,
     pub message: Option<Result<String, String>>,
 }
 
@@ -210,14 +211,27 @@ impl Control {
             .is_none_or(|(at, _)| at.elapsed() >= REFRESH);
         if !self.busy() && !self.read.pending() && due {
             let path = reference_path(config);
+            let route_config = config.clone();
             self.read
-                .start_with((), config, "speaker-playback", move |client, _| {
-                    let route = client
-                        .observe_equalizer()
-                        .map_err(|error| error.to_string());
+                .start_with((), config, "speaker-playback", move |client, cancelled| {
                     let observed = client
                         .observe_audio_playback()
                         .map_err(|error| error.to_string());
+                    // A failed observation invalidates the session. Reconnect for the
+                    // independent resident route status instead of reporting a stale error.
+                    let route = if observed.is_ok() {
+                        client
+                            .observe_equalizer()
+                            .map_err(|error| error.to_string())
+                    } else {
+                        route_config
+                            .connect_existing_cancellable(cancelled)
+                            .and_then(|mut client| {
+                                client
+                                    .observe_equalizer()
+                                    .map_err(|error| error.to_string())
+                            })
+                    };
                     Ok(Snapshot {
                         observed,
                         route,
@@ -246,6 +260,48 @@ impl Control {
         }
     }
 
+    pub fn gear_devices(&self) -> Vec<UsbPlaybackDevice> {
+        self.current()
+            .and_then(|snapshot| snapshot.observed.as_ref().ok())
+            .map(PlaybackObservation::razer_usb_devices)
+            .unwrap_or_default()
+    }
+
+    pub fn refresh_gear(&mut self) {
+        self.read.clear();
+        self.snapshot = None;
+    }
+
+    pub fn restrict_to_gear_parent(&mut self, parent: UsbParent) {
+        self.gear_parent = Some(parent);
+        self.selected = None;
+    }
+
+    pub fn clear_gear_parent(&mut self) {
+        if self.gear_parent.take().is_some() {
+            self.selected = None;
+        }
+    }
+
+    pub fn gear_parent_selected(&self) -> bool {
+        self.gear_parent.is_some()
+    }
+
+    pub fn gear_connection(&self) -> Option<bool> {
+        let parent = self.gear_parent.as_ref()?;
+        Some(
+            self.current()
+                .and_then(|snapshot| snapshot.observed.as_ref().ok())
+                .is_some_and(|observed| {
+                    observed.sinks.iter().any(|sink| {
+                        sink.usb
+                            .as_ref()
+                            .is_some_and(|usb| usb.parent.same_connection(parent))
+                    })
+                }),
+        )
+    }
+
     pub fn targets(&mut self, product_id: u16) -> Vec<(Target, String)> {
         let Some(snapshot) = self.current() else {
             return Vec::new();
@@ -253,7 +309,10 @@ impl Control {
         let Ok(observed) = &snapshot.observed else {
             return Vec::new();
         };
-        let choices = Target::matching(observed, product_id);
+        let mut choices = Target::matching(observed, product_id);
+        if let Some(parent) = &self.gear_parent {
+            choices.retain(|(target, _)| target.parent.same_connection(parent));
+        }
         if !choices
             .iter()
             .any(|(target, _)| Some(target) == self.selected.as_ref())
@@ -342,6 +401,10 @@ impl Control {
                 .zip(self.current())
                 .is_some_and(|(target, snapshot)| {
                     target.parent.product_id == intent.product_id
+                        && self
+                            .gear_parent
+                            .as_ref()
+                            .is_none_or(|parent| target.parent.same_connection(parent))
                         && snapshot.route.is_ok()
                         && snapshot.observed.as_ref().is_ok_and(|observed| {
                             observed.contains_usb_leviathan_target(

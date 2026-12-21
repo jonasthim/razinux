@@ -64,7 +64,7 @@ pub(super) enum AfterCommit {
     },
     SavedKeyboardSettings(razinux_core::ProfileId, DeviceId),
     SavedHeadsetAudio(razinux_core::ProfileId, DeviceId),
-    OpenPreset(Route),
+    OpenPreset(Route, Option<razinux_core::inventory::UsbParent>),
     #[cfg(feature = "naga-side-button-editor")]
     SideButtonSave(super::native_side_button_actions::SavedKeyCommit),
     Edit,
@@ -378,7 +378,22 @@ impl DesktopApp {
             } else {
                 return Err(WorkspaceError::Missing.into());
             };
-            AfterCommit::OpenPreset(route)
+            let gear_parent = if let Route::SavedHeadsetAudio(_, entry) = route {
+                let model = saved
+                    .imported_headsets
+                    .get(&entry)
+                    .map(|headset| headset.model);
+                self.gear_audio_origin
+                    .as_ref()
+                    .filter(|(epoch, parent)| {
+                        *epoch == self.profile_pages.epoch
+                            && razinux_core::audio_inventory::saved_usb_audio_model(parent) == model
+                    })
+                    .map(|(_, parent)| parent.clone())
+            } else {
+                None
+            };
+            AfterCommit::OpenPreset(route, gear_parent)
         } else {
             AfterCommit::Edit
         };
@@ -630,9 +645,13 @@ impl DesktopApp {
                 }
             }
             AfterCommit::Edit => self.refresh_idle_drafts(),
-            AfterCommit::OpenPreset(route) => {
+            AfterCommit::OpenPreset(route, gear_parent) => {
                 if self.route == Route::Page(RailPage::Profiles) {
-                    self.navigate(route);
+                    if let Some(parent) = gear_parent {
+                        self.open_saved_audio_from_gear(route, parent);
+                    } else {
+                        self.navigate(route);
+                    }
                 }
             }
             AfterCommit::SavedHeadsetAudio(profile, device) => {

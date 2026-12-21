@@ -3,81 +3,15 @@
 //! The two source layouts are pinned by complete archive hashes. No executable is
 //! loaded or run, and no vendor configuration is bundled in Razinux.
 use crate::LeviathanEqConfig;
+use crate::reference_archive::{Pin, ReferenceImportError, cabinet_member, zip_member};
 use base64::{Engine, engine::general_purpose::STANDARD};
 use flate2::read::GzDecoder;
-use sha2::{Digest, Sha256};
-use std::io::{Cursor, Read};
 
 pub const LEVIATHAN_REFERENCE_SOURCE_LIMIT: usize = 66_242_704;
 pub(super) const EMBEDDED_CONFIGURATION_BYTES: usize = 76_594;
 pub(super) const EMBEDDED_CONFIGURATION_SHA256: &str =
     "cc96fd9f2574f195c69dc57b01f6da5fe9c15decf1fb1e89351cd3b923c4a129";
 const ENCODED_CONFIGURATION_BYTES: usize = 25_844;
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum ReferenceImportError {
-    UnsupportedSource,
-    InvalidStage(&'static str),
-}
-
-impl std::fmt::Display for ReferenceImportError {
-    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::UnsupportedSource => {
-                formatter.write_str("Unverified Leviathan driver or speaker configuration")
-            }
-            Self::InvalidStage(stage) => {
-                write!(formatter, "Invalid Leviathan reference archive at {stage}")
-            }
-        }
-    }
-}
-
-impl std::error::Error for ReferenceImportError {}
-
-#[derive(Clone, Copy)]
-struct Pin {
-    size: usize,
-    sha256: &'static str,
-}
-
-impl Pin {
-    const fn new(size: usize, sha256: &'static str) -> Self {
-        Self { size, sha256 }
-    }
-
-    fn matches(self, data: &[u8]) -> bool {
-        data.len() == self.size && format!("{:x}", Sha256::digest(data)) == self.sha256
-    }
-
-    fn range<'a>(
-        self,
-        data: &'a [u8],
-        offset: usize,
-        stage: &'static str,
-    ) -> Result<&'a [u8], ReferenceImportError> {
-        let end = offset
-            .checked_add(self.size)
-            .ok_or(ReferenceImportError::InvalidStage(stage))?;
-        let bytes = data
-            .get(offset..end)
-            .filter(|bytes| self.matches(bytes))
-            .ok_or(ReferenceImportError::InvalidStage(stage))?;
-        Ok(bytes)
-    }
-
-    fn read(self, reader: impl Read, stage: &'static str) -> Result<Vec<u8>, ReferenceImportError> {
-        let mut bytes = Vec::with_capacity(self.size);
-        reader
-            .take(self.size as u64 + 1)
-            .read_to_end(&mut bytes)
-            .map_err(|_| ReferenceImportError::InvalidStage(stage))?;
-        if !self.matches(&bytes) {
-            return Err(ReferenceImportError::InvalidStage(stage));
-        }
-        Ok(bytes)
-    }
-}
 
 struct InstallerLayout {
     installer: Pin,
@@ -163,34 +97,6 @@ const PRODUCTS: [InstallerLayout; 2] = [
     },
 ];
 
-fn cabinet_member(
-    bytes: &[u8],
-    name: &str,
-    pin: Pin,
-    stage: &'static str,
-) -> Result<Vec<u8>, ReferenceImportError> {
-    let mut cabinet = cab::Cabinet::new(Cursor::new(bytes))
-        .map_err(|_| ReferenceImportError::InvalidStage(stage))?;
-    let reader = cabinet
-        .read_file(name)
-        .map_err(|_| ReferenceImportError::InvalidStage(stage))?;
-    pin.read(reader, stage)
-}
-
-fn zip_member(
-    bytes: &[u8],
-    name: &str,
-    pin: Pin,
-    stage: &'static str,
-) -> Result<Vec<u8>, ReferenceImportError> {
-    let mut archive = zip::ZipArchive::new(Cursor::new(bytes))
-        .map_err(|_| ReferenceImportError::InvalidStage(stage))?;
-    let reader = archive
-        .by_name(name)
-        .map_err(|_| ReferenceImportError::InvalidStage(stage))?;
-    pin.read(reader, stage)
-}
-
 impl InstallerLayout {
     fn extract_utility(&self, input: &[u8]) -> Result<Vec<u8>, ReferenceImportError> {
         let embedded = self.embedded_installer.range(
@@ -256,6 +162,7 @@ pub fn import_leviathan_reference(bytes: &[u8]) -> Result<Vec<u8>, ReferenceImpo
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::io::Cursor;
 
     #[test]
     fn rejects_unverified_driver_and_truncated_resource() {

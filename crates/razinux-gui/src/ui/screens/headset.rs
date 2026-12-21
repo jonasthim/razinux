@@ -560,9 +560,11 @@ pub(crate) fn show_live_playback(
         if choices.is_empty() {
             hint(
                 ui,
-                control
-                    .observation_error()
-                    .unwrap_or("Waiting for a matching connected stereo speaker."),
+                control.observation_error().unwrap_or(if control.gear_parent_selected() {
+                    "Waiting for the selected USB speaker. Return to Gear to choose another connection."
+                } else {
+                    "Waiting for a matching connected stereo speaker."
+                }),
             );
         } else {
             let options: Vec<_> = choices

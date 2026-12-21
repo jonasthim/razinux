@@ -465,6 +465,8 @@ pub fn build(input: &Build) -> io::Result<Vec<PathBuf>> {
             "Local import of verified Leviathan V2 speaker configuration from official driver installers",
             "Desktop Leviathan V2 saved stereo playback device selection and explicit application",
             "Create local audio profiles from twenty measured headset and speaker stock configurations",
+            "Gear USB playback discovery and saved audio configuration for driver-identified models",
+            "Local import of verified BlackShark V2 Pro headphone configuration from both official driver installers",
         ],
         "rustc": input.toolchain.version,
         "third_party_packages": count,

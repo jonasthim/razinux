@@ -52,6 +52,8 @@ The [0.1.141 release](docs/releases/v0.1.141.md) consolidates five milestones wi
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.143](docs/releases/v0.1.143.md) | Import the verified BlackShark V2 Pro headphone configuration from either pinned driver installer using the Rust CLI. | The 2020 and 2023 middleware playback routes include different hardware operations. |
+| [0.1.142](docs/releases/v0.1.142.md) | Gear groups Razer USB audio playback sinks with the matching HID parent and opens measured saved audio settings for nine driver-identified USB product IDs. | Private desktop/service and Linux metadata verification; physical headset and speaker application pending. |
 | [0.1.141](docs/releases/v0.1.141.md) | Retire an idle older resident before using the imported Leviathan speaker reference. | Resident protocol 186. |
 | [0.1.140](docs/releases/v0.1.140.md) | Create saved audio profiles from measured stock settings for twenty headsets and speakers without a Synapse import. | Physical device application follows each model’s measured capabilities. |
 | [0.1.139](docs/releases/v0.1.139.md) | Desktop Leviathan V2 saved stereo playback device selection, local reference import, Apply to device and Stop processing. | Private desktop/service trial verified; physical speakers and spatial rendering pending. |

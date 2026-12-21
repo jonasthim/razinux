@@ -70,6 +70,7 @@ pub struct DesktopApp {
     native_service: Option<crate::workspace_connection::ServiceConfig>,
     foreground: crate::native_foreground::Read,
     leviathan_playback: crate::native_leviathan::Control,
+    gear_audio_origin: Option<(u64, razinux_core::inventory::UsbParent)>,
     native_recording_open: bool,
     native_recording_focus: bool,
     native_macro_navigation: Option<Route>,
@@ -154,6 +155,7 @@ impl DesktopApp {
             naga_assignment: None,
             native_service: None,
             leviathan_playback: Default::default(),
+            gear_audio_origin: None,
             foreground: Default::default(),
             native_recording_open: false,
             native_recording_focus: false,
@@ -275,6 +277,7 @@ impl DesktopApp {
         use crate::ui::screens::home::HomeAction;
         match action {
             HomeAction::Configure(id) => self.navigate(Route::Device(id, DeviceSection::Overview)),
+            HomeAction::ConfigureAudio(parent) => self.open_audio_from_gear(parent),
             HomeAction::OpenPerformance(id) => {
                 #[cfg(feature = "keyboard-onboard-key-write-lab")]
                 if self.keyboard_slot_connected(id) {
@@ -418,6 +421,7 @@ impl DesktopApp {
             HomeAction::Back => self.navigate(Route::Page(RailPage::Gear)),
             HomeAction::CheckAgain => self.home.setup = Some(self.backend.setup_checks()),
             HomeAction::Rescan => {
+                self.leviathan_playback.refresh_gear();
                 self.native_receiver_links.clear();
                 self.retry_initial_workspace_load();
                 let (kind, title, message) = match self.backend.rescan() {
@@ -564,6 +568,8 @@ impl DesktopApp {
                 draft.dismiss_editor();
             }
             self.gear_saved_mouse = None;
+            self.gear_audio_origin = None;
+            self.leviathan_playback.clear_gear_parent();
             if route == Route::Page(RailPage::Settings) {
                 self.login_startup.refresh();
             }
@@ -792,7 +798,14 @@ impl DesktopApp {
         if action.search {
             self.open_search();
         }
-        if let Some(route) = chrome::rail(ui, window, self.route) {
+        let rail_route = if matches!(self.route, Route::SavedHeadsetAudio(..))
+            && self.leviathan_playback.gear_parent_selected()
+        {
+            Route::Page(RailPage::Gear)
+        } else {
+            self.route
+        };
+        if let Some(route) = chrome::rail(ui, window, rail_route) {
             self.navigate(route);
         }
         let devices = self.backend.devices();
@@ -1052,14 +1065,22 @@ impl DesktopApp {
                     .find(|p| Some(p.id) == self.workspace.active_profile)
                     .map_or("No profile", |p| p.name.as_str());
                 if let Some(inventory) = self.backend.inventory() {
+                    if let Some(config) = self.native_service.as_ref() {
+                        self.leviathan_playback.refresh(config, ui.ctx());
+                    }
+                    let audio = self.leviathan_playback.gear_devices();
                     crate::ui::screens::home::native::show(
                         ui,
                         content,
-                        inventory,
-                        profile,
+                        crate::ui::screens::home::native::GearSource {
+                            view: inventory,
+                            profile,
+                            audio: &audio,
+                            audio_error: self.leviathan_playback.observation_error(),
+                            config: self.native_service.as_ref(),
+                        },
                         &mut self.native_dpi,
                         &mut self.native_receiver_links,
-                        self.native_service.as_ref(),
                     )
                 } else {
                     crate::ui::screens::home::show(ui, content, &mut self.home.view, &gear, profile)

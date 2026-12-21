@@ -5,6 +5,7 @@ use crate::{
     native_receiver_links::{ReceiverLink, ReceiverLinks},
     workspace_connection::ServiceConfig,
 };
+use razinux_core::audio_inventory::{UsbPlaybackDevice, saved_usb_audio_model};
 use razinux_core::inventory::{
     HidAssociation, HidTransport, InventoryPhase, InventoryView, NAGA_PRO_RECEIVER_PID,
     UsbConnection,
@@ -33,15 +34,27 @@ fn shows_as_receiver(connection: &UsbConnection, link: ReceiverLink) -> bool {
     connection.parent.product_id == NAGA_PRO_RECEIVER_PID && link != ReceiverLink::Active
 }
 
+pub(crate) struct GearSource<'a> {
+    pub view: &'a InventoryView,
+    pub profile: &'a str,
+    pub audio: &'a [UsbPlaybackDevice],
+    pub audio_error: Option<&'a str>,
+    pub config: Option<&'a ServiceConfig>,
+}
+
 pub(crate) fn show(
     ui: &mut Ui,
     content: Rect,
-    view: &InventoryView,
-    profile: &str,
+    source: GearSource<'_>,
     dpi: &mut DpiRead,
     receiver_links: &mut ReceiverLinks,
-    config: Option<&ServiceConfig>,
 ) -> Option<HomeAction> {
+    let GearSource {
+        view,
+        profile,
+        config,
+        ..
+    } = source;
     let page = content.shrink2(Vec2::new(m::FULL_PAGE_PAD_X, m::PAGE_PAD_Y));
     let mut action = None;
     let connections = view.usb_connections();
@@ -65,7 +78,7 @@ pub(crate) fn show(
                 })
             })
     });
-    let counts = counts(view, connections.as_ref().map(Vec::len).ok());
+    let counts = counts(view, connections.as_deref().ok(), source.audio);
     label(
         ui,
         Id::unique("home-title"),
@@ -148,12 +161,11 @@ pub(crate) fn show(
         .show(&mut pane, |ui| {
             if let Some(read) = contents(
                 ui,
-                view,
+                &source,
                 connections.as_deref().ok(),
                 &counts,
                 dpi,
                 receiver_links,
-                ready && config.is_some(),
             ) {
                 action = Some(read);
             }
@@ -194,13 +206,28 @@ pub(crate) fn show(
     action
 }
 
-fn counts(view: &InventoryView, connections: Option<usize>) -> String {
+fn counts(
+    view: &InventoryView,
+    connections: Option<&[UsbConnection]>,
+    audio: &[UsbPlaybackDevice],
+) -> String {
     let interfaces = view.endpoints.len();
     let usb = match connections {
-        Some(count) => format!(
-            "{count} USB connection{}",
-            if count == 1 { "" } else { "s" }
-        ),
+        Some(connections) => {
+            let count = connections.len()
+                + audio
+                    .iter()
+                    .filter(|device| {
+                        !connections
+                            .iter()
+                            .any(|connection| connection.parent.same_connection(&device.parent))
+                    })
+                    .count();
+            format!(
+                "{count} USB connection{}",
+                if count == 1 { "" } else { "s" }
+            )
+        }
         None => "USB grouping unavailable".into(),
     };
     let mut summary = format!(
@@ -215,17 +242,27 @@ fn counts(view: &InventoryView, connections: Option<usize>) -> String {
     if unresolved != 0 {
         summary.push_str(&format!(" · {unresolved} unresolved"));
     }
+    if !audio.is_empty() {
+        let count = audio.len();
+        summary.push_str(&format!(
+            " · {count} audio playback device{}",
+            if count == 1 { "" } else { "s" }
+        ));
+    }
     summary
 }
 fn contents(
     ui: &mut Ui,
-    view: &InventoryView,
+    source: &GearSource<'_>,
     connections: Option<&[UsbConnection]>,
     counts: &str,
     dpi: &DpiRead,
     receiver_links: &ReceiverLinks,
-    can_read: bool,
 ) -> Option<HomeAction> {
+    let view = source.view;
+    let audio = source.audio;
+    let can_read = view.status.phase == InventoryPhase::Ready && source.config.is_some();
+    let can_audio = source.config.is_some();
     let mut action = None;
     ui.spacing_mut().item_spacing.y = theme::GAP;
     match view.status.phase {
@@ -280,7 +317,9 @@ fn contents(
                 );
             });
         }
-        InventoryPhase::Ready if view.endpoints.is_empty() => {
+        InventoryPhase::Ready
+            if view.endpoints.is_empty() && audio.is_empty() && source.audio_error.is_none() =>
+        {
             w::card(ui, |ui| {
                 paragraph(
                     ui,
@@ -297,6 +336,16 @@ fn contents(
             });
         }
         _ => {}
+    }
+    if view.status.phase == InventoryPhase::Ready
+        && let Some(error) = source.audio_error
+    {
+        paragraph(
+            ui,
+            &format!("Audio playback discovery: {}", escaped(error)),
+            FontRole::Hint,
+            theme::MUTED,
+        );
     }
     if let Some(age) = view.status.observed_ago_ms {
         let heading = if view.status.phase == InventoryPhase::Unavailable {
@@ -346,12 +395,18 @@ fn contents(
                     .push_id(connection.handle, |ui| {
                         usb_device(
                             ui,
-                            connection,
-                            alternate,
+                            UsbCard {
+                                connection,
+                                alternate,
+                                link,
+                                audio: audio.iter().find(|device| {
+                                    device.parent.same_connection(&connection.parent)
+                                }),
+                            },
                             dpi,
-                            link,
                             receiver_links,
                             can_read,
+                            can_audio,
                         )
                     })
                     .inner
@@ -370,12 +425,18 @@ fn contents(
                                 .push_id(connection.handle, |ui| {
                                     usb_device(
                                         ui,
-                                        connection,
-                                        None,
+                                        UsbCard {
+                                            connection,
+                                            alternate: None,
+                                            link,
+                                            audio: audio.iter().find(|device| {
+                                                device.parent.same_connection(&connection.parent)
+                                            }),
+                                        },
                                         dpi,
-                                        link,
                                         receiver_links,
                                         can_read,
+                                        can_audio,
                                     )
                                 })
                                 .inner
@@ -400,17 +461,46 @@ fn contents(
             }
         }
     }
+    for device in audio.iter().filter(|device| {
+        !connections.is_some_and(|connections| {
+            connections
+                .iter()
+                .any(|connection| connection.parent.same_connection(&device.parent))
+        })
+    }) {
+        if let Some(selected) = ui
+            .push_id(&device.parent.generation, |ui| {
+                audio_device(ui, device, can_audio)
+            })
+            .inner
+        {
+            action = Some(selected);
+        }
+    }
     action
 }
+
+struct UsbCard<'a> {
+    connection: &'a UsbConnection,
+    alternate: Option<&'a UsbConnection>,
+    link: ReceiverLink,
+    audio: Option<&'a UsbPlaybackDevice>,
+}
+
 fn usb_device(
     ui: &mut Ui,
-    connection: &UsbConnection,
-    alternate: Option<&UsbConnection>,
+    card: UsbCard<'_>,
     dpi: &DpiRead,
-    link: ReceiverLink,
     receiver_links: &ReceiverLinks,
     can_read: bool,
+    can_audio: bool,
 ) -> Option<HomeAction> {
+    let UsbCard {
+        connection,
+        alternate,
+        link,
+        audio,
+    } = card;
     w::card(ui, |ui| {
         let name = connection
             .parent
@@ -429,7 +519,9 @@ fn usb_device(
         field(ui, &name, FontRole::SectionHeading, theme::TEXT);
         let action = ui
             .horizontal_wrapped(|ui| {
-                let support = if configurable {
+                let support = if configurable
+                    || audio.is_some_and(|device| saved_usb_audio_model(&device.parent).is_some())
+                {
                     Support::PartlyMapped
                 } else {
                     Support::RecognisedOnly
@@ -443,6 +535,10 @@ fn usb_device(
                         ReceiverLink::Unknown => "Mouse link unknown",
                     };
                     w::badge(ui, label, w::BadgeKind::Muted);
+                }
+                let audio_action = audio.and_then(|device| configure_audio(ui, device, can_audio));
+                if audio_action.is_some() {
+                    return audio_action;
                 }
                 if receiver_only {
                     if link != ReceiverLink::Inactive {
@@ -530,6 +626,9 @@ fn usb_device(
             }
         }
         connection_summary(ui, connection);
+        if let Some(audio) = audio {
+            audio_summary(ui, audio);
+        }
         w::details(
             ui,
             Id::unique(("native-usb-details", connection.handle)),
@@ -550,6 +649,77 @@ fn usb_device(
     })
     .inner
 }
+fn audio_device(ui: &mut Ui, device: &UsbPlaybackDevice, can_audio: bool) -> Option<HomeAction> {
+    w::card(ui, |ui| {
+        let model = saved_usb_audio_model(&device.parent);
+        let name = model
+            .map(|model| model.name())
+            .or(device.parent.product.as_deref())
+            .filter(|name| !name.is_empty())
+            .unwrap_or("Razer USB audio device");
+        field(ui, &escaped(name), FontRole::SectionHeading, theme::TEXT);
+        let action = ui
+            .horizontal_wrapped(|ui| {
+                let support = if model.is_some() {
+                    Support::PartlyMapped
+                } else {
+                    Support::RecognisedOnly
+                };
+                let (label, kind) = support_label(support);
+                w::badge(ui, label, kind);
+                configure_audio(ui, device, can_audio)
+            })
+            .inner;
+        field(
+            ui,
+            &format!(
+                "{:04x}:{:04x} · USB",
+                device.parent.vendor_id, device.parent.product_id
+            ),
+            FontRole::Mono,
+            theme::MUTED,
+        );
+        audio_summary(ui, device);
+        action
+    })
+    .inner
+}
+
+fn configure_audio(ui: &mut Ui, device: &UsbPlaybackDevice, enabled: bool) -> Option<HomeAction> {
+    saved_usb_audio_model(&device.parent)?;
+    let label = "Configure audio";
+    let rect = ui
+        .allocate_exact_size(
+            Vec2::new(w::button_width(ui, label), theme::CONTROL_HEIGHT),
+            egui::Sense::hover(),
+        )
+        .0;
+    w::button(
+        ui,
+        Id::unique(("native-configure-audio", &device.parent.generation)),
+        rect,
+        label,
+        w::ButtonKind::Normal,
+        enabled,
+    )
+    .clicked()
+    .then(|| HomeAction::ConfigureAudio(device.parent.clone()))
+}
+
+fn audio_summary(ui: &mut Ui, device: &UsbPlaybackDevice) {
+    let sinks = device.sink_count;
+    field(
+        ui,
+        &format!(
+            "USB audio · {sinks} playback sink{} · {} stereo",
+            if sinks == 1 { "" } else { "s" },
+            device.stereo_sinks
+        ),
+        FontRole::Mono,
+        theme::MUTED,
+    );
+}
+
 fn connection_summary(ui: &mut Ui, connection: &UsbConnection) {
     let transport = if connection.parent.product_id == NAGA_PRO_RECEIVER_PID {
         Connection::Dongle
