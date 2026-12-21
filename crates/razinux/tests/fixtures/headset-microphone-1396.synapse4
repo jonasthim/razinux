@@ -1,0 +1,12 @@
+{
+  "productId": 1396,
+  "deviceName": "Razer Barracuda X Chroma",
+  "category": "AUDIO",
+  "profiles": [
+    {
+      "name": "Stock 1396",
+      "payload": "eyJndWlkIjoiZml4dHVyZS0xMzk2IiwibmFtZSI6IlN0b2NrIDEzOTYiLCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjUwfSwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJxdWlja0VmZmVjdHMiOnsic2VsZWN0ZWRFZmZlY3RJZCI6MTN9LCJwb3dlclNhdmluZyI6eyJpc0VuYWJsZWQiOnRydWUsInZhbHVlIjoxNX0sIm1pY1NpZGVUb25lIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjI1fSwibWljVm9sdW1lIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjc1fX0=",
+      "hash": "6c618407529cc5189fe3fc3879e7659c"
+    }
+  ]
+}

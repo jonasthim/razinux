@@ -1601,3 +1601,64 @@ fn barracuda24_saved_spatial_audio_retains_imported_mode() {
         assert_eq!(reopened.profiles[0].imported_headsets[&device], enabled);
     }
 }
+
+#[test]
+fn barracuda_x_chroma_saved_microphone_matches_original_profile_writer() {
+    use razinux_core::workspace::SavedMicrophoneControl::{self, NoiseReduction, Sidetone, Volume};
+    let stock = Synapse4File::from_bytes(include_bytes!("fixtures/headset-stock-1396.synapse4"))
+        .unwrap()
+        .draft_headset_profile(0)
+        .unwrap();
+    let measured =
+        Synapse4File::from_bytes(include_bytes!("fixtures/headset-microphone-1396.synapse4"))
+            .unwrap()
+            .draft_headset_profile(0)
+            .unwrap();
+    let (&device, before) = stock.profile.imported_headsets.first_key_value().unwrap();
+    let before = before.clone();
+    let model = SavedHeadsetModel::BarracudaXChroma;
+    assert_eq!(before.model, model);
+    assert!(before.playback_equalizer.is_none());
+    assert!(before.playback_enhancements.is_none());
+    assert!(before.microphone_equalizer.is_none());
+    assert_eq!(SavedMicrophoneControl::choices(model), &[Volume, Sidetone]);
+    let mut edited = before.clone();
+    let settings = edited.microphone.as_mut().unwrap();
+    settings.set_enabled(model, Volume, false);
+    assert!(!settings.control_editable(Sidetone));
+    settings.set_enabled(model, Sidetone, true);
+    assert!(!settings.setting(Sidetone).unwrap().enabled);
+    settings.set_enabled(model, Volume, true);
+    assert!(settings.set_level(model, Volume, 0));
+    assert!(settings.set_level(model, Volume, 75));
+    settings.set_enabled(model, Sidetone, true);
+    assert!(settings.set_level(model, Sidetone, 100));
+    assert!(settings.set_level(model, Sidetone, 0));
+    settings.set_enabled(model, Sidetone, true);
+    assert!(settings.set_level(model, Sidetone, 25));
+    assert!(!settings.set_level(model, Sidetone, 101));
+    assert!(!settings.set_level(model, NoiseReduction, 50));
+    assert_eq!(
+        &edited,
+        measured
+            .profile
+            .imported_headsets
+            .first_key_value()
+            .unwrap()
+            .1
+    );
+    let mut workspace = Workspace::default();
+    let profile = workspace
+        .import_profile(stock, ImportConflict::Reject)
+        .unwrap();
+    workspace
+        .edit(WorkspaceEdit::EditSavedHeadsetAudio {
+            profile,
+            device,
+            expected: before,
+            edited: edited.clone(),
+        })
+        .unwrap();
+    let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+    assert_eq!(reopened.profiles[0].imported_headsets[&device], edited);
+}

@@ -248,7 +248,13 @@ pub(crate) fn show_saved_audio(
     page: &mut SavedAudioPage,
     interactive: bool,
 ) {
-    let mut choices = vec![(SavedAudioPage::Playback, "Playback")];
+    let mut choices = Vec::new();
+    if headset.playback_equalizer.is_some()
+        || headset.playback_enhancements.is_some()
+        || headset.game_chat_balance.is_some()
+    {
+        choices.push((SavedAudioPage::Playback, "Playback"));
+    }
     if headset.microphone.is_some() || headset.microphone_equalizer.is_some() {
         choices.push((SavedAudioPage::Microphone, "Microphone"));
     }
@@ -256,7 +262,10 @@ pub(crate) fn show_saved_audio(
         choices.push((SavedAudioPage::Spatial, "Spatial"));
     }
     if !choices.iter().any(|(choice, _)| choice == page) {
-        *page = SavedAudioPage::Playback;
+        let Some((first, _)) = choices.first() else {
+            return;
+        };
+        *page = *first;
     }
     let rect = body_rect(content);
     let id = Id::unique(("saved-headset-audio", profile, device));

@@ -687,3 +687,5 @@ The [Barracuda V2 Pro saved spatial audio investigation](research/barracuda-v2-p
 The [Barracuda Pro saved spatial audio investigation](research/barracuda-pro-saved-spatial-audio.md) adds the same saved profile choice for both legacy variants and records their live equaliser mode interaction. Physical rendering remains pending.
 
 The [Barracuda 2.4 saved spatial audio investigation](research/barracuda24-saved-spatial-audio.md) adds the saved spatial choice and retained automatic/manual metadata for both variants. Physical rendering remains pending.
+
+The [Barracuda X Chroma saved microphone investigation](research/barracuda-x-chroma-saved-microphone.md) adds its measured volume, mute and sidetone controls. Global firmware equaliser, lighting, power saving and physical application remain pending.

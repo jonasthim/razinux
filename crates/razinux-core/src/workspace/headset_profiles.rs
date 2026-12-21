@@ -33,6 +33,7 @@ pub enum SavedHeadsetModel {
     BarracudaV2Pro,
     BarracudaPro1411,
     Barracuda24Variant1412,
+    BarracudaXChroma,
 }
 
 impl SavedHeadsetModel {
@@ -58,6 +59,7 @@ impl SavedHeadsetModel {
             1427 => Some(Self::BarracudaV2Pro),
             1411 => Some(Self::BarracudaPro1411),
             1412 => Some(Self::Barracuda24Variant1412),
+            1396 => Some(Self::BarracudaXChroma),
             _ => None,
         }
     }
@@ -84,6 +86,7 @@ impl SavedHeadsetModel {
             Self::BarracudaV2Pro => "Razer Barracuda V2 Pro",
             Self::BarracudaPro1411 => "Razer Barracuda Pro (1411)",
             Self::Barracuda24Variant1412 => "Razer Barracuda 2.4 (1412)",
+            Self::BarracudaXChroma => "Razer Barracuda X Chroma",
         }
     }
 
@@ -123,7 +126,7 @@ impl SavedHeadsetModel {
     }
 
     pub const fn supports_saved_playback_enhancements(self) -> bool {
-        !matches!(self, Self::BarracudaV2X)
+        !matches!(self, Self::BarracudaV2X | Self::BarracudaXChroma)
     }
 
     pub const fn may_omit_saved_voice_clarity(self) -> bool {
@@ -141,6 +144,7 @@ impl SavedHeadsetModel {
                 | Self::Barracuda24
                 | Self::BarracudaPro1411
                 | Self::Barracuda24Variant1412
+                | Self::BarracudaXChroma
         )
     }
 
@@ -179,7 +183,9 @@ impl SavedHeadsetModel {
     }
 
     pub const fn microphone_enhancements_exclusive(self) -> bool {
-        matches!(self, Self::BarracudaV2Pro) || !self.supports_saved_playback_equalizer()
+        matches!(self, Self::BarracudaV2Pro)
+            || (!self.supports_saved_playback_equalizer()
+                && !self.supports_saved_microphone_volume())
     }
 
     pub const fn supports_saved_sidetone(self) -> bool {
@@ -571,6 +577,7 @@ impl SavedMicrophoneControl {
     ];
 
     const LEGACY_BARRACUDA: [Self; 3] = [Self::Volume, Self::Sidetone, Self::NoiseReduction];
+    const BARRACUDA_X_CHROMA: [Self; 2] = [Self::Volume, Self::Sidetone];
     const BARRACUDA_V2_PRO: [Self; 4] = [
         Self::Sidetone,
         Self::VolumeNormalisation,
@@ -579,7 +586,9 @@ impl SavedMicrophoneControl {
     ];
 
     pub const fn choices(model: SavedHeadsetModel) -> &'static [Self] {
-        if model.supports_saved_microphone_volume() {
+        if matches!(model, SavedHeadsetModel::BarracudaXChroma) {
+            &Self::BARRACUDA_X_CHROMA
+        } else if model.supports_saved_microphone_volume() {
             &Self::LEGACY_BARRACUDA
         } else if matches!(model, SavedHeadsetModel::BarracudaV2Pro) {
             &Self::BARRACUDA_V2_PRO
@@ -755,6 +764,11 @@ impl SavedMicrophoneSettings {
                 && (self.noise_reduction.is_none() || self.legacy_noise_reduction.is_some()))
             || self.sensitivity.is_some() != exclusive
             || self.sidetone.is_some() != model.supports_saved_sidetone()
+        {
+            return false;
+        }
+        if model == SavedHeadsetModel::BarracudaXChroma
+            && (self.noise_reduction.is_some() || self.legacy_noise_reduction.is_some())
         {
             return false;
         }
@@ -1020,7 +1034,15 @@ impl ImportedHeadsetProfile {
                 "Invalid imported headset equaliser".into(),
             ));
         }
-        if !self.model.supports_saved_playback_equalizer() && self.playback_enhancements.is_none() {
+        if self.model == SavedHeadsetModel::BarracudaXChroma {
+            if self.microphone.is_none() {
+                return Err(WorkspaceError::Invalid(
+                    "Missing saved headset microphone settings".into(),
+                ));
+            }
+        } else if !self.model.supports_saved_playback_equalizer()
+            && self.playback_enhancements.is_none()
+        {
             return Err(WorkspaceError::Invalid(
                 "Invalid saved headset capabilities".into(),
             ));

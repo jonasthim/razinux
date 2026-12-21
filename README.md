@@ -48,6 +48,7 @@ The 0.1.109 release consolidates five milestones with saved microphone enhanceme
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.114](docs/releases/v0.1.114.md) | Saved microphone volume and sidetone for Barracuda X Chroma. | Physical device application remains pending. |
 | [0.1.113](docs/releases/v0.1.113.md) | Saved spatial audio for both Barracuda 2.4 variants, preserving the imported mode. | Physical spatial rendering remains pending. |
 | [0.1.112](docs/releases/v0.1.112.md) | Saved spatial audio for both Barracuda Pro variants. | Physical spatial rendering remains pending. |
 | [0.1.111](docs/releases/v0.1.111.md) | Saved spatial audio choice for Barracuda V2 Pro. | Physical spatial rendering remains pending. |
