@@ -564,6 +564,12 @@ fn saved_digital_geometry_matches_each_measured_layout() {
         DigitalKeyboardModel::HuntsmanTournamentEdition,
         DigitalKeyboardModel::OrnataV2,
         DigitalKeyboardModel::CynosaV2,
+        DigitalKeyboardModel::BlackWidowChromaOverwatch,
+        DigitalKeyboardModel::BlackWidowXChroma,
+        DigitalKeyboardModel::OrnataChroma,
+        DigitalKeyboardModel::BlackWidowChromaV2,
+        DigitalKeyboardModel::CynosaChroma,
+        DigitalKeyboardModel::CynosaChromaPro,
     ] {
         let keys = saved_digital_geometry(model);
         let editable: BTreeSet<_> = keys

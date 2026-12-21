@@ -151,6 +151,48 @@ fn original_keyboard_exports_reopen_with_the_correct_family_and_assignments() {
             include_bytes!("fixtures/keyboard-family-stock-606.synapse4").as_slice(),
             include_bytes!("fixtures/keyboard-family-edited-606.synapse4").as_slice(),
         ),
+        (
+            529,
+            DigitalKeyboardModel::BlackWidowChromaOverwatch,
+            102,
+            include_bytes!("fixtures/keyboard-family-stock-529.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-529.synapse4").as_slice(),
+        ),
+        (
+            534,
+            DigitalKeyboardModel::BlackWidowXChroma,
+            102,
+            include_bytes!("fixtures/keyboard-family-stock-534.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-534.synapse4").as_slice(),
+        ),
+        (
+            542,
+            DigitalKeyboardModel::OrnataChroma,
+            102,
+            include_bytes!("fixtures/keyboard-family-stock-542.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-542.synapse4").as_slice(),
+        ),
+        (
+            545,
+            DigitalKeyboardModel::BlackWidowChromaV2,
+            102,
+            include_bytes!("fixtures/keyboard-family-stock-545.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-545.synapse4").as_slice(),
+        ),
+        (
+            554,
+            DigitalKeyboardModel::CynosaChroma,
+            102,
+            include_bytes!("fixtures/keyboard-family-stock-554.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-554.synapse4").as_slice(),
+        ),
+        (
+            556,
+            DigitalKeyboardModel::CynosaChromaPro,
+            102,
+            include_bytes!("fixtures/keyboard-family-stock-556.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-556.synapse4").as_slice(),
+        ),
     ] {
         for (is_edited, bytes) in [(false, stock), (true, edited)] {
             let file = Synapse4File::from_bytes(bytes).unwrap();

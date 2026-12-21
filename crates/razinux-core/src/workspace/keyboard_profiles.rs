@@ -67,6 +67,12 @@ pub enum DigitalKeyboardModel {
     HuntsmanTournamentEdition,
     OrnataV2,
     CynosaV2,
+    BlackWidowChromaOverwatch,
+    BlackWidowXChroma,
+    OrnataChroma,
+    BlackWidowChromaV2,
+    CynosaChroma,
+    CynosaChromaPro,
 }
 
 impl DigitalKeyboardModel {
@@ -92,6 +98,12 @@ impl DigitalKeyboardModel {
             579 => Some(Self::HuntsmanTournamentEdition),
             605 => Some(Self::OrnataV2),
             606 => Some(Self::CynosaV2),
+            529 => Some(Self::BlackWidowChromaOverwatch),
+            534 => Some(Self::BlackWidowXChroma),
+            542 => Some(Self::OrnataChroma),
+            545 => Some(Self::BlackWidowChromaV2),
+            554 => Some(Self::CynosaChroma),
+            556 => Some(Self::CynosaChromaPro),
             _ => None,
         }
     }
@@ -118,11 +130,26 @@ impl DigitalKeyboardModel {
             Self::HuntsmanTournamentEdition => "Razer Huntsman Tournament Edition",
             Self::OrnataV2 => "Razer Ornata V2",
             Self::CynosaV2 => "Razer Cynosa V2",
+            Self::BlackWidowChromaOverwatch => "Razer BlackWidow Chroma Overwatch",
+            Self::BlackWidowXChroma => "Razer BlackWidow X Chroma",
+            Self::OrnataChroma => "Razer Ornata Chroma",
+            Self::BlackWidowChromaV2 => "Razer BlackWidow Chroma V2",
+            Self::CynosaChroma => "Razer Cynosa Chroma",
+            Self::CynosaChromaPro => "Razer Cynosa Chroma Pro",
         }
     }
 
     pub fn supports_saved_lighting(self) -> bool {
-        !matches!(self, Self::HuntsmanElite)
+        !matches!(
+            self,
+            Self::HuntsmanElite
+                | Self::BlackWidowChromaOverwatch
+                | Self::BlackWidowXChroma
+                | Self::OrnataChroma
+                | Self::BlackWidowChromaV2
+                | Self::CynosaChroma
+                | Self::CynosaChromaPro
+        )
     }
 
     pub fn saved_effect_limits(self) -> SavedEffectLimits {
@@ -146,7 +173,13 @@ impl DigitalKeyboardModel {
             | Self::Huntsman
             | Self::BlackWidowElite
             | Self::OrnataV2
-            | Self::CynosaV2 => FULL_SIZE_DIGITAL_INPUTS,
+            | Self::CynosaV2
+            | Self::BlackWidowChromaOverwatch
+            | Self::BlackWidowXChroma
+            | Self::OrnataChroma
+            | Self::BlackWidowChromaV2
+            | Self::CynosaChroma
+            | Self::CynosaChromaPro => FULL_SIZE_DIGITAL_INPUTS,
             Self::HuntsmanV2Tenkeyless
             | Self::BlackWidowTeChroma
             | Self::HuntsmanTournamentEdition => TENKEYLESS_DIGITAL_INPUTS,
