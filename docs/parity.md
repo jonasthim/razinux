@@ -619,3 +619,5 @@ The [low-profile Huntsman investigation](research/huntsman-low-profile-analogue.
 The [Huntsman V2 Analog investigation](research/huntsman-v2-analog-saved-stages.md) adds product 614 with its measured 1.5–3.6 mm range, ordinary two-stage saved assignments and Snap Tap. Rapid Trigger editing and physical application remain pending.
 
 The [Huntsman V2 Analog Rapid Trigger investigation](research/huntsman-v2-rapid-trigger.md) adds per-key sensitivity edits and selected or all eligible ordinary saved keys. Digital controller and joystick assignments, additional controls and physical application remain pending.
+
+The [legacy analogue Game mode investigation](research/legacy-analogue-game-mode.md) adds saved per-profile options to products 614 and 679. Nine newer analogue products declare distinct global Game mode state, which still needs implementation.

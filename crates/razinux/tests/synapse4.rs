@@ -8552,7 +8552,10 @@ fn modern_huntsman_saved_profiles_preserve_model_and_measured_settings() {
         assert_eq!(expected.input_usages().len(), key_count);
         assert!(keyboard.brightness().is_none());
         assert!(keyboard.quick_effect().is_none());
-        assert!(keyboard.game_mode().is_none());
+        assert_eq!(
+            keyboard.game_mode().is_some(),
+            expected == AnalogKeyboardModel::HuntsmanV3ProTenkeyless
+        );
         let ImportedKeyboardProfile::HuntsmanV3Pro {
             actuation,
             snap_tap,
@@ -8890,4 +8893,51 @@ fn huntsman_v2_rapid_trigger_defaults_and_model_specific_sync() {
             .all(|pair| pair.actuation <= 255 && pair.release <= 255)
     }));
     bundle.validate().unwrap();
+}
+
+#[test]
+fn legacy_analogue_game_mode_import_and_edits_follow_reference_callbacks() {
+    use razinux_core::workspace::{AnalogKeyboardModel, SavedGameModeSetting, SavedGameModeState};
+    for (fixture, family) in [
+        (
+            include_bytes!("fixtures/huntsman-v2-analog-game-mode.synapse4").as_slice(),
+            AnalogKeyboardModel::HuntsmanV2Analog,
+        ),
+        (
+            include_bytes!("fixtures/huntsman-v3-tkl-game-mode.synapse4").as_slice(),
+            AnalogKeyboardModel::HuntsmanV3ProTenkeyless,
+        ),
+    ] {
+        let file = Synapse4File::from_bytes(fixture).unwrap();
+        let mut bundle = file.draft_huntsman_actuation_profile(0).unwrap();
+        assert!(bundle.profile.devices.is_empty());
+        let profile = bundle
+            .profile
+            .imported_keyboards
+            .values_mut()
+            .next()
+            .unwrap();
+        assert_eq!(profile.analog_family(), Some(family));
+        assert!(profile.brightness().is_none());
+        let original = profile.game_mode().unwrap();
+        assert_eq!(original.state, SavedGameModeState::InGame);
+        assert_eq!(original.focus_only, Some(true));
+        assert_eq!(original.super_key_disabled, Some(true));
+        assert_eq!(original.alt_tab_disabled, Some(true));
+        assert_eq!(original.alt_f4_disabled, Some(true));
+        assert!(profile.edit_game_mode(SavedGameModeSetting::Enabled(false)));
+        let off = profile.game_mode().unwrap();
+        assert_eq!(off.state, SavedGameModeState::Off);
+        assert_eq!(off.super_key_disabled, Some(false));
+        assert_eq!(off.focus_only, Some(true));
+        assert!(profile.edit_game_mode(SavedGameModeSetting::Enabled(true)));
+        assert_eq!(profile.game_mode(), Some(original));
+        assert!(profile.edit_game_mode(SavedGameModeSetting::FocusOnly(false)));
+        assert_eq!(profile.game_mode().unwrap().state, SavedGameModeState::On);
+        bundle.validate().unwrap();
+        assert_eq!(
+            decode_profile(&encode_profile(&bundle).unwrap()).unwrap(),
+            bundle
+        );
+    }
 }

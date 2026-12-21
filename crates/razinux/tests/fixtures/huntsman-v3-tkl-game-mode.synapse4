@@ -1,0 +1,13 @@
+{
+  "productId": 679,
+  "deviceName": "Razer Huntsman V3 Pro Tenkeyless",
+  "category": "KEYBOARD",
+  "profiles": [
+    {
+      "name": "Stock 679",
+      "payload": "eyJndWlkIjoiZml4dHVyZS02NzkiLCJuYW1lIjoiU3RvY2sgNjc5IiwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MS4yLCIxIjoxLjJ9LCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjN9LCJnYW1pbmdNb2RlIjp7InN0YXRlIjoyLCJlbmFibGVJbkdhbWUiOnRydWUsImlzV2luZG93c0tleURpc2FibGVkIjp0cnVlLCJpc0FsdEY0RGlzYWJsZWQiOnRydWUsImlzQWx0VGFiRGlzYWJsZWQiOnRydWUsIm9yaWdpbmFsU3RhdGUiOjJ9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJjb250aW51b3VzUmFwaWRUcmlnZ2VyIjpmYWxzZSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W119",
+      "hash": "501d6b5f8fc9bfd8e311c1c34588a772"
+    }
+  ],
+  "macros": []
+}

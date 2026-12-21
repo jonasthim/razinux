@@ -1,0 +1,13 @@
+{
+  "productId": 614,
+  "deviceName": "Razer Huntsman V2 Analog",
+  "category": "KEYBOARD",
+  "profiles": [
+    {
+      "name": "Stock 614",
+      "payload": "eyJndWlkIjoiZml4dHVyZS02MTQiLCJuYW1lIjoiU3RvY2sgNjE0Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjozfSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MiwiZW5hYmxlSW5HYW1lIjp0cnVlLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6dHJ1ZSwiaXNBbHRGNERpc2FibGVkIjp0cnVlLCJpc0FsdFRhYkRpc2FibGVkIjp0cnVlLCJvcmlnaW5hbFN0YXRlIjoyfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwiYWN0dWF0aW9uUG9pbnQiOnsiMCI6MTA1LCIxIjoxMDV9LCJtYXBwaW5ncyI6W119",
+      "hash": "ff1ac175f42bb8e902582012bb4f10d0"
+    }
+  ],
+  "macros": []
+}

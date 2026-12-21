@@ -585,8 +585,15 @@ impl AnalogKeyboardModel {
         !self.is_legacy_analog()
     }
 
-    pub fn supports_saved_lighting_and_game_mode(self) -> bool {
+    pub fn supports_saved_lighting(self) -> bool {
         self.is_original()
+    }
+
+    pub fn supports_saved_game_mode(self) -> bool {
+        matches!(
+            self,
+            Self::HuntsmanV3Pro | Self::HuntsmanV2Analog | Self::HuntsmanV3ProTenkeyless
+        )
     }
 
     pub(crate) fn admits_input(self, input: &str) -> bool {
@@ -818,10 +825,9 @@ impl ImportedKeyboardProfile {
 
     pub(super) fn validate(&self) -> Result<(), WorkspaceError> {
         if self.analog_family().is_some_and(|family| {
-            !family.supports_saved_lighting_and_game_mode()
-                && (self.brightness().is_some()
-                    || self.quick_effect().is_some()
-                    || self.game_mode().is_some())
+            (!family.supports_saved_lighting()
+                && (self.brightness().is_some() || self.quick_effect().is_some()))
+                || (!family.supports_saved_game_mode() && self.game_mode().is_some())
         }) {
             return Err(WorkspaceError::Invalid(
                 "Saved keyboard lighting or Game mode is unavailable for this model".into(),
