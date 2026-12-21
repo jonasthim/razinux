@@ -33,6 +33,7 @@ pub enum SavedHeadsetModel {
     BarracudaV2Pro,
     BarracudaPro1411,
     Barracuda24Variant1412,
+    BarracudaXChroma,
 }
 
 impl SavedHeadsetModel {
@@ -58,6 +59,7 @@ impl SavedHeadsetModel {
             1427 => Some(Self::BarracudaV2Pro),
             1411 => Some(Self::BarracudaPro1411),
             1412 => Some(Self::Barracuda24Variant1412),
+            1396 => Some(Self::BarracudaXChroma),
             _ => None,
         }
     }
@@ -84,6 +86,7 @@ impl SavedHeadsetModel {
             Self::BarracudaV2Pro => "Razer Barracuda V2 Pro",
             Self::BarracudaPro1411 => "Razer Barracuda Pro (1411)",
             Self::Barracuda24Variant1412 => "Razer Barracuda 2.4 (1412)",
+            Self::BarracudaXChroma => "Razer Barracuda X Chroma",
         }
     }
 
@@ -123,7 +126,7 @@ impl SavedHeadsetModel {
     }
 
     pub const fn supports_saved_playback_enhancements(self) -> bool {
-        !matches!(self, Self::BarracudaV2X)
+        !matches!(self, Self::BarracudaV2X | Self::BarracudaXChroma)
     }
 
     pub const fn may_omit_saved_voice_clarity(self) -> bool {
@@ -141,7 +144,30 @@ impl SavedHeadsetModel {
                 | Self::Barracuda24
                 | Self::BarracudaPro1411
                 | Self::Barracuda24Variant1412
+                | Self::BarracudaXChroma
         )
+    }
+
+    pub const fn microphone_noise_reduction_has_discrete_levels(self) -> bool {
+        matches!(
+            self,
+            Self::BarracudaPro | Self::Barracuda24 | Self::BarracudaPro1411
+        )
+    }
+
+    pub const fn supports_saved_spatial_audio(self) -> bool {
+        matches!(
+            self,
+            Self::BarracudaV2Pro
+                | Self::BarracudaPro
+                | Self::BarracudaPro1411
+                | Self::Barracuda24
+                | Self::Barracuda24Variant1412
+        )
+    }
+
+    pub const fn retains_saved_spatial_mode(self) -> bool {
+        matches!(self, Self::Barracuda24 | Self::Barracuda24Variant1412)
     }
 
     pub const fn supports_saved_game_chat_balance(self) -> bool {
@@ -157,7 +183,9 @@ impl SavedHeadsetModel {
     }
 
     pub const fn microphone_enhancements_exclusive(self) -> bool {
-        matches!(self, Self::BarracudaV2Pro) || !self.supports_saved_playback_equalizer()
+        matches!(self, Self::BarracudaV2Pro)
+            || (!self.supports_saved_playback_equalizer()
+                && !self.supports_saved_microphone_volume())
     }
 
     pub const fn supports_saved_sidetone(self) -> bool {
@@ -548,7 +576,8 @@ impl SavedMicrophoneControl {
         Self::Sensitivity,
     ];
 
-    const LEGACY_BARRACUDA: [Self; 2] = [Self::Volume, Self::Sidetone];
+    const LEGACY_BARRACUDA: [Self; 3] = [Self::Volume, Self::Sidetone, Self::NoiseReduction];
+    const BARRACUDA_X_CHROMA: [Self; 2] = [Self::Volume, Self::Sidetone];
     const BARRACUDA_V2_PRO: [Self; 4] = [
         Self::Sidetone,
         Self::VolumeNormalisation,
@@ -557,7 +586,9 @@ impl SavedMicrophoneControl {
     ];
 
     pub const fn choices(model: SavedHeadsetModel) -> &'static [Self] {
-        if model.supports_saved_microphone_volume() {
+        if matches!(model, SavedHeadsetModel::BarracudaXChroma) {
+            &Self::BARRACUDA_X_CHROMA
+        } else if model.supports_saved_microphone_volume() {
             &Self::LEGACY_BARRACUDA
         } else if matches!(model, SavedHeadsetModel::BarracudaV2Pro) {
             &Self::BARRACUDA_V2_PRO
@@ -600,6 +631,13 @@ impl SavedMicrophoneControl {
                 max: 5,
                 step: 1,
             },
+            Self::NoiseReduction if model.microphone_noise_reduction_has_discrete_levels() => {
+                crate::device::Range {
+                    min: 50,
+                    max: 100,
+                    step: 50,
+                }
+            }
             _ => HEADSET_ENHANCEMENT_LEVEL,
         }
     }
@@ -618,6 +656,10 @@ pub struct SavedMicrophoneSettings {
     pub voice_clarity: Option<SavedAudioLevel>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub noise_reduction: Option<SavedAudioLevel>,
+    // Legacy Barracuda profile restoration accepts both names. The original
+    // editor writes micAmbientNoiseReduction and leaves ambientNoiseReduction intact.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub legacy_noise_reduction: Option<SavedAudioLevel>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sensitivity: Option<SavedAudioLevel>,
 }
@@ -629,7 +671,9 @@ impl SavedMicrophoneSettings {
             SavedMicrophoneControl::Sidetone => self.sidetone,
             SavedMicrophoneControl::VolumeNormalisation => self.volume_normalisation,
             SavedMicrophoneControl::VoiceClarity => self.voice_clarity,
-            SavedMicrophoneControl::NoiseReduction => self.noise_reduction,
+            SavedMicrophoneControl::NoiseReduction => {
+                self.noise_reduction.or(self.legacy_noise_reduction)
+            }
             SavedMicrophoneControl::Sensitivity => self.sensitivity,
         }
     }
@@ -640,7 +684,12 @@ impl SavedMicrophoneSettings {
             SavedMicrophoneControl::Sidetone => self.sidetone.as_mut(),
             SavedMicrophoneControl::VolumeNormalisation => self.volume_normalisation.as_mut(),
             SavedMicrophoneControl::VoiceClarity => self.voice_clarity.as_mut(),
-            SavedMicrophoneControl::NoiseReduction => self.noise_reduction.as_mut(),
+            SavedMicrophoneControl::NoiseReduction => {
+                if self.noise_reduction.is_none() {
+                    self.noise_reduction = self.legacy_noise_reduction;
+                }
+                self.noise_reduction.as_mut()
+            }
             SavedMicrophoneControl::Sensitivity => self.sensitivity.as_mut(),
         }
     }
@@ -690,12 +739,14 @@ impl SavedMicrophoneSettings {
         {
             return false;
         }
+        if !self.setting(control).is_some_and(|setting| setting.enabled)
+            || !control.range(model).contains(level)
+        {
+            return false;
+        }
         let Some(setting) = self.setting_mut(control) else {
             return false;
         };
-        if !setting.enabled || !control.range(model).contains(level) {
-            return false;
-        }
         setting.level = level;
         if control == SavedMicrophoneControl::Sidetone {
             setting.enabled = level > 0;
@@ -709,18 +760,37 @@ impl SavedMicrophoneSettings {
         if self.volume.is_some() != volume_support
             || self.volume_normalisation.is_some() == volume_support
             || self.voice_clarity.is_some() == volume_support
-            || self.noise_reduction.is_some() == volume_support
+            || (!volume_support
+                && (self.noise_reduction.is_none() || self.legacy_noise_reduction.is_some()))
             || self.sensitivity.is_some() != exclusive
             || self.sidetone.is_some() != model.supports_saved_sidetone()
+        {
+            return false;
+        }
+        if model == SavedHeadsetModel::BarracudaXChroma
+            && (self.noise_reduction.is_some() || self.legacy_noise_reduction.is_some())
+        {
+            return false;
+        }
+        if volume_support
+            && [self.noise_reduction, self.legacy_noise_reduction]
+                .into_iter()
+                .flatten()
+                .any(|setting| !HEADSET_ENHANCEMENT_LEVEL.contains(setting.level))
         {
             return false;
         }
         let mut enabled = 0;
         for &control in SavedMicrophoneControl::choices(model) {
             let Some(setting) = self.setting(control) else {
+                if volume_support && control == SavedMicrophoneControl::NoiseReduction {
+                    continue;
+                }
                 return false;
             };
-            if !control.range(model).contains(setting.level) {
+            if !(volume_support && control == SavedMicrophoneControl::NoiseReduction
+                || control.range(model).contains(setting.level))
+            {
                 return false;
             }
             if control != SavedMicrophoneControl::Sidetone {
@@ -905,12 +975,23 @@ impl SavedMicrophoneEqualizer {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SavedSpatialAudioMode {
+    Auto,
+    Manual,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ImportedHeadsetProfile {
     pub model: SavedHeadsetModel,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub game_chat_balance: Option<u16>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spatial_audio: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spatial_audio_mode: Option<SavedSpatialAudioMode>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub playback_equalizer: Option<SavedHeadsetEqualizer>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -931,6 +1012,18 @@ impl ImportedHeadsetProfile {
                 "Invalid saved game/chat balance".into(),
             ));
         }
+        if self.spatial_audio_mode.is_some()
+            && (self.spatial_audio.is_none() || !self.model.retains_saved_spatial_mode())
+        {
+            return Err(WorkspaceError::Invalid(
+                "Invalid stored spatial audio mode".into(),
+            ));
+        }
+        if self.spatial_audio.is_some() && !self.model.supports_saved_spatial_audio() {
+            return Err(WorkspaceError::Invalid(
+                "Invalid saved spatial audio setting".into(),
+            ));
+        }
         if self.playback_equalizer.is_some() != self.model.supports_saved_playback_equalizer()
             || self
                 .playback_equalizer
@@ -941,7 +1034,15 @@ impl ImportedHeadsetProfile {
                 "Invalid imported headset equaliser".into(),
             ));
         }
-        if !self.model.supports_saved_playback_equalizer() && self.playback_enhancements.is_none() {
+        if self.model == SavedHeadsetModel::BarracudaXChroma {
+            if self.microphone.is_none() {
+                return Err(WorkspaceError::Invalid(
+                    "Missing saved headset microphone settings".into(),
+                ));
+            }
+        } else if !self.model.supports_saved_playback_equalizer()
+            && self.playback_enhancements.is_none()
+        {
             return Err(WorkspaceError::Invalid(
                 "Invalid saved headset capabilities".into(),
             ));
@@ -975,6 +1076,8 @@ impl ImportedHeadsetProfile {
     pub(super) fn permits_edit(&self, edited: &Self) -> bool {
         self.model == edited.model
             && self.game_chat_balance.is_some() == edited.game_chat_balance.is_some()
+            && self.spatial_audio.is_some() == edited.spatial_audio.is_some()
+            && self.spatial_audio_mode == edited.spatial_audio_mode
             && match (&self.playback_enhancements, &edited.playback_enhancements) {
                 (Some(before), Some(after)) => {
                     before.voice_clarity.is_none() || after.voice_clarity.is_some()
@@ -985,6 +1088,10 @@ impl ImportedHeadsetProfile {
             && match (&self.microphone, &edited.microphone) {
                 (Some(before), Some(after)) if self.model == SavedHeadsetModel::BarracudaV2Pro => {
                     before.noise_reduction == after.noise_reduction
+                }
+                (Some(before), Some(after)) if self.model.supports_saved_microphone_volume() => {
+                    before.legacy_noise_reduction == after.legacy_noise_reduction
+                        && (before.noise_reduction.is_none() || after.noise_reduction.is_some())
                 }
                 (Some(_), Some(_)) | (None, None) => true,
                 _ => false,

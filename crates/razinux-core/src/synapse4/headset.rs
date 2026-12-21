@@ -3,7 +3,7 @@ use crate::workspace::{
     HEADSET_EQ_FREQUENCIES_HZ, ImportedHeadsetProfile, ProfileBundle, SavedAudioLevel,
     SavedHeadsetEnhancements, SavedHeadsetEqBank, SavedHeadsetEqMode, SavedHeadsetEqPreset,
     SavedHeadsetEqualizer, SavedHeadsetModel, SavedMicrophoneEqMode, SavedMicrophoneEqualizer,
-    SavedMicrophoneSettings,
+    SavedMicrophoneSettings, SavedSpatialAudioMode,
 };
 use serde::Deserialize;
 use std::io;
@@ -24,6 +24,21 @@ impl Synapse4File {
                 .transpose()
                 .map_err(invalid)?
                 .map(|balance| balance.balance_mode)
+        } else {
+            None
+        };
+        let spatial = if model.supports_saved_spatial_audio() {
+            payload
+                .get("thxSpatialAudio")
+                .map(SpatialAudio::deserialize)
+                .transpose()
+                .map_err(invalid)?
+        } else {
+            None
+        };
+        let spatial_audio = spatial.as_ref().map(|settings| settings.is_enabled);
+        let spatial_audio_mode = if model.retains_saved_spatial_mode() {
+            spatial.and_then(|settings| settings.mode)
         } else {
             None
         };
@@ -96,7 +111,18 @@ impl Synapse4File {
                     ),
                     volume_normalisation: None,
                     voice_clarity: None,
-                    noise_reduction: None,
+                    noise_reduction: payload
+                        .get("micAmbientNoiseReduction")
+                        .map(Enhancement::deserialize)
+                        .transpose()
+                        .map_err(invalid)?
+                        .map(Enhancement::into_saved),
+                    legacy_noise_reduction: payload
+                        .get("ambientNoiseReduction")
+                        .map(Enhancement::deserialize)
+                        .transpose()
+                        .map_err(invalid)?
+                        .map(Enhancement::into_saved),
                     sensitivity: None,
                 }),
                 _ => None,
@@ -120,6 +146,7 @@ impl Synapse4File {
                         .into_saved();
                     Some(SavedMicrophoneSettings {
                         volume: None,
+                        legacy_noise_reduction: None,
                         sidetone: additional_sidetone.or_else(|| (!exclusive).then_some(extra)),
                         sensitivity: exclusive.then_some(extra),
                         volume_normalisation: Some(
@@ -153,6 +180,8 @@ impl Synapse4File {
             ImportedHeadsetProfile {
                 model,
                 game_chat_balance,
+                spatial_audio,
+                spatial_audio_mode,
                 playback_equalizer,
                 playback_enhancements,
                 microphone,
@@ -168,6 +197,13 @@ impl Synapse4File {
 #[serde(rename_all = "camelCase")]
 struct GameChatBalance {
     balance_mode: u16,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct SpatialAudio {
+    is_enabled: bool,
+    mode: Option<SavedSpatialAudioMode>,
 }
 
 #[derive(Deserialize)]

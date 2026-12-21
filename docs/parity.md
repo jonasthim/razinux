@@ -679,3 +679,13 @@ The [Barracuda 2.4 saved playback enhancement investigation](research/barracuda2
 The [Barracuda family saved microphone equaliser investigation](research/barracuda-family-saved-microphone-eq.md) adds saved microphone presets and custom values to both Pro and both 2.4 variants, including model-specific ranges and preset curves. Physical DSP equivalence remains pending.
 
 The [Barracuda family microphone volume and sidetone investigation](research/barracuda-family-saved-microphone-volume-sidetone.md) adds saved volume and sidetone for products 1337, 1339, 1411 and 1412, including model-specific microphone mute gating. Physical microphone application remains pending.
+
+The [Barracuda family saved ambient noise reduction investigation](research/barracuda-family-saved-ambient-noise-reduction.md) adds saved microphone ambient noise reduction with measured discrete or continuous levels and retained reference aliases. Physical routing and DSP equivalence remain pending.
+
+The [Barracuda V2 Pro saved spatial audio investigation](research/barracuda-v2-pro-saved-spatial-audio.md) adds its measured stereo/spatial profile choice. Physical spatial rendering, calibration and application routing remain pending.
+
+The [Barracuda Pro saved spatial audio investigation](research/barracuda-pro-saved-spatial-audio.md) adds the same saved profile choice for both legacy variants and records their live equaliser mode interaction. Physical rendering remains pending.
+
+The [Barracuda 2.4 saved spatial audio investigation](research/barracuda24-saved-spatial-audio.md) adds the saved spatial choice and retained automatic/manual metadata for both variants. Physical rendering remains pending.
+
+The [Barracuda X Chroma saved microphone investigation](research/barracuda-x-chroma-saved-microphone.md) adds its measured volume, mute and sidetone controls. Global firmware equaliser, lighting, power saving and physical application remain pending.

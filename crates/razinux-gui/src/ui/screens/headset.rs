@@ -235,6 +235,7 @@ pub(crate) enum SavedAudioPage {
     #[default]
     Playback,
     Microphone,
+    Spatial,
 }
 
 /// Saved playback EQ uses the measured preset banks without attaching a hardware target.
@@ -247,8 +248,24 @@ pub(crate) fn show_saved_audio(
     page: &mut SavedAudioPage,
     interactive: bool,
 ) {
-    if headset.microphone.is_none() && headset.microphone_equalizer.is_none() {
-        *page = SavedAudioPage::Playback;
+    let mut choices = Vec::new();
+    if headset.playback_equalizer.is_some()
+        || headset.playback_enhancements.is_some()
+        || headset.game_chat_balance.is_some()
+    {
+        choices.push((SavedAudioPage::Playback, "Playback"));
+    }
+    if headset.microphone.is_some() || headset.microphone_equalizer.is_some() {
+        choices.push((SavedAudioPage::Microphone, "Microphone"));
+    }
+    if headset.spatial_audio.is_some() {
+        choices.push((SavedAudioPage::Spatial, "Spatial"));
+    }
+    if !choices.iter().any(|(choice, _)| choice == page) {
+        let Some((first, _)) = choices.first() else {
+            return;
+        };
+        *page = *first;
     }
     let rect = body_rect(content);
     let id = Id::unique(("saved-headset-audio", profile, device));
@@ -260,15 +277,13 @@ pub(crate) fn show_saved_audio(
         match page {
             SavedAudioPage::Playback => "Editing saved playback settings.",
             SavedAudioPage::Microphone => "Editing saved microphone settings.",
+            SavedAudioPage::Spatial => "Editing saved spatial audio settings.",
         },
         false,
     );
-    if headset.microphone.is_some() || headset.microphone_equalizer.is_some() {
-        let choices = [
-            (SavedAudioPage::Playback, "Playback"),
-            (SavedAudioPage::Microphone, "Microphone"),
-        ];
-        let width = w::segmented_width(ui, &["Playback", "Microphone"]);
+    if choices.len() > 1 {
+        let labels: Vec<_> = choices.iter().map(|(_, label)| *label).collect();
+        let width = w::segmented_width(ui, &labels);
         let bounds = Rect::from_min_size(
             Pos2::new(rect.right() - width, rect.top()),
             Vec2::new(width, p::HEADER_HEIGHT),
@@ -276,6 +291,36 @@ pub(crate) fn show_saved_audio(
         scope(ui, bounds, id.with("audio-page"), |ui| {
             w::segmented(ui, id.with("audio-page-selector"), page, &choices);
         });
+    }
+    if *page == SavedAudioPage::Spatial {
+        if let Some(enabled) = headset.spatial_audio.as_mut() {
+            let card = Rect::from_min_size(
+                Pos2::new(rect.left(), rect.top() + p::HEADER_HEIGHT),
+                Vec2::new(rect.width(), h::BALANCE_CARD_HEIGHT),
+            );
+            panel(ui, card);
+            scope(
+                ui,
+                card.shrink(m::CARD_PADDING),
+                id.with("spatial-audio"),
+                |ui| {
+                    ui.label(
+                        egui::RichText::new("Spatial audio").font(FontRole::SectionHeading.id()),
+                    );
+                    ui.add_enabled_ui(interactive, |ui| {
+                        w::toggle(ui, id.with("spatial-enabled"), "Spatial audio", enabled);
+                    });
+                    ui.label(
+                        egui::RichText::new(
+                            "Saved profile setting. Physical audio application is pending.",
+                        )
+                        .font(FontRole::Hint.id())
+                        .color(theme::MUTED),
+                    );
+                },
+            );
+        }
+        return;
     }
     if *page == SavedAudioPage::Microphone {
         let mut top = rect.top() + p::HEADER_HEIGHT;
@@ -586,20 +631,34 @@ fn show_saved_microphone(
                         let mut level = setting.level;
                         column.add_enabled_ui(control_editable && setting.enabled, |ui| {
                             let width = ui.available_width();
-                            if w::slider_number(
-                                ui,
-                                id.with((label, "level")),
-                                label,
-                                &mut level,
-                                control.range(model),
-                                "",
-                                w::SliderNumberWidth {
-                                    total: width,
-                                    number: p::VALUE_WIDTH,
-                                },
-                            )
-                            .changed()
+                            let changed = if control == SavedMicrophoneControl::NoiseReduction
+                                && model.microphone_noise_reduction_has_discrete_levels()
                             {
+                                w::dropdown(
+                                    ui,
+                                    id.with((label, "level")),
+                                    label,
+                                    &mut level,
+                                    &[(50, "Low"), (100, "High")],
+                                    width,
+                                )
+                                .changed()
+                            } else {
+                                w::slider_number(
+                                    ui,
+                                    id.with((label, "level")),
+                                    label,
+                                    &mut level,
+                                    control.range(model),
+                                    "",
+                                    w::SliderNumberWidth {
+                                        total: width,
+                                        number: p::VALUE_WIDTH,
+                                    },
+                                )
+                                .changed()
+                            };
+                            if changed {
                                 settings.set_level(model, control, level);
                             }
                         });
