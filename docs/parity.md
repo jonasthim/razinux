@@ -575,3 +575,5 @@ The [further digital keyboard lighting investigation](research/remaining-digital
 The [model-specific keyboard effect investigation](research/remaining-digital-keyboards-model-effects.md) adds two fixed basic effects to four keyboards and five quick effects to Cynosa Lite. The editor follows each original renderer route and preserves absent imported effects until an explicit selection. Physical device application remains pending.
 
 The regular [0.1.50 release](releases.md#verified-0150-release) passed 22 packaged desktop trials for further saved Lighting editors. Its AppImage upgrade, binary AUR recipe, retained preview, ten public downloads and 93-card product page passed verification.
+
+The [additional Ornata and Huntsman investigation](research/remaining-digital-keyboards-iii.md) adds saved ordinary-key assignments, both layers, linked macros and Game mode for five products, including same-name Ornata variants. Physical application, special keys, Lighting and Huntsman polling remain pending.

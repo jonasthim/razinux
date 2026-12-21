@@ -576,6 +576,11 @@ fn saved_digital_geometry_matches_each_measured_layout() {
         DigitalKeyboardModel::BlackWidowXTenkeyless,
         DigitalKeyboardModel::HuntsmanEssential,
         DigitalKeyboardModel::PokemonPikachuBacklit,
+        DigitalKeyboardModel::OrnataV3XProduct660,
+        DigitalKeyboardModel::OrnataV3Product673,
+        DigitalKeyboardModel::OrnataV3XProduct674,
+        DigitalKeyboardModel::HuntsmanV3XTenkeyless,
+        DigitalKeyboardModel::BlackWidowV3Tenkeyless,
     ] {
         let keys = saved_digital_geometry(model);
         let editable: BTreeSet<_> = keys

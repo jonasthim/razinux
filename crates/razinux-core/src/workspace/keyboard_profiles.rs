@@ -79,6 +79,11 @@ pub enum DigitalKeyboardModel {
     BlackWidowXTenkeyless,
     HuntsmanEssential,
     PokemonPikachuBacklit,
+    OrnataV3XProduct660,
+    OrnataV3Product673,
+    OrnataV3XProduct674,
+    HuntsmanV3XTenkeyless,
+    BlackWidowV3Tenkeyless,
 }
 
 impl DigitalKeyboardModel {
@@ -116,6 +121,11 @@ impl DigitalKeyboardModel {
             591 => Some(Self::BlackWidowXTenkeyless),
             592 => Some(Self::HuntsmanEssential),
             593 => Some(Self::PokemonPikachuBacklit),
+            660 => Some(Self::OrnataV3XProduct660),
+            673 => Some(Self::OrnataV3Product673),
+            674 => Some(Self::OrnataV3XProduct674),
+            689 => Some(Self::HuntsmanV3XTenkeyless),
+            2596 => Some(Self::BlackWidowV3Tenkeyless),
             _ => None,
         }
     }
@@ -154,15 +164,36 @@ impl DigitalKeyboardModel {
             Self::BlackWidowXTenkeyless => "Razer BlackWidow X: Tenkeyless",
             Self::HuntsmanEssential => "Razer Huntsman Essential",
             Self::PokemonPikachuBacklit => "Razer Pokémon Pikachu Limited Edition Backlit Keyboard",
+            Self::OrnataV3XProduct660 => "Razer Ornata V3 X",
+            Self::OrnataV3Product673 => "Razer Ornata V3",
+            Self::OrnataV3XProduct674 => "Razer Ornata V3 X",
+            Self::HuntsmanV3XTenkeyless => "Razer Huntsman V3 X Tenkeyless",
+            Self::BlackWidowV3Tenkeyless => "RAZER BLACKWIDOW V3 TENKEYLESS",
         }
     }
 
     pub fn supports_saved_brightness(self) -> bool {
-        !matches!(self, Self::HuntsmanElite)
+        !matches!(
+            self,
+            Self::HuntsmanElite
+                | Self::OrnataV3XProduct660
+                | Self::OrnataV3Product673
+                | Self::OrnataV3XProduct674
+                | Self::HuntsmanV3XTenkeyless
+                | Self::BlackWidowV3Tenkeyless
+        )
     }
 
     pub fn supports_saved_effects(self) -> bool {
-        !matches!(self, Self::HuntsmanElite)
+        !matches!(
+            self,
+            Self::HuntsmanElite
+                | Self::OrnataV3XProduct660
+                | Self::OrnataV3Product673
+                | Self::OrnataV3XProduct674
+                | Self::HuntsmanV3XTenkeyless
+                | Self::BlackWidowV3Tenkeyless
+        )
     }
 
     pub fn saved_effect_limits(self) -> SavedEffectLimits {
@@ -202,11 +233,16 @@ impl DigitalKeyboardModel {
             | Self::CynosaLite
             | Self::BlackWidow
             | Self::HuntsmanEssential
-            | Self::PokemonPikachuBacklit => FULL_SIZE_DIGITAL_INPUTS,
+            | Self::PokemonPikachuBacklit
+            | Self::OrnataV3XProduct660
+            | Self::OrnataV3Product673
+            | Self::OrnataV3XProduct674 => FULL_SIZE_DIGITAL_INPUTS,
             Self::HuntsmanV2Tenkeyless
             | Self::BlackWidowTeChroma
             | Self::HuntsmanTournamentEdition
-            | Self::BlackWidowXTenkeyless => TENKEYLESS_DIGITAL_INPUTS,
+            | Self::BlackWidowXTenkeyless
+            | Self::HuntsmanV3XTenkeyless
+            | Self::BlackWidowV3Tenkeyless => TENKEYLESS_DIGITAL_INPUTS,
             Self::DeathStalkerV2ProTenkeyless | Self::OrnataV3Tenkeyless => {
                 TENKEYLESS_WITHOUT_SYSTEM_KEYS_INPUTS
             }

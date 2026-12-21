@@ -235,6 +235,41 @@ fn original_keyboard_exports_reopen_with_the_correct_family_and_assignments() {
             include_bytes!("fixtures/keyboard-family-stock-593.synapse4").as_slice(),
             include_bytes!("fixtures/keyboard-family-edited-593.synapse4").as_slice(),
         ),
+        (
+            660,
+            DigitalKeyboardModel::OrnataV3XProduct660,
+            102,
+            include_bytes!("fixtures/keyboard-family-stock-660.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-660.synapse4").as_slice(),
+        ),
+        (
+            673,
+            DigitalKeyboardModel::OrnataV3Product673,
+            102,
+            include_bytes!("fixtures/keyboard-family-stock-673.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-673.synapse4").as_slice(),
+        ),
+        (
+            674,
+            DigitalKeyboardModel::OrnataV3XProduct674,
+            102,
+            include_bytes!("fixtures/keyboard-family-stock-674.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-674.synapse4").as_slice(),
+        ),
+        (
+            689,
+            DigitalKeyboardModel::HuntsmanV3XTenkeyless,
+            85,
+            include_bytes!("fixtures/keyboard-family-stock-689.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-689.synapse4").as_slice(),
+        ),
+        (
+            2596,
+            DigitalKeyboardModel::BlackWidowV3Tenkeyless,
+            85,
+            include_bytes!("fixtures/keyboard-family-stock-2596.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-2596.synapse4").as_slice(),
+        ),
     ] {
         for (is_edited, bytes) in [(false, stock), (true, edited)] {
             let file = Synapse4File::from_bytes(bytes).unwrap();

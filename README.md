@@ -48,6 +48,7 @@ The 0.1.50 release consolidates saved Lighting for twenty-two more mouse product
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.58](docs/releases/v0.1.58.md) | Saved ordinary keys, both layers, macro links and Game mode for five further Ornata, Huntsman and BlackWidow products. | Physical device application, lighting, special keys and Huntsman polling remain pending. |
 | [0.1.57](docs/releases/v0.1.57.md) | Saved two-effect basic lighting for four keyboards and five model-specific quick effects for Cynosa Lite. | Physical device application and per-key layers remain pending. |
 | [0.1.56](docs/releases/v0.1.56.md) | Saved brightness for six further keyboards and twelve quick effects for BlackWidow. | Five model-specific effect editors, physical device application and per-key layers remain pending. |
 | [0.1.55](docs/releases/v0.1.55.md) | Saved ordinary keys, both layers, macro links and Game mode for six more digital keyboards, including a tenkeyless model. | Physical device application, lighting and special keys remain pending. |
