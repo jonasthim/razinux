@@ -402,6 +402,12 @@ const COMPACT_DIGITAL_INPUTS: &[u8] = &[
     224, 225, 226, 228, 229, 230,
 ];
 
+const RECLUSA_MINI_ANALOG_INPUTS: &[u8] = &[
+    4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
+    29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 51, 52, 54,
+    55, 56, 57, 75, 76, 78, 79, 80, 81, 82, 224, 225, 226, 228, 229, 230,
+];
+
 /// Analogue keyboards with the measured 1638-unit actuation converter and two-stage profile.
 #[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
@@ -415,6 +421,7 @@ pub enum AnalogKeyboardModel {
     HuntsmanV3HeMagneticMini,
     HuntsmanV3Tenkeyless8Khz,
     HuntsmanV3HeMagneticTenkeyless,
+    ReclusaMini65,
 }
 
 impl AnalogKeyboardModel {
@@ -428,6 +435,7 @@ impl AnalogKeyboardModel {
             740 => Some(Self::HuntsmanV3HeMagneticMini),
             741 => Some(Self::HuntsmanV3Tenkeyless8Khz),
             746 => Some(Self::HuntsmanV3HeMagneticTenkeyless),
+            756 => Some(Self::ReclusaMini65),
             _ => None,
         }
     }
@@ -442,6 +450,7 @@ impl AnalogKeyboardModel {
             Self::HuntsmanV3HeMagneticMini => "Razer Huntsman V3 HE Magnetic Mini 65% 8KHz",
             Self::HuntsmanV3Tenkeyless8Khz => "Razer Huntsman V3 Tenkeyless 8KHz",
             Self::HuntsmanV3HeMagneticTenkeyless => "Razer Huntsman V3 HE Magnetic Tenkeyless 8KHz",
+            Self::ReclusaMini65 => "Razer Reclusa Mini 65%",
         }
     }
 
@@ -457,6 +466,7 @@ impl AnalogKeyboardModel {
             }
             Self::HuntsmanV3ProMini8Khz => HUNTSMAN_MINI_DIGITAL_INPUTS,
             Self::HuntsmanV3HeMagneticMini => MINI_DIGITAL_INPUTS,
+            Self::ReclusaMini65 => RECLUSA_MINI_ANALOG_INPUTS,
             Self::HuntsmanV3Tenkeyless8Khz | Self::HuntsmanV3HeMagneticTenkeyless => {
                 TENKEYLESS_DIGITAL_INPUTS
             }

@@ -1,0 +1,21 @@
+# Reclusa Mini 65% saved analogue profiles
+
+Product 756 uses a current renderer and middleware build 2610150839. The original middleware manifest SHA-256 is `764436cd0dc6835b67a87e3098d1672c7f61c103e420d4282d9491d937287ad3`. The renderer main SHA-256 is `296c898f4be37a269de62176859fa828874f0641233f59cc5d99d92255aaf47b` and its selected US layout SVG SHA-256 is `25b9fd6f8bd9ea75b293aae873baec0cc23b59cb4eeab903743a70bcbf80640f`. The original SVG loader exposed 65 ordinary input rectangles and two display-only Windows and Fn controls. Razinux uses its own key artwork with these measured positions.
+
+REA 6.7.0 recorded the original stage and Rapid Trigger callbacks in `ev_0d2d14a652ba3431b48d69f9de4983a98b89250356e5456cdcaa9b91ffd862f1` and the profile writers in `ev_890b6b0e82add8f07643b321159ddf5dd67552d9bc39fa625d4ea4327d0bab7d`. The stage chunk SHA-256 is `bde5df4eccbb2420b7b54143a6e944fde6cd4cc2c7a05111fb69515607872d2e`, callback range `[5209, 6758]`. The shared save chunk SHA-256 is `5028a9d456ba5da3eb322932e7ffc13d108343fbddfe63e10e71a8247da72aab`, `saveTwoTapChanges` range `[40021, 43897]`. The Rapid Trigger callback chunk SHA-256 is `5ab354de938e35d16f15e2e16e3748c55aefae986edae8583dcd6e0677c98173`, `setValues` range `[204480, 205468]`.
+
+The original standard converter and callbacks ran twice. The measured step is 1638 raw units, default 19656, maximum 65520. The secondary threshold adjusts to step 40 when primary is set to 30. A secondary setting of 15 moves primary to 5. The shared save function mirrors the first threshold to both layers while maintaining their distinct second-stage assignments. Rapid Trigger UI changes emitted 3 and 4 for independent press and release, and the original Snap Tap action emitted pair E/F and enabled state.
+
+The original middleware SHA-256 is `faf2ae826a378dbacab50e9f0c94326761f766abfc5ede73f964330b869771a3`. The assignment writer `If` spans `[1702065, 1713158]`, exporter `ry` spans `[1774099, 1775697]`, Snap Tap writer `mf` spans `[1699739, 1700342]` and Continuous Rapid Trigger writer `Pv` spans `[1889578, 1890299]`. The original software Copilot normaliser in module 42656, device calibration map in module 18065 and calibration clipping helper in module 88758 ran as original factories. The exact normalisation wrapper from module 72233, range `[2306860, 2306986]`, ran with the original helpers. REA recorded these functions in `ev_2a739f548bd74da27046fddddf301908ab74e48c5eca68d8ae219da5a93bb9f4`. The isolated runtime used an unconnected device boundary and no calibrated keys, and the application-engine compilation boundary returned a controlled placeholder. Two identical checksum-verified profile exports retained both layers, Rapid Trigger, Continuous Rapid Trigger and the Snap Tap pair. This supports standard saved settings. Physical calibration, magnetic switching modes, device-specific key travel, additional controls, Game mode, Lighting and hardware application remain pending.
+
+| Artifact | SHA-256 |
+| --- | --- |
+| `reclusa-analog-global-exports.json` | `3b1dce8836d81d8d68601b23464900989428c00c39342e098813c3be8f915296` |
+| `changed-reclusa-analog-global-756.synapse4` | `7423bdccc8a09cdd49a6039517449b1c962efacb28b9414b5cdea0bd629fab1c` |
+| `reclusa-analog-shared-save-runtime.json` | `a52c6afdddb1a283e12cae804619a0860c236e89a334617300afa29ce4332ac7` |
+| `reclusa-calibration-projection.json` | `da65f5b5c65ae70b2b810ab875fad496f63f6faf75b4cef397c82990ca9e6a92` |
+| `rea-reclusa-calibration.json` | `8a7c132dc08fbbe27577362e6f44311c5c4780b9c19f648eb6bf525d39e2c1af` |
+| `additional-modern-rapid-ui-runtime.json` | `79e25ff110dbf536fac23e55380e7c83360ce9dadb289d208f9dca3ceaca87ca` |
+| `additional-modern-analog-snap-actions.json` | `4b308ca84ba21e46b7c0a382211106efe7af5348f60faebe32163224d7c843fc` |
+
+Formatting, Clippy, workspace tests and build passed. An isolated desktop trial imported the checksum-verified export, edited first-stage actuation on both layers, disabled Continuous Rapid Trigger and Snap Tap, verified Discard and compared the full saved workspace after resident restart. The desktop acceptance receipt is `2432469910f69c7503a04274dfbeb95aac9b2cada003d8f2608c3be4eb4d3989`. Device access was disabled.
