@@ -1,7 +1,7 @@
 use razinux_protocol::{
     frame25::{Protocol25Encoder, ReplyError as FrameError},
     mousemat25::{
-        BrightnessProtocol, ChromaRegion, Command, EncodeError, Regions, ReplyError, Request,
+        ChromaRegion, Command, EncodeError, MouseMatProtocol, Regions, ReplyError, Request,
         Response,
     },
 };
@@ -62,7 +62,7 @@ fn reference() -> Vec<ProductGroup> {
 
 fn compare(
     encoder: &mut Protocol25Encoder,
-    protocol: BrightnessProtocol,
+    protocol: MouseMatProtocol,
     command: Command,
     expected: &[u8],
 ) -> Request {
@@ -75,7 +75,7 @@ fn compare(
 
 fn compare_regions(
     encoder: &mut Protocol25Encoder,
-    protocol: BrightnessProtocol,
+    protocol: MouseMatProtocol,
     expected: &[u8],
     reply: &[u8],
 ) -> u8 {
@@ -120,7 +120,7 @@ fn original_packet_and_rounding_replay_for_all_seven_mat_models() {
     for group in groups {
         assert_eq!(group.operations.len(), 360);
         for product in group.products {
-            let protocol = BrightnessProtocol::for_catalogue_product(product).unwrap();
+            let protocol = MouseMatProtocol::for_catalogue_product(product).unwrap();
             let mut encoder = Protocol25Encoder::default();
             for case in &group.operations {
                 assert_eq!(case.args.profile_id, 1);
@@ -231,7 +231,7 @@ fn original_packet_and_rounding_replay_for_all_seven_mat_models() {
             }
         }
     }
-    assert!(BrightnessProtocol::for_catalogue_product(3075).is_none());
+    assert!(MouseMatProtocol::for_catalogue_product(3075).is_none());
 }
 
 fn with_checksum(frame: &mut [u8]) {
@@ -242,7 +242,7 @@ fn with_checksum(frame: &mut [u8]) {
 fn invalid_percent_and_malformed_replies_are_rejected() {
     let groups = reference();
     for group in groups {
-        let protocol = BrightnessProtocol::for_catalogue_product(group.products[0]).unwrap();
+        let protocol = MouseMatProtocol::for_catalogue_product(group.products[0]).unwrap();
         let mut encoder = Protocol25Encoder::default();
         for percent in [101, 255] {
             assert_eq!(
@@ -262,7 +262,7 @@ fn invalid_percent_and_malformed_replies_are_rejected() {
         let mut list_reply = discovery_case.synthetic_replies[0].clone();
         list_reply[1] = 0;
         match protocol {
-            BrightnessProtocol::LegacyLed => {
+            MouseMatProtocol::LegacyLed => {
                 list_reply[8] = 3;
                 with_checksum(&mut list_reply);
                 assert_eq!(
@@ -273,7 +273,7 @@ fn invalid_percent_and_malformed_replies_are_rejected() {
                     })
                 );
             }
-            BrightnessProtocol::Chroma => {
+            MouseMatProtocol::Chroma => {
                 list_reply[5] = 9;
                 with_checksum(&mut list_reply);
                 assert_eq!(

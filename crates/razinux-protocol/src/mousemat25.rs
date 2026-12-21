@@ -7,17 +7,19 @@ use crate::{
     protocol25::CommandStatus,
 };
 
+pub mod frame;
+
 pub const REPORT_ID: u8 = 0;
 pub const REPORT_LENGTH: usize = 91;
 const PROFILE_SELECTOR: u8 = 1;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum BrightnessProtocol {
+pub enum MouseMatProtocol {
     LegacyLed,
     Chroma,
 }
 
-impl BrightnessProtocol {
+impl MouseMatProtocol {
     /// Class registered by the original middleware for the catalogue product.
     pub fn for_catalogue_product(product: u16) -> Option<Self> {
         match product {
@@ -150,7 +152,7 @@ pub enum Response {
 
 #[derive(Debug, PartialEq, Eq)]
 pub struct Request {
-    protocol: BrightnessProtocol,
+    protocol: MouseMatProtocol,
     command: Command,
     body: [u8; 90],
 }
@@ -201,7 +203,7 @@ impl Request {
 
     fn decode_regions(&self, payload: &[u8]) -> Result<Regions, ReplyError> {
         match self.protocol {
-            BrightnessProtocol::LegacyLed => {
+            MouseMatProtocol::LegacyLed => {
                 let Some((&reported, ids)) = payload.split_first() else {
                     return Err(ReplyError::RegionListLength(0));
                 };
@@ -213,7 +215,7 @@ impl Request {
                 }
                 Ok(Regions::LegacyLed(ids.to_vec()))
             }
-            BrightnessProtocol::Chroma => {
+            MouseMatProtocol::Chroma => {
                 let records = payload.chunks_exact(5);
                 if !records.remainder().is_empty() {
                     return Err(ReplyError::RegionListLength(payload.len()));
