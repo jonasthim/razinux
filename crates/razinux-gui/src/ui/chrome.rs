@@ -8,7 +8,7 @@ use super::{
 use eframe::egui::{self, Id, Pos2, Rect, Sense, Stroke, StrokeKind, Ui, Vec2};
 use razinux_core::{
     device::{Connection, Device, DeviceId, DeviceKind, Support},
-    workspace::SavedProfile,
+    workspace::{SavedHeadsetModel, SavedProfile},
 };
 #[derive(Default)]
 pub struct Action {
@@ -506,12 +506,17 @@ pub(crate) fn saved_headset_side(
     window: Rect,
     profile: &SavedProfile,
     id: DeviceId,
-    model: &str,
+    model: SavedHeadsetModel,
 ) -> Option<Route> {
+    let mut device = saved_side_device(profile, id, model.name(), DeviceKind::Headset);
+    if model.is_speaker() {
+        device.kind = DeviceKind::Other;
+        device.footer = "Speaker".into();
+    }
     device_side(
         ui,
         window,
-        saved_side_device(profile, id, model, DeviceKind::Headset),
+        device,
         DeviceSection::Audio,
         None,
         &[DeviceSection::Audio],

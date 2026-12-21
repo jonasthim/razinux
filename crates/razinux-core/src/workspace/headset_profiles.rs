@@ -37,6 +37,8 @@ pub enum SavedHeadsetModel {
     NommoV2Pro,
     NommoV2,
     NommoV2X,
+    LeviathanV2,
+    LeviathanV2Variant1443,
 }
 
 impl SavedHeadsetModel {
@@ -66,6 +68,8 @@ impl SavedHeadsetModel {
             1370 => Some(Self::NommoV2Pro),
             1372 => Some(Self::NommoV2),
             1374 => Some(Self::NommoV2X),
+            1330 => Some(Self::LeviathanV2),
+            1443 => Some(Self::LeviathanV2Variant1443),
             _ => None,
         }
     }
@@ -96,11 +100,42 @@ impl SavedHeadsetModel {
             Self::NommoV2Pro => "Razer Nommo V2 Pro",
             Self::NommoV2 => "Razer Nommo V2",
             Self::NommoV2X => "Razer Nommo V2 X",
+            Self::LeviathanV2 => "Razer Leviathan V2",
+            Self::LeviathanV2Variant1443 => "Razer Leviathan V2 (1443)",
         }
     }
 
+    pub const fn is_speaker(self) -> bool {
+        matches!(
+            self,
+            Self::NommoV2Pro
+                | Self::NommoV2
+                | Self::NommoV2X
+                | Self::LeviathanV2
+                | Self::LeviathanV2Variant1443
+        )
+    }
+
     pub const fn uses_compact_playback_equalizer(self) -> bool {
-        matches!(self, Self::NommoV2Pro | Self::NommoV2 | Self::NommoV2X)
+        matches!(
+            self,
+            Self::NommoV2Pro
+                | Self::NommoV2
+                | Self::NommoV2X
+                | Self::LeviathanV2
+                | Self::LeviathanV2Variant1443
+        )
+    }
+
+    pub const fn subwoofer_level_range(self) -> Option<crate::device::Range> {
+        match self {
+            Self::NommoV2Pro | Self::NommoV2 => Some(crate::device::Range {
+                min: 1,
+                max: 7,
+                step: 1,
+            }),
+            _ => None,
+        }
     }
 
     pub fn playback_eq_gain_db(self) -> std::ops::RangeInclusive<i8> {
@@ -138,6 +173,8 @@ impl SavedHeadsetModel {
                 | Self::NommoV2Pro
                 | Self::NommoV2
                 | Self::NommoV2X
+                | Self::LeviathanV2
+                | Self::LeviathanV2Variant1443
         )
     }
 
@@ -183,6 +220,8 @@ impl SavedHeadsetModel {
                 | Self::NommoV2Pro
                 | Self::NommoV2
                 | Self::NommoV2X
+                | Self::LeviathanV2
+                | Self::LeviathanV2Variant1443
         )
     }
 
@@ -222,12 +261,28 @@ impl SavedHeadsetModel {
         self != Self::BarracudaV2Pro
     }
 
+    fn reapplies_standard_on_spatial_enable(self) -> bool {
+        matches!(
+            self,
+            Self::NommoV2X | Self::LeviathanV2 | Self::LeviathanV2Variant1443
+        )
+    }
+
+    fn resets_named_playback_presets(self) -> bool {
+        matches!(
+            self,
+            Self::NommoV2X | Self::LeviathanV2 | Self::LeviathanV2Variant1443
+        )
+    }
+
     fn standard_presets(self) -> &'static [&'static str] {
         match self {
             Self::BarracudaV2X | Self::BarracudaV2Pro => &["default", "game", "movie", "music"],
-            Self::NommoV2Pro | Self::NommoV2 | Self::NommoV2X => {
-                &["default", "game", "movie", "music", "custom"]
-            }
+            Self::NommoV2Pro
+            | Self::NommoV2
+            | Self::NommoV2X
+            | Self::LeviathanV2
+            | Self::LeviathanV2Variant1443 => &["default", "game", "movie", "music", "custom"],
             _ => &STANDARD_PRESETS,
         }
     }
@@ -384,7 +439,7 @@ impl SavedHeadsetEqualizer {
         let Some(preset) = bank.presets.iter_mut().find(|preset| preset.name == name) else {
             return false;
         };
-        if model == SavedHeadsetModel::NommoV2X && name != "custom" {
+        if model.resets_named_playback_presets() && name != "custom" {
             preset.current_db = preset.default_db;
         }
         let gains = preset.current_db;
@@ -483,7 +538,7 @@ impl SavedHeadsetEqualizer {
                     .all(|(before, after)| {
                         before.name == "custom"
                             || before.current_db == after.current_db
-                            || (model == SavedHeadsetModel::NommoV2X
+                            || (model.resets_named_playback_presets()
                                 && after.current_db == after.default_db)
                     }));
         compact_edit_allowed
@@ -1074,6 +1129,8 @@ pub struct ImportedHeadsetProfile {
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub spatial_audio_mode: Option<SavedSpatialAudioMode>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub subwoofer: Option<SavedAudioLevel>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub playback_equalizer: Option<SavedHeadsetEqualizer>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub playback_enhancements: Option<SavedHeadsetEnhancements>,
@@ -1084,7 +1141,26 @@ pub struct ImportedHeadsetProfile {
 }
 
 impl ImportedHeadsetProfile {
-    /// Enabling spatial output on Nommo V2 X also reapplies the standard EQ.
+    pub fn set_subwoofer_level(&mut self, level: u16) -> bool {
+        if !self
+            .model
+            .subwoofer_level_range()
+            .is_some_and(|range| range.contains(level))
+        {
+            return false;
+        }
+        let Some(subwoofer) = self.subwoofer.as_mut() else {
+            return false;
+        };
+        *subwoofer = SavedAudioLevel {
+            enabled: true,
+            level,
+        };
+        true
+    }
+
+    /// For models whose renderer reapplies the Standard EQ on spatial enable,
+    /// save the coupled spatial and equaliser edits together.
     pub fn set_spatial_audio(&mut self, enabled: bool) -> bool {
         let Some(previous) = self.spatial_audio else {
             return false;
@@ -1092,7 +1168,7 @@ impl ImportedHeadsetProfile {
         if previous == enabled {
             return true;
         }
-        if self.model == SavedHeadsetModel::NommoV2X && enabled {
+        if self.model.reapplies_standard_on_spatial_enable() && enabled {
             let Some(equalizer) = self.playback_equalizer.as_mut() else {
                 return false;
             };
@@ -1108,7 +1184,9 @@ impl ImportedHeadsetProfile {
         match (&self.playback_equalizer, &edited.playback_equalizer) {
             (Some(before), Some(after)) => {
                 let direct_edit = before.permits_edit(after, self.model);
-                if self.model != SavedHeadsetModel::NommoV2X || self.spatial_audio.is_none() {
+                if !self.model.reapplies_standard_on_spatial_enable()
+                    || self.spatial_audio.is_none()
+                {
                     return direct_edit;
                 }
                 let mut reapplied = before.clone();
@@ -1145,6 +1223,16 @@ impl ImportedHeadsetProfile {
         if self.spatial_audio.is_some() && !self.model.supports_saved_spatial_audio() {
             return Err(WorkspaceError::Invalid(
                 "Invalid saved spatial audio setting".into(),
+            ));
+        }
+        if self.subwoofer.is_some_and(|settings| {
+            !self
+                .model
+                .subwoofer_level_range()
+                .is_some_and(|range| range.contains(settings.level))
+        }) {
+            return Err(WorkspaceError::Invalid(
+                "Invalid saved subwoofer setting".into(),
             ));
         }
         if self.playback_equalizer.is_some() != self.model.supports_saved_playback_equalizer()
@@ -1201,6 +1289,11 @@ impl ImportedHeadsetProfile {
             && self.game_chat_balance.is_some() == edited.game_chat_balance.is_some()
             && self.spatial_audio.is_some() == edited.spatial_audio.is_some()
             && self.spatial_audio_mode == edited.spatial_audio_mode
+            && match (self.subwoofer, edited.subwoofer) {
+                (Some(before), Some(after)) => before == after || after.enabled,
+                (None, None) => true,
+                _ => false,
+            }
             && match (&self.playback_enhancements, &edited.playback_enhancements) {
                 (Some(before), Some(after)) => {
                     before.voice_clarity.is_none() || after.voice_clarity.is_some()

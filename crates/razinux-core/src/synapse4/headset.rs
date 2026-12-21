@@ -42,6 +42,19 @@ impl Synapse4File {
         } else {
             None
         };
+        let subwoofer = if model.subwoofer_level_range().is_some() {
+            payload
+                .get("subWoofer")
+                .map(Subwoofer::deserialize)
+                .transpose()
+                .map_err(invalid)?
+                .map(|setting| SavedAudioLevel {
+                    enabled: setting.is_enabled,
+                    level: setting.level,
+                })
+        } else {
+            None
+        };
         let playback_equalizer = if model.supports_saved_playback_equalizer() {
             Some(
                 Equalizer::deserialize(&payload["audioEqualizer"])
@@ -182,6 +195,7 @@ impl Synapse4File {
                 game_chat_balance,
                 spatial_audio,
                 spatial_audio_mode,
+                subwoofer,
                 playback_equalizer,
                 playback_enhancements,
                 microphone,
@@ -197,6 +211,13 @@ impl Synapse4File {
 #[serde(rename_all = "camelCase")]
 struct GameChatBalance {
     balance_mode: u16,
+}
+
+#[derive(Deserialize)]
+#[serde(rename_all = "camelCase")]
+struct Subwoofer {
+    is_enabled: bool,
+    level: u16,
 }
 
 #[derive(Deserialize)]

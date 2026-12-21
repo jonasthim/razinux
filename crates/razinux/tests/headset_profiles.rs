@@ -1889,3 +1889,229 @@ fn nommo_v2_x_spatial_enable_reapplies_the_standard_equalizer() {
         assert_eq!(reopened.profile.imported_headsets[&device], edited);
     }
 }
+
+#[test]
+fn nommo_saved_subwoofer_levels_match_reference_exports_and_validate_edits() {
+    for (model, original, changed) in [
+        (
+            SavedHeadsetModel::NommoV2Pro,
+            include_bytes!("fixtures/headset-spatial-1370.synapse4").as_slice(),
+            include_bytes!("fixtures/headset-subwoofer-1370.synapse4").as_slice(),
+        ),
+        (
+            SavedHeadsetModel::NommoV2,
+            include_bytes!("fixtures/headset-spatial-1372.synapse4").as_slice(),
+            include_bytes!("fixtures/headset-subwoofer-1372.synapse4").as_slice(),
+        ),
+    ] {
+        let original = Synapse4File::from_bytes(original)
+            .unwrap()
+            .draft_headset_profile(0)
+            .unwrap();
+        let expected = Synapse4File::from_bytes(changed)
+            .unwrap()
+            .draft_headset_profile(0)
+            .unwrap();
+        let (&device, before) = original
+            .profile
+            .imported_headsets
+            .first_key_value()
+            .unwrap();
+        let (_, expected) = expected
+            .profile
+            .imported_headsets
+            .first_key_value()
+            .unwrap();
+        assert_eq!(before.model, model);
+        assert_eq!(before.subwoofer.unwrap().level, 4);
+        let before = before.clone();
+        let mut edited = before.clone();
+        for level in [1, 7, 2, 6, 3, 5, 4, 7] {
+            assert!(edited.set_subwoofer_level(level));
+            assert_eq!(edited.subwoofer.unwrap().level, level);
+        }
+        assert!(!edited.set_subwoofer_level(0));
+        assert!(!edited.set_subwoofer_level(8));
+        assert_eq!(&edited, expected);
+        let mut workspace = Workspace::default();
+        let profile = workspace
+            .import_profile(original, ImportConflict::Reject)
+            .unwrap();
+        let edit = |change| WorkspaceEdit::EditSavedHeadsetAudio {
+            profile,
+            device,
+            expected: before.clone(),
+            edited: change,
+        };
+        let mut invalid = edited.clone();
+        invalid.subwoofer.as_mut().unwrap().enabled = false;
+        assert!(workspace.edit(edit(invalid)).is_err());
+        let mut invalid = edited.clone();
+        invalid.subwoofer.as_mut().unwrap().level = 8;
+        assert!(workspace.edit(edit(invalid)).is_err());
+        workspace.edit(edit(edited.clone())).unwrap();
+        let reopened = decode_workspace(&encode_workspace(&workspace).unwrap())
+            .unwrap()
+            .export_profile(profile)
+            .unwrap();
+        assert_eq!(reopened.profile.imported_headsets[&device], edited);
+    }
+}
+
+#[test]
+fn leviathan_saved_equalizer_matches_speaker_renderer_and_export() {
+    for (model, stock, expected) in [
+        (
+            SavedHeadsetModel::LeviathanV2,
+            include_bytes!("fixtures/headset-stock-1330.synapse4").as_slice(),
+            include_bytes!("fixtures/headset-editor-sequence-1330.synapse4").as_slice(),
+        ),
+        (
+            SavedHeadsetModel::LeviathanV2Variant1443,
+            include_bytes!("fixtures/headset-stock-1443.synapse4").as_slice(),
+            include_bytes!("fixtures/headset-editor-sequence-1443.synapse4").as_slice(),
+        ),
+    ] {
+        let stock = Synapse4File::from_bytes(stock)
+            .unwrap()
+            .draft_headset_profile(0)
+            .unwrap();
+        let expected = Synapse4File::from_bytes(expected)
+            .unwrap()
+            .draft_headset_profile(0)
+            .unwrap();
+        let (&device, before) = stock.profile.imported_headsets.first_key_value().unwrap();
+        let (_, expected) = expected
+            .profile
+            .imported_headsets
+            .first_key_value()
+            .unwrap();
+        assert_eq!(before.model, model);
+        assert!(model.is_speaker());
+        assert!(before.microphone.is_none());
+        assert!(before.playback_enhancements.is_none());
+        let before = before.clone();
+        let mut edited = before.clone();
+        let equalizer = edited.playback_equalizer.as_mut().unwrap();
+        assert_eq!(equalizer.standard.presets.len(), 5);
+        assert!(equalizer.esports.is_none());
+        assert!(!equalizer.select_mode(model, SavedHeadsetEqMode::Esports));
+        assert!(equalizer.select_preset(model, "movie"));
+        let mut movie = equalizer.selected_preset().unwrap().current_db;
+        movie[0] = 12;
+        movie[9] = -12;
+        assert!(equalizer.set_current_gains(model, movie));
+        assert!(equalizer.select_preset(model, "movie"));
+        assert!(equalizer.set_current_gains(model, [0; 10]));
+        assert!(equalizer.select_preset(model, "game"));
+        let mut game = equalizer.selected_preset().unwrap().current_db;
+        game[4] = 12;
+        assert!(equalizer.set_current_gains(model, game));
+        assert_eq!(edited, *expected);
+        let mut workspace = Workspace::default();
+        let profile = workspace
+            .import_profile(stock, ImportConflict::Reject)
+            .unwrap();
+        workspace
+            .edit(WorkspaceEdit::EditSavedHeadsetAudio {
+                profile,
+                device,
+                expected: before.clone(),
+                edited: edited.clone(),
+            })
+            .unwrap();
+        let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+        assert_eq!(reopened.profiles[0].imported_headsets[&device], edited);
+        let mut seeded = before.playback_equalizer.unwrap();
+        let movie = seeded
+            .standard
+            .presets
+            .iter_mut()
+            .find(|preset| preset.name == "movie")
+            .unwrap();
+        movie.current_db[0] = 9;
+        assert!(seeded.select_preset(model, "movie"));
+        assert_eq!(seeded.selected_preset().unwrap().current_db[0], 3);
+    }
+}
+
+#[test]
+fn leviathan_spatial_enable_reapplies_the_reference_standard_preset() {
+    for (stock, custom, named, stock_after, custom_after, named_after) in [
+        (
+            include_bytes!("fixtures/headset-stock-1330.synapse4").as_slice(),
+            include_bytes!("fixtures/headset-editor-sequence-1330.synapse4").as_slice(),
+            include_bytes!("fixtures/headset-coupled-named-before-1330.synapse4").as_slice(),
+            include_bytes!("fixtures/headset-coupled-stock-after-1330.synapse4").as_slice(),
+            include_bytes!("fixtures/headset-coupled-custom-after-1330.synapse4").as_slice(),
+            include_bytes!("fixtures/headset-coupled-named-after-1330.synapse4").as_slice(),
+        ),
+        (
+            include_bytes!("fixtures/headset-stock-1443.synapse4").as_slice(),
+            include_bytes!("fixtures/headset-editor-sequence-1443.synapse4").as_slice(),
+            include_bytes!("fixtures/headset-coupled-named-before-1443.synapse4").as_slice(),
+            include_bytes!("fixtures/headset-coupled-stock-after-1443.synapse4").as_slice(),
+            include_bytes!("fixtures/headset-coupled-custom-after-1443.synapse4").as_slice(),
+            include_bytes!("fixtures/headset-coupled-named-after-1443.synapse4").as_slice(),
+        ),
+    ] {
+        for (original, changed) in [
+            (stock, stock_after),
+            (custom, custom_after),
+            (named, named_after),
+        ] {
+            let original = Synapse4File::from_bytes(original)
+                .unwrap()
+                .draft_headset_profile(0)
+                .unwrap();
+            let changed = Synapse4File::from_bytes(changed)
+                .unwrap()
+                .draft_headset_profile(0)
+                .unwrap();
+            let (&device, before) = original
+                .profile
+                .imported_headsets
+                .first_key_value()
+                .unwrap();
+            let (_, after) = changed.profile.imported_headsets.first_key_value().unwrap();
+            let before = before.clone();
+            let mut edited = before.clone();
+            assert_eq!(edited.spatial_audio, Some(false));
+            assert!(edited.set_spatial_audio(true));
+            assert_eq!(edited, *after);
+            let mut workspace = Workspace::default();
+            let profile = workspace
+                .import_profile(original, ImportConflict::Reject)
+                .unwrap();
+            let mut incomplete = before.clone();
+            incomplete.spatial_audio = Some(true);
+            if incomplete != edited {
+                assert!(
+                    workspace
+                        .edit(WorkspaceEdit::EditSavedHeadsetAudio {
+                            profile,
+                            device,
+                            expected: before.clone(),
+                            edited: incomplete
+                        })
+                        .is_err()
+                );
+            }
+            workspace
+                .edit(WorkspaceEdit::EditSavedHeadsetAudio {
+                    profile,
+                    device,
+                    expected: before,
+                    edited: edited.clone(),
+                })
+                .unwrap();
+            let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+            assert_eq!(reopened.profiles[0].imported_headsets[&device], edited);
+            let equalizer = edited.playback_equalizer.clone();
+            assert!(edited.set_spatial_audio(false));
+            assert_eq!(edited.playback_equalizer, equalizer);
+            assert!(edited.set_spatial_audio(true));
+            assert_eq!(edited, *after);
+        }
+    }
+}

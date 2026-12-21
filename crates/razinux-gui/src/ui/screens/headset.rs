@@ -388,6 +388,43 @@ pub(crate) fn show_saved_audio(
         );
         top = enhancements.bottom() + m::CARD_GAP;
     }
+    if let (Some(setting), Some(range)) = (headset.subwoofer, headset.model.subwoofer_level_range())
+    {
+        let card = Rect::from_min_size(
+            Pos2::new(rect.left(), top),
+            Vec2::new(rect.width(), h::BALANCE_CARD_HEIGHT),
+        );
+        panel(ui, card);
+        scope(
+            ui,
+            card.shrink(m::CARD_PADDING),
+            id.with("subwoofer"),
+            |ui| {
+                ui.label(egui::RichText::new("Subwoofer").font(FontRole::SectionHeading.id()));
+                ui.add_enabled_ui(interactive, |ui| {
+                    let mut level = setting.level;
+                    let width = ui.available_width();
+                    if w::slider_number(
+                        ui,
+                        id.with("subwoofer-level"),
+                        "Subwoofer level",
+                        &mut level,
+                        range,
+                        "",
+                        w::SliderNumberWidth {
+                            total: width,
+                            number: p::VALUE_WIDTH,
+                        },
+                    )
+                    .changed()
+                    {
+                        headset.set_subwoofer_level(level);
+                    }
+                });
+            },
+        );
+        top = card.bottom() + m::CARD_GAP;
+    }
     if let Some(balance) = headset.game_chat_balance.as_mut() {
         let card = Rect::from_min_size(
             Pos2::new(rect.left(), top),
