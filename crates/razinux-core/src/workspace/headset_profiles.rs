@@ -30,6 +30,7 @@ pub enum SavedHeadsetModel {
     BarracudaPro,
     Barracuda24,
     BarracudaV2X,
+    BarracudaV2Pro,
     BarracudaPro1411,
     Barracuda24Variant1412,
 }
@@ -54,6 +55,7 @@ impl SavedHeadsetModel {
             1337 => Some(Self::BarracudaPro),
             1339 => Some(Self::Barracuda24),
             1459 => Some(Self::BarracudaV2X),
+            1427 => Some(Self::BarracudaV2Pro),
             1411 => Some(Self::BarracudaPro1411),
             1412 => Some(Self::Barracuda24Variant1412),
             _ => None,
@@ -79,6 +81,7 @@ impl SavedHeadsetModel {
             Self::BarracudaPro => "Razer Barracuda Pro",
             Self::Barracuda24 => "Razer Barracuda 2.4",
             Self::BarracudaV2X => "Razer Barracuda V2 X",
+            Self::BarracudaV2Pro => "Razer Barracuda V2 Pro",
             Self::BarracudaPro1411 => "Razer Barracuda Pro (1411)",
             Self::Barracuda24Variant1412 => "Razer Barracuda 2.4 (1412)",
         }
@@ -87,7 +90,7 @@ impl SavedHeadsetModel {
     pub fn playback_eq_gain_db(self) -> std::ops::RangeInclusive<i8> {
         match self {
             Self::BlackSharkV2Pro2023 => -5..=5,
-            Self::BarracudaV2X => -6..=6,
+            Self::BarracudaV2X | Self::BarracudaV2Pro => -6..=6,
             _ => HEADSET_EQ_GAIN_DB,
         }
     }
@@ -106,6 +109,7 @@ impl SavedHeadsetModel {
                 | Self::BarracudaPro
                 | Self::Barracuda24
                 | Self::BarracudaV2X
+                | Self::BarracudaV2Pro
                 | Self::BarracudaPro1411
                 | Self::Barracuda24Variant1412
         )
@@ -117,6 +121,7 @@ impl SavedHeadsetModel {
             Self::BarracudaPro
                 | Self::Barracuda24
                 | Self::BarracudaV2X
+                | Self::BarracudaV2Pro
                 | Self::BarracudaPro1411
                 | Self::Barracuda24Variant1412
         )
@@ -128,6 +133,7 @@ impl SavedHeadsetModel {
             Self::BarracudaPro
                 | Self::Barracuda24
                 | Self::BarracudaV2X
+                | Self::BarracudaV2Pro
                 | Self::BarracudaPro1411
                 | Self::Barracuda24Variant1412
         )
@@ -153,9 +159,13 @@ impl SavedHeadsetModel {
         self == Self::KrakenV4 || !self.supports_saved_playback_equalizer()
     }
 
+    fn updates_saved_current_frequency_data(self) -> bool {
+        self != Self::BarracudaV2Pro
+    }
+
     fn standard_presets(self) -> &'static [&'static str] {
         match self {
-            Self::BarracudaV2X => &["default", "game", "movie", "music"],
+            Self::BarracudaV2X | Self::BarracudaV2Pro => &["default", "game", "movie", "music"],
             _ => &STANDARD_PRESETS,
         }
     }
@@ -277,7 +287,7 @@ impl SavedHeadsetEqualizer {
     }
 
     /// The reference selection author sends the selected preset's current curve.
-    pub fn select_mode(&mut self, mode: SavedHeadsetEqMode) -> bool {
+    pub fn select_mode(&mut self, model: SavedHeadsetModel, mode: SavedHeadsetEqMode) -> bool {
         let bank = match mode {
             SavedHeadsetEqMode::Standard => &self.standard,
             SavedHeadsetEqMode::Esports => match &self.esports {
@@ -290,11 +300,13 @@ impl SavedHeadsetEqualizer {
         };
         let gains = preset.current_db;
         self.selected_mode = mode;
-        self.current_frequency_data_db = Some(gains);
+        if model.updates_saved_current_frequency_data() {
+            self.current_frequency_data_db = Some(gains);
+        }
         true
     }
 
-    pub fn select_preset(&mut self, name: &str) -> bool {
+    pub fn select_preset(&mut self, model: SavedHeadsetModel, name: &str) -> bool {
         let Some(bank) = self.selected_bank_mut() else {
             return false;
         };
@@ -303,7 +315,9 @@ impl SavedHeadsetEqualizer {
         };
         let gains = preset.current_db;
         bank.selected = name.to_owned();
-        self.current_frequency_data_db = Some(gains);
+        if model.updates_saved_current_frequency_data() {
+            self.current_frequency_data_db = Some(gains);
+        }
         true
     }
 
@@ -322,7 +336,9 @@ impl SavedHeadsetEqualizer {
             return false;
         };
         preset.current_db = gains;
-        self.current_frequency_data_db = Some(gains);
+        if model.updates_saved_current_frequency_data() {
+            self.current_frequency_data_db = Some(gains);
+        }
         true
     }
 
@@ -360,7 +376,11 @@ impl SavedHeadsetEqualizer {
             }
             && (self == edited
                 || edited.selected_preset().is_some_and(|preset| {
-                    edited.current_frequency_data_db == Some(preset.current_db)
+                    if model.updates_saved_current_frequency_data() {
+                        edited.current_frequency_data_db == Some(preset.current_db)
+                    } else {
+                        edited.current_frequency_data_db == self.current_frequency_data_db
+                    }
                 }))
     }
 

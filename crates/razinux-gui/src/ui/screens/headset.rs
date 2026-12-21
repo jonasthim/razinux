@@ -402,7 +402,7 @@ fn show_saved_playback_equalizer(
                 )
                 .changed()
                 {
-                    equalizer.select_mode(mode);
+                    equalizer.select_mode(model, mode);
                 }
             }
             if let Some(bank) = equalizer.selected_bank() {
@@ -427,7 +427,7 @@ fn show_saved_playback_equalizer(
                     .changed();
                 });
                 if changed {
-                    equalizer.select_preset(&selected);
+                    equalizer.select_preset(model, &selected);
                 }
             }
             let Some(preset) = equalizer.selected_preset() else {
