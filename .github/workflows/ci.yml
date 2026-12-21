@@ -2,7 +2,16 @@ name: Rust checks
 on:
   push:
     branches: [main]
+    # Publication records and release-note-only updates cannot change the accepted build.
+    paths-ignore:
+      - packaging/accepted-release.json
+      - README.md
+      - 'docs/releases/**'
   pull_request:
+    paths-ignore:
+      - packaging/accepted-release.json
+      - README.md
+      - 'docs/releases/**'
 permissions:
   contents: read
 env:
