@@ -586,7 +586,7 @@ fn show_saved_microphone(
                                 id.with((label, "level")),
                                 label,
                                 &mut level,
-                                control.range(),
+                                control.range(model),
                                 "",
                                 w::SliderNumberWidth {
                                     total: width,
@@ -595,7 +595,7 @@ fn show_saved_microphone(
                             )
                             .changed()
                             {
-                                settings.set_level(control, level);
+                                settings.set_level(model, control, level);
                             }
                         });
                     }

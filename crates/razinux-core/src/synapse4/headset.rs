@@ -65,6 +65,16 @@ impl Synapse4File {
         } else {
             payload.get("micSideTone")
         };
+        let additional_sidetone = if exclusive && model.supports_saved_sidetone() {
+            payload
+                .get("micSideTone")
+                .map(Enhancement::deserialize)
+                .transpose()
+                .map_err(invalid)?
+                .map(Enhancement::into_saved)
+        } else {
+            None
+        };
         let microphone = if model.supports_saved_microphone_enhancements() {
             match (
                 extra,
@@ -74,12 +84,16 @@ impl Synapse4File {
                     .get("ambientNoiseReduction")
                     .or_else(|| payload.get("micAmbientNoiseReduction")),
             ) {
-                (Some(extra), Some(normalisation), Some(voice), Some(noise)) => {
+                (Some(extra), Some(normalisation), Some(voice), Some(noise))
+                    if !exclusive
+                        || !model.supports_saved_sidetone()
+                        || additional_sidetone.is_some() =>
+                {
                     let extra = Enhancement::deserialize(extra)
                         .map_err(invalid)?
                         .into_saved();
                     Some(SavedMicrophoneSettings {
-                        sidetone: (!exclusive).then_some(extra),
+                        sidetone: additional_sidetone.or_else(|| (!exclusive).then_some(extra)),
                         sensitivity: exclusive.then_some(extra),
                         volume_normalisation: Enhancement::deserialize(normalisation)
                             .map_err(invalid)?

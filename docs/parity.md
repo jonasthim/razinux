@@ -669,3 +669,5 @@ The [updated Barracuda playback equaliser investigation](research/barracuda-upda
 The [Barracuda V2 Pro saved equaliser investigation](research/barracuda-v2-pro-saved-playback-eq.md) adds its measured single standard bank and −6 to +6 dB editing range using the distinct THX V4 storage action. Physical audio endpoint routing and application remain pending.
 
 The [Barracuda V2 Pro saved playback enhancement investigation](research/barracuda-v2-pro-saved-playback-enhancements.md) adds saved bass boost, sound normalisation and voice clarity with model-specific exclusive selection and retained levels. Physical DSP application remains pending.
+
+The [Barracuda V2 Pro saved microphone investigation](research/barracuda-v2-pro-saved-microphone.md) adds its measured exclusive volume normalisation, voice clarity and microphone sensitivity, plus independent 0–15 sidetone. Physical microphone and DSP application remain pending.
