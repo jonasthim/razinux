@@ -659,3 +659,13 @@ The [Kraken V3 family playback enhancements investigation](research/kraken-v3-fa
 The [Kraken V3 family microphone enhancement investigation](research/kraken-v3-family-saved-microphone-enhancements.md) adds saved sidetone and independent volume normalisation, voice clarity and ambient noise reduction. Physical microphone and DSP application remain pending.
 
 The [Kraken V3 family microphone equaliser investigation](research/kraken-v3-family-saved-microphone-eq.md) adds saved microphone presets and editable ten-band custom values to three products. The Kitty V2 Pro renderer uses distinct preset gains. Physical DSP equivalence remains pending.
+
+The [original Barracuda saved playback equaliser investigation](research/barracuda-original-saved-playback-eq.md) adds saved standard and esports EQ banks for product IDs 1337 and 1339. Physical endpoint application remains pending.
+
+The [Barracuda V2 X saved equaliser investigation](research/barracuda-v2-x-saved-playback-eq.md) adds its measured single standard bank and −6 to +6 dB editing range. Physical audio endpoint routing and application remain pending.
+
+The [updated Barracuda playback equaliser investigation](research/barracuda-updated-saved-playback-eq.md) adds saved standard and esports EQ banks for independently pinned product IDs 1411 and 1412. Physical endpoint application remains pending.
+
+The [Barracuda V2 Pro saved equaliser investigation](research/barracuda-v2-pro-saved-playback-eq.md) adds its measured single standard bank and −6 to +6 dB editing range using the distinct THX V4 storage action. Physical audio endpoint routing and application remain pending.
+
+The [Barracuda V2 Pro saved playback enhancement investigation](research/barracuda-v2-pro-saved-playback-enhancements.md) adds saved bass boost, sound normalisation and voice clarity with model-specific exclusive selection and retained levels. Physical DSP application remains pending.

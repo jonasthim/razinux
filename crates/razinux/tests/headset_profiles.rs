@@ -57,6 +57,29 @@ const KRAKEN_REFERENCE: [(SavedHeadsetModel, &[u8], &[u8]); 3] = [
     ),
 ];
 
+const BARRACUDA_REFERENCE: [(SavedHeadsetModel, &[u8], &[u8]); 4] = [
+    (
+        SavedHeadsetModel::BarracudaPro,
+        include_bytes!("fixtures/headset-stock-1337.synapse4"),
+        include_bytes!("fixtures/headset-editor-sequence-1337.synapse4"),
+    ),
+    (
+        SavedHeadsetModel::Barracuda24,
+        include_bytes!("fixtures/headset-stock-1339.synapse4"),
+        include_bytes!("fixtures/headset-editor-sequence-1339.synapse4"),
+    ),
+    (
+        SavedHeadsetModel::BarracudaPro1411,
+        include_bytes!("fixtures/headset-stock-1411.synapse4"),
+        include_bytes!("fixtures/headset-editor-sequence-1411.synapse4"),
+    ),
+    (
+        SavedHeadsetModel::Barracuda24Variant1412,
+        include_bytes!("fixtures/headset-stock-1412.synapse4"),
+        include_bytes!("fixtures/headset-editor-sequence-1412.synapse4"),
+    ),
+];
+
 #[test]
 fn exact_headset_exports_preserve_all_saved_playback_banks() {
     assert_eq!(
@@ -259,6 +282,7 @@ fn saved_eq_edits_match_original_renderer_and_middleware_sequence() {
     ]
     .into_iter()
     .chain(KRAKEN_REFERENCE)
+    .chain(BARRACUDA_REFERENCE)
     {
         let stock = Synapse4File::from_bytes(stock)
             .unwrap()
@@ -277,7 +301,7 @@ fn saved_eq_edits_match_original_renderer_and_middleware_sequence() {
         let base_headset = headset.clone();
         let base = headset.playback_equalizer.clone().unwrap();
         let mut edited = base.clone();
-        assert!(edited.select_preset("movie"));
+        assert!(edited.select_preset(model, "movie"));
         let original_movie = edited.selected_preset().unwrap().current_db;
         let mut gains = original_movie;
         let max = *model.playback_eq_gain_db().end();
@@ -288,24 +312,24 @@ fn saved_eq_edits_match_original_renderer_and_middleware_sequence() {
         assert!(edited.restore_selected_defaults(model));
         assert_eq!(edited.selected_preset().unwrap().current_db, original_movie);
         assert!(edited.set_current_gains(model, [0; 10]));
-        assert!(edited.select_preset("custom"));
+        assert!(edited.select_preset(model, "custom"));
         assert!(edited.set_current_gains(model, CHANGED));
         if model == SavedHeadsetModel::KrakenV4 {
             let previous = edited.clone();
-            assert!(!edited.select_mode(SavedHeadsetEqMode::Esports));
+            assert!(!edited.select_mode(model, SavedHeadsetEqMode::Esports));
             assert_eq!(edited, previous);
         } else {
-            assert!(edited.select_mode(SavedHeadsetEqMode::Esports));
+            assert!(edited.select_mode(model, SavedHeadsetEqMode::Esports));
             assert_eq!(edited.selected_preset().unwrap().name, "apexLegends");
-            assert!(edited.select_preset("csgo"));
+            assert!(edited.select_preset(model, "csgo"));
             let mut gains = edited.selected_preset().unwrap().current_db;
             gains[5] = max;
             assert!(edited.set_current_gains(model, gains));
-            assert!(edited.select_mode(SavedHeadsetEqMode::Standard));
+            assert!(edited.select_mode(model, SavedHeadsetEqMode::Standard));
         }
         assert_eq!(Some(edited.clone()), expected.playback_equalizer);
         let before_invalid = edited.clone();
-        assert!(!edited.select_preset("nonexistent"));
+        assert!(!edited.select_preset(model, "nonexistent"));
         assert!(!edited.set_current_gains(model, [max + 1; 10]));
         assert_eq!(edited, before_invalid);
         let mut workspace = Workspace::default();
@@ -358,11 +382,17 @@ fn saved_playback_enhancements_match_original_exports_and_preserve_eq() {
         include_bytes!("fixtures/headset-enhancement-1331.synapse4").as_slice(),
         include_bytes!("fixtures/headset-enhancement-1353.synapse4").as_slice(),
         include_bytes!("fixtures/headset-enhancement-1364.synapse4").as_slice(),
+        include_bytes!("fixtures/headset-enhancement-1427.synapse4").as_slice(),
     ];
     for ((model, stock, _), output) in REFERENCE
         .into_iter()
         .chain(BLACKSHARK_REFERENCE)
         .chain(KRAKEN_REFERENCE)
+        .chain([(
+            SavedHeadsetModel::BarracudaV2Pro,
+            include_bytes!("fixtures/headset-stock-1427.synapse4").as_slice(),
+            include_bytes!("fixtures/headset-editor-sequence-1427.synapse4").as_slice(),
+        )])
         .zip(outputs)
     {
         let stock = Synapse4File::from_bytes(stock)
@@ -996,5 +1026,108 @@ fn newly_mapped_kraken_profiles_admit_the_measured_playback_and_microphone_contr
         assert!(profile.microphone.is_some());
         assert!(profile.microphone_equalizer.is_some());
         assert!(profile.game_chat_balance.is_none());
+    }
+}
+
+#[test]
+fn barracuda_profiles_admit_only_the_measured_playback_equalizer() {
+    for (model, stock, _) in BARRACUDA_REFERENCE {
+        let bundle = Synapse4File::from_bytes(stock)
+            .unwrap()
+            .draft_headset_profile(0)
+            .unwrap();
+        let profile = bundle.profile.imported_headsets.values().next().unwrap();
+        assert_eq!(profile.model, model);
+        assert!(profile.playback_equalizer.is_some());
+        assert!(profile.playback_enhancements.is_none());
+        assert!(profile.microphone.is_none());
+        assert!(profile.microphone_equalizer.is_none());
+        assert!(profile.game_chat_balance.is_none());
+    }
+}
+
+#[test]
+fn barracuda_v2_models_match_original_default_banks_and_six_db_ranges() {
+    for (model, stock, measured) in [
+        (
+            SavedHeadsetModel::BarracudaV2X,
+            include_bytes!("fixtures/headset-stock-1459.synapse4").as_slice(),
+            include_bytes!("fixtures/headset-editor-sequence-1459.synapse4").as_slice(),
+        ),
+        (
+            SavedHeadsetModel::BarracudaV2Pro,
+            include_bytes!("fixtures/headset-stock-1427.synapse4").as_slice(),
+            include_bytes!("fixtures/headset-editor-sequence-1427.synapse4").as_slice(),
+        ),
+    ] {
+        let stock = Synapse4File::from_bytes(stock)
+            .unwrap()
+            .draft_headset_profile(0)
+            .unwrap();
+        let measured = Synapse4File::from_bytes(measured)
+            .unwrap()
+            .draft_headset_profile(0)
+            .unwrap();
+        let (&device, before) = stock.profile.imported_headsets.first_key_value().unwrap();
+        let before = before.clone();
+        let mut edited = before.clone();
+        assert_eq!(edited.model, model);
+        assert_eq!(
+            edited.playback_enhancements.is_some(),
+            model == SavedHeadsetModel::BarracudaV2Pro
+        );
+        assert!(edited.microphone.is_none());
+        assert!(edited.microphone_equalizer.is_none());
+        let eq = edited.playback_equalizer.as_mut().unwrap();
+        assert_eq!(eq.selected_preset().unwrap().label(), "Default");
+        if model == SavedHeadsetModel::BarracudaV2Pro {
+            assert_eq!(
+                eq.standard
+                    .presets
+                    .iter()
+                    .find(|preset| preset.name == "game")
+                    .unwrap()
+                    .default_db,
+                [-3, -2, 1, 1, 1, 2, 2, 3, 3, 3]
+            );
+        }
+        assert!(eq.esports.is_none());
+        assert!(!eq.select_preset(model, "custom"));
+        assert!(!eq.select_mode(model, SavedHeadsetEqMode::Esports));
+        assert!(eq.select_preset(model, "movie"));
+        let movie = eq.selected_preset().unwrap().default_db;
+        let mut gains = movie;
+        gains[0] = 6;
+        gains[9] = -6;
+        assert!(eq.set_current_gains(model, gains));
+        assert!(!eq.set_current_gains(model, [7; 10]));
+        assert!(eq.restore_selected_defaults(model));
+        assert_eq!(eq.selected_preset().unwrap().current_db, movie);
+        assert!(eq.set_current_gains(model, [0; 10]));
+        assert!(eq.select_preset(model, "default"));
+        assert!(eq.set_current_gains(model, CHANGED));
+        assert_eq!(
+            &edited,
+            measured
+                .profile
+                .imported_headsets
+                .first_key_value()
+                .unwrap()
+                .1
+        );
+        let mut workspace = Workspace::default();
+        let profile = workspace
+            .import_profile(stock, ImportConflict::Reject)
+            .unwrap();
+        workspace
+            .edit(WorkspaceEdit::EditSavedHeadsetAudio {
+                profile,
+                device,
+                expected: before,
+                edited: edited.clone(),
+            })
+            .unwrap();
+        let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+        assert_eq!(reopened.profiles[0].imported_headsets[&device], edited);
     }
 }
