@@ -48,6 +48,7 @@ The 0.1.43 release consolidates the saved Buttons editors for twenty-five additi
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.55](docs/releases/v0.1.55.md) | Saved ordinary keys, both layers, macro links and Game mode for six more digital keyboards, including a tenkeyless model. | Physical device application, lighting and special keys remain pending. |
 | [0.1.54](docs/releases/v0.1.54.md) | Saved brightness and twelve quick effects for six further digital keyboards. | Physical device application, per-key layers and live audio or screen sampling remain pending. |
 | [0.1.53](docs/releases/v0.1.53.md) | Saved ordinary-key assignments, both layers, macro links and Game mode for six additional full-size digital keyboards. | Physical device application, lighting and special keys remain pending. |
 | [0.1.52](docs/releases/v0.1.52.md) | Saved device-level sensitivity stages and polling defaults for both Pro Click V2 models, with measured single-stage bounds. | Physical pairing, device application and live app switching remain pending. |

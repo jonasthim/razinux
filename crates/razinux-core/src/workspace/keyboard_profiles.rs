@@ -73,6 +73,12 @@ pub enum DigitalKeyboardModel {
     BlackWidowChromaV2,
     CynosaChroma,
     CynosaChromaPro,
+    BlackWidowEssential,
+    CynosaLite,
+    BlackWidow,
+    BlackWidowXTenkeyless,
+    HuntsmanEssential,
+    PokemonPikachuBacklit,
 }
 
 impl DigitalKeyboardModel {
@@ -104,6 +110,12 @@ impl DigitalKeyboardModel {
             545 => Some(Self::BlackWidowChromaV2),
             554 => Some(Self::CynosaChroma),
             556 => Some(Self::CynosaChromaPro),
+            567 => Some(Self::BlackWidowEssential),
+            575 => Some(Self::CynosaLite),
+            577 => Some(Self::BlackWidow),
+            591 => Some(Self::BlackWidowXTenkeyless),
+            592 => Some(Self::HuntsmanEssential),
+            593 => Some(Self::PokemonPikachuBacklit),
             _ => None,
         }
     }
@@ -136,11 +148,26 @@ impl DigitalKeyboardModel {
             Self::BlackWidowChromaV2 => "Razer BlackWidow Chroma V2",
             Self::CynosaChroma => "Razer Cynosa Chroma",
             Self::CynosaChromaPro => "Razer Cynosa Chroma Pro",
+            Self::BlackWidowEssential => "Razer BlackWidow Essential",
+            Self::CynosaLite => "Razer Cynosa Lite",
+            Self::BlackWidow => "Razer BlackWidow",
+            Self::BlackWidowXTenkeyless => "Razer BlackWidow X: Tenkeyless",
+            Self::HuntsmanEssential => "Razer Huntsman Essential",
+            Self::PokemonPikachuBacklit => "Razer Pokémon Pikachu Limited Edition Backlit Keyboard",
         }
     }
 
     pub fn supports_saved_lighting(self) -> bool {
-        !matches!(self, Self::HuntsmanElite)
+        !matches!(
+            self,
+            Self::HuntsmanElite
+                | Self::BlackWidowEssential
+                | Self::CynosaLite
+                | Self::BlackWidow
+                | Self::BlackWidowXTenkeyless
+                | Self::HuntsmanEssential
+                | Self::PokemonPikachuBacklit
+        )
     }
 
     pub fn saved_effect_limits(self) -> SavedEffectLimits {
@@ -170,10 +197,16 @@ impl DigitalKeyboardModel {
             | Self::OrnataChroma
             | Self::BlackWidowChromaV2
             | Self::CynosaChroma
-            | Self::CynosaChromaPro => FULL_SIZE_DIGITAL_INPUTS,
+            | Self::CynosaChromaPro
+            | Self::BlackWidowEssential
+            | Self::CynosaLite
+            | Self::BlackWidow
+            | Self::HuntsmanEssential
+            | Self::PokemonPikachuBacklit => FULL_SIZE_DIGITAL_INPUTS,
             Self::HuntsmanV2Tenkeyless
             | Self::BlackWidowTeChroma
-            | Self::HuntsmanTournamentEdition => TENKEYLESS_DIGITAL_INPUTS,
+            | Self::HuntsmanTournamentEdition
+            | Self::BlackWidowXTenkeyless => TENKEYLESS_DIGITAL_INPUTS,
             Self::DeathStalkerV2ProTenkeyless | Self::OrnataV3Tenkeyless => {
                 TENKEYLESS_WITHOUT_SYSTEM_KEYS_INPUTS
             }

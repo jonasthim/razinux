@@ -193,6 +193,48 @@ fn original_keyboard_exports_reopen_with_the_correct_family_and_assignments() {
             include_bytes!("fixtures/keyboard-family-stock-556.synapse4").as_slice(),
             include_bytes!("fixtures/keyboard-family-edited-556.synapse4").as_slice(),
         ),
+        (
+            567,
+            DigitalKeyboardModel::BlackWidowEssential,
+            102,
+            include_bytes!("fixtures/keyboard-family-stock-567.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-567.synapse4").as_slice(),
+        ),
+        (
+            575,
+            DigitalKeyboardModel::CynosaLite,
+            102,
+            include_bytes!("fixtures/keyboard-family-stock-575.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-575.synapse4").as_slice(),
+        ),
+        (
+            577,
+            DigitalKeyboardModel::BlackWidow,
+            102,
+            include_bytes!("fixtures/keyboard-family-stock-577.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-577.synapse4").as_slice(),
+        ),
+        (
+            591,
+            DigitalKeyboardModel::BlackWidowXTenkeyless,
+            85,
+            include_bytes!("fixtures/keyboard-family-stock-591.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-591.synapse4").as_slice(),
+        ),
+        (
+            592,
+            DigitalKeyboardModel::HuntsmanEssential,
+            102,
+            include_bytes!("fixtures/keyboard-family-stock-592.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-592.synapse4").as_slice(),
+        ),
+        (
+            593,
+            DigitalKeyboardModel::PokemonPikachuBacklit,
+            102,
+            include_bytes!("fixtures/keyboard-family-stock-593.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-593.synapse4").as_slice(),
+        ),
     ] {
         for (is_edited, bytes) in [(false, stock), (true, edited)] {
             let file = Synapse4File::from_bytes(bytes).unwrap();

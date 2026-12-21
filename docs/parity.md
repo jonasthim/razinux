@@ -567,3 +567,5 @@ Both Pro Click V2 models now expose [device-level Performance defaults](research
 The [additional digital keyboard investigation](research/remaining-digital-keyboards-i.md) adds saved ordinary-key assignments, both layers, linked macros and Game mode for six more full-size keyboard products. Physical device application, special keys and Lighting remain pending.
 
 The [additional digital keyboard lighting investigation](research/remaining-digital-keyboards-i-lighting.md) extends saved brightness and twelve measured quick effects to the same six products. Physical application and per-key effect execution remain pending.
+
+The [further digital keyboard investigation](research/remaining-digital-keyboards-ii.md) adds saved ordinary-key assignments, both layers, linked macros and Game mode for six more keyboard products. Physical device application, special keys and Lighting remain pending.
