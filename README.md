@@ -48,6 +48,7 @@ The 0.1.84 release consolidates five milestones with saved lighting and Game mod
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.87](docs/releases/v0.1.87.md) | Saved playback equaliser for BlackShark V2 Pro 2020 and 2023 with measured ranges. | Additional saved audio controls and endpoint application remain pending. |
 | [0.1.86](docs/releases/v0.1.86.md) | Reconstructed Game mode and custom combination report encoder and decoder from current product 741 driver. | Linux transport and physical application remain pending. |
 | [0.1.85](docs/releases/v0.1.85.md) | Saved three custom Game mode combination slots on Huntsman V3 Tenkeyless 8KHz. | Global enable and physical application remain pending. |
 | [0.1.84](docs/releases/v0.1.84.md) | Saved Alt+Space blocking preference on Huntsman V3 Tenkeyless 8KHz. | Custom combinations, global enable switch and physical application remain pending. |

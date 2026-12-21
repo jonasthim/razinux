@@ -304,6 +304,7 @@ pub(crate) fn show_saved_audio(
         }
         return;
     }
+    let model = headset.model;
     let equalizer = &mut headset.playback_equalizer;
     let card = Rect::from_min_size(
         rect.min + Vec2::new(s::ZERO, p::HEADER_HEIGHT),
@@ -361,9 +362,9 @@ pub(crate) fn show_saved_audio(
             let mut gains = preset.current_db;
             let defaults = preset.default_db;
             ui.add_space(m::CARD_GAP);
-            saved_equalizer_bands(ui, id, &mut gains);
+            saved_equalizer_bands(ui, id, &mut gains, model.playback_eq_gain_db());
             if gains != preset.current_db {
-                equalizer.set_current_gains(gains);
+                equalizer.set_current_gains(model, gains);
             }
             ui.add_space(m::CARD_GAP);
             ui.horizontal(|ui| {
@@ -394,9 +395,9 @@ pub(crate) fn show_saved_audio(
                     .clicked()
                     {
                         if text == "Restore defaults" {
-                            equalizer.restore_selected_defaults();
+                            equalizer.restore_selected_defaults(model);
                         } else {
-                            equalizer.set_current_gains([0; 10]);
+                            equalizer.set_current_gains(model, [0; 10]);
                         }
                     }
                 }
@@ -537,8 +538,13 @@ fn show_saved_microphone(
     });
 }
 
-fn saved_equalizer_bands(ui: &mut Ui, id: Id, gains: &mut [i8; 10]) {
-    use razinux_core::workspace::{HEADSET_EQ_FREQUENCIES_HZ, HEADSET_EQ_GAIN_DB};
+fn saved_equalizer_bands(
+    ui: &mut Ui,
+    id: Id,
+    gains: &mut [i8; 10],
+    range: std::ops::RangeInclusive<i8>,
+) {
+    use razinux_core::workspace::HEADSET_EQ_FREQUENCIES_HZ;
     ui.columns(2, |columns| {
         for (column, band_group) in columns.iter_mut().zip([0..5, 5..10]) {
             for band in band_group {
@@ -565,7 +571,7 @@ fn saved_equalizer_bands(ui: &mut Ui, id: Id, gains: &mut [i8; 10]) {
                         id.with((band, "slider")),
                         &frequency,
                         &mut gains[band],
-                        HEADSET_EQ_GAIN_DB,
+                        range.clone(),
                         width,
                     );
                     w::signed_number_field(
@@ -573,7 +579,7 @@ fn saved_equalizer_bands(ui: &mut Ui, id: Id, gains: &mut [i8; 10]) {
                         id.with((band, "value")),
                         &frequency,
                         &mut gains[band],
-                        HEADSET_EQ_GAIN_DB,
+                        range.clone(),
                         "dB",
                         p::VALUE_WIDTH,
                     );
@@ -618,10 +624,19 @@ fn show_saved_microphone_equalizer(
                 }
             });
             ui.add_space(m::CARD_GAP);
-            let mut gains = equalizer.gains(model);
+            let Some(mut gains) = equalizer.gains(model) else {
+                return;
+            };
             let writable = model != SavedHeadsetModel::KrakenV4;
-            ui.add_enabled_ui(writable, |ui| saved_equalizer_bands(ui, id, &mut gains));
-            if gains != equalizer.gains(model) {
+            ui.add_enabled_ui(writable, |ui| {
+                saved_equalizer_bands(
+                    ui,
+                    id,
+                    &mut gains,
+                    razinux_core::workspace::HEADSET_EQ_GAIN_DB,
+                )
+            });
+            if Some(gains) != equalizer.gains(model) {
                 equalizer.set_gains(model, gains);
             }
             if writable {
