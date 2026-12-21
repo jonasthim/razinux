@@ -1802,7 +1802,7 @@ pub use headset_profiles::{
     HEADSET_GAME_CHAT_BALANCE, ImportedHeadsetProfile, SavedAudioLevel, SavedHeadsetEnhancements,
     SavedHeadsetEqBank, SavedHeadsetEqMode, SavedHeadsetEqPreset, SavedHeadsetEqualizer,
     SavedHeadsetModel, SavedMicrophoneControl, SavedMicrophoneEqMode, SavedMicrophoneEqualizer,
-    SavedMicrophoneSettings, SavedPlaybackEnhancement,
+    SavedMicrophoneSettings, SavedPlaybackEnhancement, SavedSpatialAudioMode,
 };
 mod keyboard_profiles;
 pub use keyboard_profiles::{

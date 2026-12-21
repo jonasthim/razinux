@@ -1517,3 +1517,87 @@ fn barracuda_pro_saved_spatial_audio_matches_legacy_storage() {
         assert_eq!(reopened.profiles[0].imported_headsets[&device], edited);
     }
 }
+
+#[test]
+fn barracuda24_saved_spatial_audio_retains_imported_mode() {
+    use razinux_core::workspace::SavedSpatialAudioMode;
+    for (stock, automatic, manual) in [
+        (
+            include_bytes!("fixtures/headset-stock-1339.synapse4").as_slice(),
+            include_bytes!("fixtures/headset-spatial-1339.synapse4").as_slice(),
+            include_bytes!("fixtures/headset-spatial-manual-1339.synapse4").as_slice(),
+        ),
+        (
+            include_bytes!("fixtures/headset-stock-1412.synapse4").as_slice(),
+            include_bytes!("fixtures/headset-spatial-1412.synapse4").as_slice(),
+            include_bytes!("fixtures/headset-spatial-manual-1412.synapse4").as_slice(),
+        ),
+    ] {
+        let decode = |bytes| {
+            Synapse4File::from_bytes(bytes)
+                .unwrap()
+                .draft_headset_profile(0)
+                .unwrap()
+        };
+        let stock = decode(stock);
+        let automatic = decode(automatic);
+        let manual = decode(manual);
+        let (&device, before) = stock.profile.imported_headsets.first_key_value().unwrap();
+        let before = before.clone();
+        assert_eq!(before.spatial_audio, Some(true));
+        assert_eq!(before.spatial_audio_mode, Some(SavedSpatialAudioMode::Auto));
+        let mut edited = before.clone();
+        edited.spatial_audio = Some(false);
+        assert_eq!(
+            &edited,
+            automatic
+                .profile
+                .imported_headsets
+                .first_key_value()
+                .unwrap()
+                .1
+        );
+        let mut expected_manual = edited.clone();
+        expected_manual.spatial_audio_mode = Some(SavedSpatialAudioMode::Manual);
+        assert_eq!(
+            &expected_manual,
+            manual
+                .profile
+                .imported_headsets
+                .first_key_value()
+                .unwrap()
+                .1
+        );
+        let mut workspace = Workspace::default();
+        let profile = workspace
+            .import_profile(stock, ImportConflict::Reject)
+            .unwrap();
+        let edit = |updated| WorkspaceEdit::EditSavedHeadsetAudio {
+            profile,
+            device,
+            expected: before.clone(),
+            edited: updated,
+        };
+        assert!(workspace.edit(edit(expected_manual.clone())).is_err());
+        workspace.edit(edit(edited.clone())).unwrap();
+        let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+        assert_eq!(reopened.profiles[0].imported_headsets[&device], edited);
+        let (&device, _) = manual.profile.imported_headsets.first_key_value().unwrap();
+        let mut workspace = Workspace::default();
+        let profile = workspace
+            .import_profile(manual, ImportConflict::Reject)
+            .unwrap();
+        let mut enabled = expected_manual.clone();
+        enabled.spatial_audio = Some(true);
+        workspace
+            .edit(WorkspaceEdit::EditSavedHeadsetAudio {
+                profile,
+                device,
+                expected: expected_manual,
+                edited: enabled.clone(),
+            })
+            .unwrap();
+        let reopened = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+        assert_eq!(reopened.profiles[0].imported_headsets[&device], enabled);
+    }
+}

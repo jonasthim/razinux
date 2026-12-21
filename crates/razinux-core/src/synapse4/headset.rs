@@ -3,7 +3,7 @@ use crate::workspace::{
     HEADSET_EQ_FREQUENCIES_HZ, ImportedHeadsetProfile, ProfileBundle, SavedAudioLevel,
     SavedHeadsetEnhancements, SavedHeadsetEqBank, SavedHeadsetEqMode, SavedHeadsetEqPreset,
     SavedHeadsetEqualizer, SavedHeadsetModel, SavedMicrophoneEqMode, SavedMicrophoneEqualizer,
-    SavedMicrophoneSettings,
+    SavedMicrophoneSettings, SavedSpatialAudioMode,
 };
 use serde::Deserialize;
 use std::io;
@@ -27,13 +27,18 @@ impl Synapse4File {
         } else {
             None
         };
-        let spatial_audio = if model.supports_saved_spatial_audio() {
+        let spatial = if model.supports_saved_spatial_audio() {
             payload
                 .get("thxSpatialAudio")
                 .map(SpatialAudio::deserialize)
                 .transpose()
                 .map_err(invalid)?
-                .map(|spatial| spatial.is_enabled)
+        } else {
+            None
+        };
+        let spatial_audio = spatial.as_ref().map(|settings| settings.is_enabled);
+        let spatial_audio_mode = if model.retains_saved_spatial_mode() {
+            spatial.and_then(|settings| settings.mode)
         } else {
             None
         };
@@ -176,6 +181,7 @@ impl Synapse4File {
                 model,
                 game_chat_balance,
                 spatial_audio,
+                spatial_audio_mode,
                 playback_equalizer,
                 playback_enhancements,
                 microphone,
@@ -197,6 +203,7 @@ struct GameChatBalance {
 #[serde(rename_all = "camelCase")]
 struct SpatialAudio {
     is_enabled: bool,
+    mode: Option<SavedSpatialAudioMode>,
 }
 
 #[derive(Deserialize)]

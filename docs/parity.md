@@ -685,3 +685,5 @@ The [Barracuda family saved ambient noise reduction investigation](research/barr
 The [Barracuda V2 Pro saved spatial audio investigation](research/barracuda-v2-pro-saved-spatial-audio.md) adds its measured stereo/spatial profile choice. Physical spatial rendering, calibration and application routing remain pending.
 
 The [Barracuda Pro saved spatial audio investigation](research/barracuda-pro-saved-spatial-audio.md) adds the same saved profile choice for both legacy variants and records their live equaliser mode interaction. Physical rendering remains pending.
+
+The [Barracuda 2.4 saved spatial audio investigation](research/barracuda24-saved-spatial-audio.md) adds the saved spatial choice and retained automatic/manual metadata for both variants. Physical rendering remains pending.

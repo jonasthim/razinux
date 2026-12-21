@@ -154,8 +154,16 @@ impl SavedHeadsetModel {
     pub const fn supports_saved_spatial_audio(self) -> bool {
         matches!(
             self,
-            Self::BarracudaV2Pro | Self::BarracudaPro | Self::BarracudaPro1411
+            Self::BarracudaV2Pro
+                | Self::BarracudaPro
+                | Self::BarracudaPro1411
+                | Self::Barracuda24
+                | Self::Barracuda24Variant1412
         )
+    }
+
+    pub const fn retains_saved_spatial_mode(self) -> bool {
+        matches!(self, Self::Barracuda24 | Self::Barracuda24Variant1412)
     }
 
     pub const fn supports_saved_game_chat_balance(self) -> bool {
@@ -953,6 +961,13 @@ impl SavedMicrophoneEqualizer {
     }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum SavedSpatialAudioMode {
+    Auto,
+    Manual,
+}
+
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ImportedHeadsetProfile {
@@ -961,6 +976,8 @@ pub struct ImportedHeadsetProfile {
     pub game_chat_balance: Option<u16>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub spatial_audio: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub spatial_audio_mode: Option<SavedSpatialAudioMode>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub playback_equalizer: Option<SavedHeadsetEqualizer>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -979,6 +996,13 @@ impl ImportedHeadsetProfile {
         }) {
             return Err(WorkspaceError::Invalid(
                 "Invalid saved game/chat balance".into(),
+            ));
+        }
+        if self.spatial_audio_mode.is_some()
+            && (self.spatial_audio.is_none() || !self.model.retains_saved_spatial_mode())
+        {
+            return Err(WorkspaceError::Invalid(
+                "Invalid stored spatial audio mode".into(),
             ));
         }
         if self.spatial_audio.is_some() && !self.model.supports_saved_spatial_audio() {
@@ -1031,6 +1055,7 @@ impl ImportedHeadsetProfile {
         self.model == edited.model
             && self.game_chat_balance.is_some() == edited.game_chat_balance.is_some()
             && self.spatial_audio.is_some() == edited.spatial_audio.is_some()
+            && self.spatial_audio_mode == edited.spatial_audio_mode
             && match (&self.playback_enhancements, &edited.playback_enhancements) {
                 (Some(before), Some(after)) => {
                     before.voice_clarity.is_none() || after.voice_clarity.is_some()
