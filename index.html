@@ -29,7 +29,7 @@
       <div class="hero-copy">
         <p class="platform">Linux x86_64</p>
         <h1 id="hero-title">Razer peripherals on Linux</h1>
-        <p class="intro">Razinux is an independent, open-source desktop app written in Rust. Create, import and edit saved profiles, and read settings from supported mice. Applying settings to physical devices is in development.</p>
+        <p class="intro">Razinux is an independent, open-source desktop app written in Rust. Create, import and edit saved profiles, and automatically load settings from supported mice. Applying settings to physical devices is in development.</p>
         <div class="actions">
           <a class="button primary" href="https://github.com/jonasthim/razinux/releases/latest">Download Razinux</a>
           <a class="button secondary" href="https://github.com/jonasthim/razinux">View source on GitHub</a>
@@ -38,7 +38,7 @@
       </div>
       <figure class="hero-preview">
         <img src="img/wired-naga-buttons.png" width="1280" height="800" fetchpriority="high" alt="Razinux Buttons page showing assignments read from a wired Naga Pro">
-        <figcaption><span class="mono">Gear → Configure → Buttons → Read assignments</span> on a wired Naga Pro with firmware 2.1.</figcaption>
+        <figcaption><span class="mono">Gear → Configure → Buttons</span> on a wired Naga Pro with firmware 2.1.</figcaption>
       </figure>
     </section>
 
@@ -58,6 +58,7 @@
           <h3>Create and edit profiles offline</h3>
           <ul>
             <li>Import supported Synapse 4 exports with a preview of the settings and assignments Razinux can keep.</li>
+            <li>Create measured local default profiles for <a href="https://github.com/jonasthim/razinux/blob/main/docs/research/digital-keyboard-stock-defaults.md">55 digital keyboards</a> and <a href="https://github.com/jonasthim/razinux/blob/main/docs/research/mouse-stock-defaults.md">66 additional mouse catalogue products</a>. Recognised digital keyboards can open saved settings directly from Gear.</li>
             <li>Gear identifies reference USB and receiver connections across <a href="https://github.com/jonasthim/razinux/blob/main/docs/research/device-catalog.md#recovered-usb-model-classification">395 recovered USB IDs</a>. Device-control support is verified separately for each model.</li>
             <li>Create a local audio profile from <a href="https://github.com/jonasthim/razinux/blob/main/docs/research/measured-audio-default-profiles.md">20 measured headset and speaker defaults</a>. Gear discovers Razer USB playback connections and opens saved audio controls for <a href="https://github.com/jonasthim/razinux/blob/main/docs/research/usb-audio-gear.md">all 20 measured models through 26 recovered USB product IDs</a>.</li>
             <li>Edit saved DPI stages, polling, lighting effects, button assignments and macro links. Naga V2 HyperSpeed and both Orochi V2 variants support saved performance and button editing. Six additional mouse models support saved performance and button editing, including Naga Trinity with its interchangeable two-, seven- and twelve-button sideplates.</li>
@@ -74,6 +75,7 @@
           <p class="tag measured">Firmware readbacks</p>
           <h3>See what the mouse reports</h3>
           <ul>
+            <li><a href="https://github.com/jonasthim/razinux/blob/main/docs/research/automatic-native-readback.md">Gear and device pages automatically load</a> the available performance, assignments, lighting and device status. Refresh is available for an explicit recheck.</li>
             <li>Read sensitivity, stored polling, button assignments and lighting state on the measured wired Naga Pro.</li>
             <li>Read supported sensitivity, button, brightness and battery data through a linked Naga Pro receiver. The newly mapped receiver effect getters have measured physical reports and are awaiting positive live Rust acceptance. Coverage depends on the sideplate.</li>
             <li>Read sensitivity, polling and logo brightness on the wired Viper Mini.</li>
@@ -85,7 +87,7 @@
           <ul>
             <li>Change the active coupled DPI stage and supported Base-layer side-button assignments on the measured six-button plate.</li>
             <li>Choose Static scroll-wheel colours or turn the light Off. With Static blue, adjust the verified 75% brightness baseline to 50% and restore it.</li>
-            <li>Additional models, zones, wireless writes and automatic device settings are in development.</li>
+            <li>Additional models, zones, wireless writes and automatic profile application are in development.</li>
           </ul>
         </article>
       </div>
