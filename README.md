@@ -48,6 +48,7 @@ The 0.1.99 release consolidates five milestones with saved playback and micropho
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.100](docs/releases/v0.1.100.md) | Saved standard and esports playback EQ for Barracuda Pro and Barracuda 2.4. | Physical audio endpoint routing and application remain pending. |
 | [0.1.99](docs/releases/v0.1.99.md) | Saved microphone EQ presets and custom bands for three Kraken V3 family headsets. | Physical DSP and endpoint application remain pending. |
 | [0.1.98](docs/releases/v0.1.98.md) | Saved sidetone and three independent microphone enhancements for three Kraken V3 family headsets. | Physical DSP and endpoint application remain pending. |
 | [0.1.97](docs/releases/v0.1.97.md) | Saved independent playback enhancements for three Kraken V3 family headsets. | Physical DSP and endpoint application remain pending. |

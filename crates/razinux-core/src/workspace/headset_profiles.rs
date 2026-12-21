@@ -27,6 +27,8 @@ pub enum SavedHeadsetModel {
     KrakenV3,
     KrakenKittyV2Pro,
     KrakenV4,
+    BarracudaPro,
+    Barracuda24,
 }
 
 impl SavedHeadsetModel {
@@ -46,6 +48,8 @@ impl SavedHeadsetModel {
             1353 => Some(Self::KrakenV3),
             1364 => Some(Self::KrakenKittyV2Pro),
             1387 => Some(Self::KrakenV4),
+            1337 => Some(Self::BarracudaPro),
+            1339 => Some(Self::Barracuda24),
             _ => None,
         }
     }
@@ -66,6 +70,8 @@ impl SavedHeadsetModel {
             Self::KrakenV3 => "Razer Kraken V3",
             Self::KrakenKittyV2Pro => "Razer Kraken Kitty V2 Pro",
             Self::KrakenV4 => "Razer Kraken V4",
+            Self::BarracudaPro => "Razer Barracuda Pro",
+            Self::Barracuda24 => "Razer Barracuda 2.4",
         }
     }
 
@@ -87,7 +93,17 @@ impl SavedHeadsetModel {
                 | Self::KrakenV3
                 | Self::KrakenKittyV2Pro
                 | Self::KrakenV4
+                | Self::BarracudaPro
+                | Self::Barracuda24
         )
+    }
+
+    pub const fn supports_saved_playback_enhancements(self) -> bool {
+        !matches!(self, Self::BarracudaPro | Self::Barracuda24)
+    }
+
+    pub const fn supports_saved_microphone_enhancements(self) -> bool {
+        !matches!(self, Self::BarracudaPro | Self::Barracuda24)
     }
 
     pub const fn supports_saved_game_chat_balance(self) -> bool {
@@ -115,7 +131,9 @@ impl SavedHeadsetModel {
             Self::BlackSharkV2Pro2020
             | Self::BlackSharkV2Pro2023
             | Self::BlackSharkV2HyperSpeed
-            | Self::KrakenKittyV2Pro => "fortnite",
+            | Self::KrakenKittyV2Pro
+            | Self::BarracudaPro
+            | Self::Barracuda24 => "fortnite",
             Self::KrakenV3Pro | Self::KrakenV3HyperSense | Self::KrakenV3 => "fornite",
             _ => return None,
         };
@@ -757,20 +775,16 @@ impl ImportedHeadsetProfile {
                 "Invalid saved headset capabilities".into(),
             ));
         }
-        if self
-            .playback_enhancements
-            .as_ref()
-            .is_some_and(|settings| !settings.validate(self.model))
-        {
+        if self.playback_enhancements.as_ref().is_some_and(|settings| {
+            !self.model.supports_saved_playback_enhancements() || !settings.validate(self.model)
+        }) {
             return Err(WorkspaceError::Invalid(
                 "Invalid imported headset playback enhancements".into(),
             ));
         }
-        if self
-            .microphone
-            .as_ref()
-            .is_some_and(|settings| !settings.validate(self.model))
-        {
+        if self.microphone.as_ref().is_some_and(|settings| {
+            !self.model.supports_saved_microphone_enhancements() || !settings.validate(self.model)
+        }) {
             return Err(WorkspaceError::Invalid(
                 "Invalid imported headset microphone settings".into(),
             ));

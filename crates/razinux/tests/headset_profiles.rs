@@ -57,6 +57,19 @@ const KRAKEN_REFERENCE: [(SavedHeadsetModel, &[u8], &[u8]); 3] = [
     ),
 ];
 
+const BARRACUDA_REFERENCE: [(SavedHeadsetModel, &[u8], &[u8]); 2] = [
+    (
+        SavedHeadsetModel::BarracudaPro,
+        include_bytes!("fixtures/headset-stock-1337.synapse4"),
+        include_bytes!("fixtures/headset-editor-sequence-1337.synapse4"),
+    ),
+    (
+        SavedHeadsetModel::Barracuda24,
+        include_bytes!("fixtures/headset-stock-1339.synapse4"),
+        include_bytes!("fixtures/headset-editor-sequence-1339.synapse4"),
+    ),
+];
+
 #[test]
 fn exact_headset_exports_preserve_all_saved_playback_banks() {
     assert_eq!(
@@ -259,6 +272,7 @@ fn saved_eq_edits_match_original_renderer_and_middleware_sequence() {
     ]
     .into_iter()
     .chain(KRAKEN_REFERENCE)
+    .chain(BARRACUDA_REFERENCE)
     {
         let stock = Synapse4File::from_bytes(stock)
             .unwrap()
@@ -995,6 +1009,23 @@ fn newly_mapped_kraken_profiles_admit_the_measured_playback_and_microphone_contr
         assert!(profile.playback_enhancements.is_some());
         assert!(profile.microphone.is_some());
         assert!(profile.microphone_equalizer.is_some());
+        assert!(profile.game_chat_balance.is_none());
+    }
+}
+
+#[test]
+fn barracuda_profiles_admit_only_the_measured_playback_equalizer() {
+    for (model, stock, _) in BARRACUDA_REFERENCE {
+        let bundle = Synapse4File::from_bytes(stock)
+            .unwrap()
+            .draft_headset_profile(0)
+            .unwrap();
+        let profile = bundle.profile.imported_headsets.values().next().unwrap();
+        assert_eq!(profile.model, model);
+        assert!(profile.playback_equalizer.is_some());
+        assert!(profile.playback_enhancements.is_none());
+        assert!(profile.microphone.is_none());
+        assert!(profile.microphone_equalizer.is_none());
         assert!(profile.game_chat_balance.is_none());
     }
 }
