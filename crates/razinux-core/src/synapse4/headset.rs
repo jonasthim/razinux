@@ -17,9 +17,15 @@ impl Synapse4File {
         let Some(Record::Decoded { name, payload, .. }) = self.profiles.get(index) else {
             return Err(invalid("Choose an existing, decoded profile record"));
         };
-        let playback_equalizer = Equalizer::deserialize(&payload["audioEqualizer"])
-            .map_err(invalid)?
-            .into_saved()?;
+        let playback_equalizer = if model.supports_saved_playback_equalizer() {
+            Some(
+                Equalizer::deserialize(&payload["audioEqualizer"])
+                    .map_err(invalid)?
+                    .into_saved()?,
+            )
+        } else {
+            None
+        };
         let playback_enhancements = match (
             payload.get("bassBoost"),
             payload.get("soundNormalization"),
@@ -39,31 +45,35 @@ impl Synapse4File {
             (None, None, None) => None,
             _ => return Err(invalid("Incomplete saved playback enhancements")),
         };
-        let microphone = match (
-            payload.get("micSideTone"),
-            payload.get("micVolumeNormalization"),
-            payload.get("micVoiceClarity"),
-            payload
-                .get("ambientNoiseReduction")
-                .or_else(|| payload.get("micAmbientNoiseReduction")),
-        ) {
-            (Some(sidetone), Some(normalisation), Some(voice), Some(noise)) => {
-                Some(SavedMicrophoneSettings {
-                    sidetone: Enhancement::deserialize(sidetone)
-                        .map_err(invalid)?
-                        .into_saved(),
-                    volume_normalisation: Enhancement::deserialize(normalisation)
-                        .map_err(invalid)?
-                        .into_saved(),
-                    voice_clarity: Enhancement::deserialize(voice)
-                        .map_err(invalid)?
-                        .into_saved(),
-                    noise_reduction: Enhancement::deserialize(noise)
-                        .map_err(invalid)?
-                        .into_saved(),
-                })
+        let microphone = if model.supports_saved_playback_equalizer() {
+            match (
+                payload.get("micSideTone"),
+                payload.get("micVolumeNormalization"),
+                payload.get("micVoiceClarity"),
+                payload
+                    .get("ambientNoiseReduction")
+                    .or_else(|| payload.get("micAmbientNoiseReduction")),
+            ) {
+                (Some(sidetone), Some(normalisation), Some(voice), Some(noise)) => {
+                    Some(SavedMicrophoneSettings {
+                        sidetone: Enhancement::deserialize(sidetone)
+                            .map_err(invalid)?
+                            .into_saved(),
+                        volume_normalisation: Enhancement::deserialize(normalisation)
+                            .map_err(invalid)?
+                            .into_saved(),
+                        voice_clarity: Enhancement::deserialize(voice)
+                            .map_err(invalid)?
+                            .into_saved(),
+                        noise_reduction: Enhancement::deserialize(noise)
+                            .map_err(invalid)?
+                            .into_saved(),
+                    })
+                }
+                _ => None,
             }
-            _ => None,
+        } else {
+            None
         };
         let microphone_equalizer = payload
             .get("micEqualizer")

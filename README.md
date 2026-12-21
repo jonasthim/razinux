@@ -48,6 +48,7 @@ The 0.1.89 release consolidates five milestones with saved Huntsman V3 Tenkeyles
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.91](docs/releases/v0.1.91.md) | Saved exclusive playback enhancements for six BlackShark V3 and V3 Pro variants. | Additional audio controls and physical endpoint application remain pending. |
 | [0.1.90](docs/releases/v0.1.90.md) | Saved microphone equaliser presets and custom bands for both BlackShark V2 Pro generations. | Physical DSP and endpoint application remain pending. |
 | [0.1.89](docs/releases/v0.1.89.md) | Saved sidetone and three independent microphone enhancements for both BlackShark V2 Pro generations. | Microphone EQ and physical endpoint application remain pending. |
 | [0.1.88](docs/releases/v0.1.88.md) | Saved bass boost, sound normalisation and voice clarity for both BlackShark V2 Pro generations. | Microphone controls and physical DSP application remain pending. |

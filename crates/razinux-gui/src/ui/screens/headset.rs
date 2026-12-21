@@ -247,7 +247,6 @@ pub(crate) fn show_saved_audio(
     page: &mut SavedAudioPage,
     interactive: bool,
 ) {
-    use razinux_core::workspace::SavedHeadsetEqMode;
     if headset.microphone.is_none() && headset.microphone_equalizer.is_none() {
         *page = SavedAudioPage::Playback;
     }
@@ -304,12 +303,40 @@ pub(crate) fn show_saved_audio(
         }
         return;
     }
-    let model = headset.model;
-    let equalizer = &mut headset.playback_equalizer;
-    let card = Rect::from_min_size(
-        rect.min + Vec2::new(s::ZERO, p::HEADER_HEIGHT),
-        Vec2::new(rect.width(), h::EQ_CARD_HEIGHT),
-    );
+    let mut top = rect.top() + p::HEADER_HEIGHT;
+    if let Some(equalizer) = headset.playback_equalizer.as_mut() {
+        let card = Rect::from_min_size(
+            Pos2::new(rect.left(), top),
+            Vec2::new(rect.width(), h::EQ_CARD_HEIGHT),
+        );
+        show_saved_playback_equalizer(ui, card, id, headset.model, equalizer, interactive);
+        top = card.bottom() + m::CARD_GAP;
+    }
+    if let Some(settings) = headset.playback_enhancements.as_mut() {
+        let enhancements = Rect::from_min_size(
+            Pos2::new(rect.left(), top),
+            Vec2::new(rect.width(), h::ENHANCEMENT_CARD_HEIGHT),
+        );
+        show_saved_enhancements(
+            ui,
+            enhancements,
+            id.with("playback-enhancements"),
+            headset.model,
+            settings,
+            interactive,
+        );
+    }
+}
+
+fn show_saved_playback_equalizer(
+    ui: &mut Ui,
+    card: Rect,
+    id: Id,
+    model: razinux_core::workspace::SavedHeadsetModel,
+    equalizer: &mut razinux_core::workspace::SavedHeadsetEqualizer,
+    interactive: bool,
+) {
+    use razinux_core::workspace::SavedHeadsetEqMode;
     panel(ui, card);
     let inner = card.shrink(m::CARD_PADDING);
     scope(ui, inner, id.with("controls"), |ui| {
@@ -410,20 +437,6 @@ pub(crate) fn show_saved_audio(
                 .color(theme::MUTED),
         );
     });
-    if let Some(settings) = headset.playback_enhancements.as_mut() {
-        let enhancements = Rect::from_min_size(
-            Pos2::new(rect.left(), card.bottom() + m::CARD_GAP),
-            Vec2::new(rect.width(), h::ENHANCEMENT_CARD_HEIGHT),
-        );
-        show_saved_enhancements(
-            ui,
-            enhancements,
-            id.with("playback-enhancements"),
-            headset.model,
-            settings,
-            interactive,
-        );
-    }
 }
 
 fn show_saved_enhancements(

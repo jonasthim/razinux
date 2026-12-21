@@ -16,6 +16,12 @@ pub enum SavedHeadsetModel {
     BlackSharkV2Pro2020,
     BlackSharkV2Pro2023,
     BlackSharkV2HyperSpeed,
+    BlackSharkV3Pro,
+    BlackSharkV3,
+    BlackSharkV3ProXbox,
+    BlackSharkV3Xbox,
+    BlackSharkV3ProPlayStation,
+    BlackSharkV3PlayStation,
     KrakenV3Pro,
     KrakenV4,
 }
@@ -26,6 +32,12 @@ impl SavedHeadsetModel {
             1320 => Some(Self::BlackSharkV2Pro2020),
             1365 => Some(Self::BlackSharkV2Pro2023),
             1390 => Some(Self::BlackSharkV2HyperSpeed),
+            1398 => Some(Self::BlackSharkV3Pro),
+            1401 => Some(Self::BlackSharkV3),
+            2638 => Some(Self::BlackSharkV3ProXbox),
+            2641 => Some(Self::BlackSharkV3Xbox),
+            4124 => Some(Self::BlackSharkV3ProPlayStation),
+            4126 => Some(Self::BlackSharkV3PlayStation),
             1325 => Some(Self::KrakenV3Pro),
             1387 => Some(Self::KrakenV4),
             _ => None,
@@ -37,6 +49,12 @@ impl SavedHeadsetModel {
             Self::BlackSharkV2Pro2020 => "Razer BlackShark V2 Pro (2020)",
             Self::BlackSharkV2Pro2023 => "Razer BlackShark V2 Pro (2023)",
             Self::BlackSharkV2HyperSpeed => "Razer BlackShark V2 HyperSpeed",
+            Self::BlackSharkV3Pro => "BlackShark V3 Pro",
+            Self::BlackSharkV3 => "BlackShark V3",
+            Self::BlackSharkV3ProXbox => "BlackShark V3 Pro Xbox",
+            Self::BlackSharkV3Xbox => "BlackShark V3 Xbox",
+            Self::BlackSharkV3ProPlayStation => "BlackShark V3 Pro PS",
+            Self::BlackSharkV3PlayStation => "BlackShark V3 PS",
             Self::KrakenV3Pro => "Razer Kraken V3 Pro",
             Self::KrakenV4 => "Razer Kraken V4",
         }
@@ -49,8 +67,19 @@ impl SavedHeadsetModel {
         }
     }
 
+    pub const fn supports_saved_playback_equalizer(self) -> bool {
+        matches!(
+            self,
+            Self::BlackSharkV2Pro2020
+                | Self::BlackSharkV2Pro2023
+                | Self::BlackSharkV2HyperSpeed
+                | Self::KrakenV3Pro
+                | Self::KrakenV4
+        )
+    }
+
     pub fn enhancements_exclusive(self) -> bool {
-        self == Self::KrakenV4
+        self == Self::KrakenV4 || !self.supports_saved_playback_equalizer()
     }
 
     fn esports_presets(self) -> Option<[&'static str; 5]> {
@@ -59,7 +88,7 @@ impl SavedHeadsetModel {
             | Self::BlackSharkV2Pro2023
             | Self::BlackSharkV2HyperSpeed => "fortnite",
             Self::KrakenV3Pro => "fornite",
-            Self::KrakenV4 => return None,
+            _ => return None,
         };
         Some(["apexLegends", "callOfDuty", "csgo", fortnite, "valorant"])
     }
@@ -475,7 +504,8 @@ impl SavedMicrophoneEqMode {
     pub const fn choices(model: SavedHeadsetModel) -> &'static [Self] {
         match model {
             SavedHeadsetModel::KrakenV4 => &Self::PRESETS,
-            _ => &Self::EDITABLE,
+            model if model.supports_saved_playback_equalizer() => &Self::EDITABLE,
+            _ => &[],
         }
     }
 
@@ -511,6 +541,7 @@ impl SavedMicrophoneEqMode {
                 [-8, -7, -5, -3, -1, 1, 3, 2, 1, 0]
             }
             (KrakenV4, Self::Conference) => [-6, -4, -2, 0, 1, 2, 2, 2, 2, 1],
+            _ => return None,
         })
     }
 }
@@ -578,7 +609,8 @@ impl SavedMicrophoneEqualizer {
 #[serde(deny_unknown_fields)]
 pub struct ImportedHeadsetProfile {
     pub model: SavedHeadsetModel,
-    pub playback_equalizer: SavedHeadsetEqualizer,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub playback_equalizer: Option<SavedHeadsetEqualizer>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub playback_enhancements: Option<SavedHeadsetEnhancements>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
@@ -589,9 +621,21 @@ pub struct ImportedHeadsetProfile {
 
 impl ImportedHeadsetProfile {
     pub(super) fn validate(&self) -> Result<(), WorkspaceError> {
-        if !self.playback_equalizer.validate(self.model) {
+        if self.playback_equalizer.is_some() != self.model.supports_saved_playback_equalizer()
+            || self
+                .playback_equalizer
+                .as_ref()
+                .is_some_and(|equalizer| !equalizer.validate(self.model))
+        {
             return Err(WorkspaceError::Invalid(
                 "Invalid imported headset equaliser".into(),
+            ));
+        }
+        if !self.model.supports_saved_playback_equalizer()
+            && (self.playback_enhancements.is_none() || self.microphone.is_some())
+        {
+            return Err(WorkspaceError::Invalid(
+                "Invalid saved headset capabilities".into(),
             ));
         }
         if self
@@ -633,9 +677,11 @@ impl ImportedHeadsetProfile {
                 (None, None) => true,
                 _ => false,
             }
-            && self
-                .playback_equalizer
-                .permits_edit(&edited.playback_equalizer, self.model)
+            && match (&self.playback_equalizer, &edited.playback_equalizer) {
+                (Some(before), Some(after)) => before.permits_edit(after, self.model),
+                (None, None) => true,
+                _ => false,
+            }
             && edited.validate().is_ok()
     }
 }
