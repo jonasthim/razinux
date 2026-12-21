@@ -6,6 +6,8 @@ use crate::device::DeviceId;
 use serde::{Deserialize, Serialize};
 use serde_json::Number;
 use std::collections::{BTreeMap, BTreeSet};
+mod game_mode_combos;
+pub use game_mode_combos::{SavedGameModeCombo, SavedGameModeComboSetting};
 
 impl ProfileBundle {
     /// Start with the supported settings from the product 678 US default profile.
@@ -39,6 +41,7 @@ impl ProfileBundle {
                     alt_tab_disabled: Some(false),
                     alt_f4_disabled: Some(false),
                     alt_space_disabled: None,
+                    custom_combinations: None,
                 }),
             },
         )
@@ -783,7 +786,7 @@ impl ImportedKeyboardProfile {
         match self {
             Self::HuntsmanV3Pro { game_mode, .. }
             | Self::BlackWidowV4 { game_mode, .. }
-            | Self::Digital { game_mode, .. } => *game_mode,
+            | Self::Digital { game_mode, .. } => game_mode.clone(),
         }
     }
 
@@ -799,8 +802,9 @@ impl ImportedKeyboardProfile {
             | Self::BlackWidowV4 { game_mode, .. }
             | Self::Digital { game_mode, .. } => game_mode,
         };
-        let Some(updated) =
-            game_mode.and_then(|settings| settings.with_setting_for(change, global))
+        let Some(updated) = game_mode
+            .as_ref()
+            .and_then(|settings| settings.with_setting_for(change, global))
         else {
             return false;
         };
@@ -878,6 +882,18 @@ impl ImportedKeyboardProfile {
         {
             return Err(WorkspaceError::Invalid(
                 "Saved Alt+Space is unavailable for this model".into(),
+            ));
+        }
+        if self.game_mode().is_some_and(|mode| {
+            mode.custom_combinations.as_ref().is_some_and(|combos| {
+                !self
+                    .analog_family()
+                    .is_some_and(AnalogKeyboardModel::supports_saved_alt_space)
+                    || combos.iter().any(|combo| !combo.valid())
+            })
+        }) {
+            return Err(WorkspaceError::Invalid(
+                "Invalid saved custom Game mode combinations".into(),
             ));
         }
         if self.digital_family().is_some_and(|family| {
@@ -1053,7 +1069,7 @@ pub enum SavedGameModeState {
     InGame,
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SavedGameMode {
     pub state: SavedGameModeState,
@@ -1067,26 +1083,58 @@ pub struct SavedGameMode {
     pub alt_f4_disabled: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub alt_space_disabled: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub custom_combinations: Option<[SavedGameModeCombo; 3]>,
 }
 
 impl SavedGameMode {
-    pub fn enabled(self) -> bool {
+    pub fn enabled(&self) -> bool {
         self.state != SavedGameModeState::Off
     }
 
-    pub fn focus_only(self) -> bool {
+    pub fn focus_only(&self) -> bool {
         self.focus_only
             .unwrap_or(self.state == SavedGameModeState::InGame)
     }
 
-    pub fn with_setting(self, setting: SavedGameModeSetting) -> Option<Self> {
+    pub fn combo_choices(&self, index: usize, first: bool) -> Vec<&'static str> {
+        let Some(combos) = &self.custom_combinations else {
+            return Vec::new();
+        };
+        let Some(combo) = combos.get(index) else {
+            return Vec::new();
+        };
+        let selected = if first {
+            &combo.first_key
+        } else {
+            &combo.second_key
+        };
+        SavedGameModeCombo::choices()
+            .iter()
+            .copied()
+            .filter(|key| {
+                if selected.as_deref() == Some(*key) {
+                    return true;
+                }
+                let change = if first {
+                    SavedGameModeComboSetting::FirstKey((*key).to_owned())
+                } else {
+                    SavedGameModeComboSetting::SecondKey((*key).to_owned())
+                };
+                game_mode_combos::edit(&mut combos.clone(), index, change, self.focus_only())
+                    .is_some()
+            })
+            .collect()
+    }
+
+    pub fn with_setting(&self, setting: SavedGameModeSetting) -> Option<Self> {
         self.with_setting_for(setting, false)
     }
 
-    fn with_setting_for(self, setting: SavedGameModeSetting, global: bool) -> Option<Self> {
+    fn with_setting_for(&self, setting: SavedGameModeSetting, global: bool) -> Option<Self> {
         use SavedGameModeState::{InGame, Off, On};
 
-        let mut next = self;
+        let mut next = self.clone();
         match setting {
             SavedGameModeSetting::Enabled(enabled) if !global && enabled != self.enabled() => {
                 let focus_only = self.focus_only();
@@ -1114,19 +1162,31 @@ impl SavedGameMode {
             {
                 next.alt_space_disabled = Some(disabled);
             }
+            SavedGameModeSetting::Combo { index, change } if global => {
+                game_mode_combos::edit(
+                    next.custom_combinations.as_mut()?,
+                    index,
+                    change,
+                    self.focus_only(),
+                )?;
+            }
             _ => return None,
         }
-        (next != self).then_some(next)
+        (next != *self).then_some(next)
     }
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub enum SavedGameModeSetting {
     Enabled(bool),
     FocusOnly(bool),
     AltTab(bool),
     AltF4(bool),
     AltSpace(bool),
+    Combo {
+        index: usize,
+        change: SavedGameModeComboSetting,
+    },
 }
 
 #[derive(Debug, Clone)]
@@ -1145,7 +1205,7 @@ impl SavedGameModeEdit {
         saved: &mut Option<SavedGameMode>,
         global: bool,
     ) -> Result<(), WorkspaceError> {
-        if *saved != Some(self.expected) {
+        if saved.as_ref() != Some(&self.expected) {
             return Err(WorkspaceError::Conflict);
         }
         let updated = self

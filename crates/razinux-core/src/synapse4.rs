@@ -69,6 +69,7 @@ fn saved_game_mode(value: &Value) -> Option<SavedGameMode> {
         alt_tab_disabled: flag("isAltTabDisabled"),
         alt_f4_disabled: flag("isAltF4Disabled"),
         alt_space_disabled: None,
+        custom_combinations: None,
     })
 }
 

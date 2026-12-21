@@ -1807,12 +1807,12 @@ pub use headset_profiles::{
 mod keyboard_profiles;
 pub use keyboard_profiles::{
     ActuationPair, AnalogKeyboardModel, DigitalKeyboardModel, ImportedKeyboardProfile,
-    MAX_KEYBOARD_REPEAT_RATE, SavedContinuousRapidTriggerEdit, SavedGameMode, SavedGameModeEdit,
-    SavedGameModeSetting, SavedGameModeState, SavedHuntsmanKeyEdit, SavedKeyActuation,
-    SavedKeyRapidTriggerEdit, SavedKeyboardAction, SavedKeyboardActuation, SavedKeyboardAssignment,
-    SavedKeyboardLayer, SavedRapidTrigger, SavedRapidTriggerSetting, SavedRapidTriggerSyncEdit,
-    SavedSnapTap, SavedSnapTapEdit, SavedSnapTapMode, SavedSnapTapSetting, SavedStageChange,
-    SavedStageEdit,
+    MAX_KEYBOARD_REPEAT_RATE, SavedContinuousRapidTriggerEdit, SavedGameMode, SavedGameModeCombo,
+    SavedGameModeComboSetting, SavedGameModeEdit, SavedGameModeSetting, SavedGameModeState,
+    SavedHuntsmanKeyEdit, SavedKeyActuation, SavedKeyRapidTriggerEdit, SavedKeyboardAction,
+    SavedKeyboardActuation, SavedKeyboardAssignment, SavedKeyboardLayer, SavedRapidTrigger,
+    SavedRapidTriggerSetting, SavedRapidTriggerSyncEdit, SavedSnapTap, SavedSnapTapEdit,
+    SavedSnapTapMode, SavedSnapTapSetting, SavedStageChange, SavedStageEdit,
 };
 pub(crate) use keyboard_profiles::{
     FIRST_KEYBOARD_USAGE, KEYBOARD_MODIFIER_USAGES, MAX_KEYBOARD_ROWS,

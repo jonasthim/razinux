@@ -277,7 +277,7 @@ impl Draft {
         }
     }
     fn edit_game_mode(&mut self, change: SavedGameModeSetting) {
-        if !self.edited.edit_game_mode(change) {
+        if !self.edited.edit_game_mode(change.clone()) {
             return;
         }
         if self.edited.game_mode() == self.base.game_mode() {
@@ -289,7 +289,7 @@ impl Draft {
 
     fn pending_game_mode(&self) -> Option<SavedGameModeEdit> {
         let expected = self.base.game_mode()?;
-        (self.edited.game_mode() != Some(expected)).then(|| SavedGameModeEdit {
+        (self.edited.game_mode().as_ref() != Some(&expected)).then(|| SavedGameModeEdit {
             expected,
             changes: self.game_mode_edits.clone(),
         })

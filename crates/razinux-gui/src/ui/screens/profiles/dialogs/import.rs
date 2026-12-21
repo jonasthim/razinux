@@ -314,7 +314,7 @@ pub(super) fn show(
                     w::key_value(ui, "Keys with Rapid Trigger", &count.to_string());
                 }
                 if let Some(settings) = game_mode {
-                    game_mode_summary(ui, *settings);
+                    game_mode_summary(ui, settings);
                 }
                 if let Some(settings) = snap_tap {
                     let state = if settings.enabled { "On" } else { "Off" };
@@ -349,7 +349,7 @@ pub(super) fn show(
                     w::key_value(ui, "Macro assignments", &macros.to_string());
                 }
                 if let Some(settings) = game_mode {
-                    game_mode_summary(ui, *settings);
+                    game_mode_summary(ui, settings);
                 }
                 if let Some(source) = source.filter(|source| source.skipped_key_assignments > 0) {
                     w::key_value(
@@ -464,7 +464,7 @@ pub(super) fn show(
     (Some(Action::Import(bundle.clone(), *policy)), changed)
 }
 
-fn game_mode_summary(ui: &mut Ui, settings: SavedGameMode) {
+fn game_mode_summary(ui: &mut Ui, settings: &SavedGameMode) {
     let state = match settings.state {
         SavedGameModeState::Off => "Off",
         SavedGameModeState::On => "On",
@@ -485,4 +485,14 @@ fn game_mode_summary(ui: &mut Ui, settings: SavedGameMode) {
         format!("{state} · {}", disabled.join(", "))
     };
     w::key_value(ui, "Game mode", &value);
+    if let Some(combos) = &settings.custom_combinations {
+        w::key_value(
+            ui,
+            "Custom combinations",
+            &format!(
+                "{} enabled",
+                combos.iter().filter(|combo| combo.enabled).count()
+            ),
+        );
+    }
 }

@@ -48,6 +48,7 @@ The 0.1.84 release consolidates five milestones with saved lighting and Game mod
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.85](docs/releases/v0.1.85.md) | Saved three custom Game mode combination slots on Huntsman V3 Tenkeyless 8KHz. | Global enable and physical application remain pending. |
 | [0.1.84](docs/releases/v0.1.84.md) | Saved Alt+Space blocking preference on Huntsman V3 Tenkeyless 8KHz. | Custom combinations, global enable switch and physical application remain pending. |
 | [0.1.83](docs/releases/v0.1.83.md) | Saved brightness and model-specific quick effects for Huntsman V2 Analog and Huntsman V3 Pro Tenkeyless. | Physical application, per-key Chroma layers and live host sampling remain pending. |
 | [0.1.82](docs/releases/v0.1.82.md) | Saved Game mode focus and shortcut preferences for nine current analogue keyboards. | Device-wide switch, model-specific additional combinations and physical application remain pending. |

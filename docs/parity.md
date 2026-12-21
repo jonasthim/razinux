@@ -629,3 +629,5 @@ The [current analogue Game mode preference investigation](research/modern-analog
 The [older analogue Lighting investigation](research/legacy-analogue-saved-lighting.md) adds saved brightness and the measured model-specific effect lists to products 614 and 679. Physical application and per-key Chroma layers remain pending.
 
 The [Huntsman V3 Tenkeyless 8KHz Alt+Space investigation](research/huntsman-741-alt-space.md) adds its saved shortcut preference. Custom combinations and physical application remain pending.
+
+The [Huntsman V3 Tenkeyless 8KHz custom Game mode combination investigation](research/huntsman-741-custom-combinations.md) adds its three saved combination slots and nested profile import. Device-wide enable and physical application remain pending.
