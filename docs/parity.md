@@ -575,3 +575,19 @@ The [further digital keyboard lighting investigation](research/remaining-digital
 The [model-specific keyboard effect investigation](research/remaining-digital-keyboards-model-effects.md) adds two fixed basic effects to four keyboards and five quick effects to Cynosa Lite. The editor follows each original renderer route and preserves absent imported effects until an explicit selection. Physical device application remains pending.
 
 The regular [0.1.50 release](releases.md#verified-0150-release) passed 22 packaged desktop trials for further saved Lighting editors. Its AppImage upgrade, binary AUR recipe, retained preview, ten public downloads and 93-card product page passed verification.
+
+The [additional Ornata and Huntsman investigation](research/remaining-digital-keyboards-iii.md) adds saved ordinary-key assignments, both layers, linked macros and Game mode for five products, including same-name Ornata variants. Physical application, special keys, Lighting and Huntsman polling remain pending.
+
+The [additional Ornata, Huntsman and BlackWidow lighting investigation](research/remaining-digital-keyboards-iii-lighting.md) extends saved brightness and model-specific effect choices to the same five products. Physical application and per-key effect execution remain pending.
+
+The [additional BlackWidow Lite, Pro Type and Turret investigation](research/remaining-digital-keyboards-iv.md) adds saved ordinary-key assignments, both layers and linked macros for four products, including Game mode and measured compact tenkeyless geometry on the Turret models. Physical application, special keys and Lighting remain pending.
+
+The [additional BlackWidow Lite, Pro Type and Turret lighting investigation](research/remaining-digital-keyboards-iv-lighting.md) extends saved brightness and model-specific lighting to the same four products, including the original white-only Pro Type effects. Physical application remains pending.
+
+The [Huntsman Mini US investigation](research/huntsman-mini-saved-keys.md) adds saved ordinary-key assignments, both layers, linked macros and common Game mode settings for product 599 using the measured five-row geometry. The original Fn+Z setting, Japanese product 617, lighting and physical application remain pending.
+
+The [Huntsman Mini lighting investigation](research/huntsman-mini-saved-lighting.md) extends product 599 with saved brightness and twelve measured quick effects. Physical application and the separate Japanese model remain pending.
+
+The [Japanese Huntsman Mini investigation](research/huntsman-mini-japanese-saved-keys.md) resolves the original Japanese layout selector and adds 63 editable ordinary usages, including the Japanese conversion keys. The profile remains unassigned, and physical application and lighting remain pending.
+
+The [Japanese Huntsman Mini lighting investigation](research/huntsman-mini-japanese-saved-lighting.md) extends product 617 with saved brightness and twelve measured quick effects. Physical application remains pending.

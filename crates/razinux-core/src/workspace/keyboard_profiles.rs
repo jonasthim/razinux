@@ -79,6 +79,17 @@ pub enum DigitalKeyboardModel {
     BlackWidowXTenkeyless,
     HuntsmanEssential,
     PokemonPikachuBacklit,
+    OrnataV3XProduct660,
+    OrnataV3Product673,
+    OrnataV3XProduct674,
+    HuntsmanV3XTenkeyless,
+    BlackWidowV3Tenkeyless,
+    BlackWidowLite,
+    ProType,
+    TurretXboxOne,
+    TurretGearsOfWar5,
+    HuntsmanMini,
+    HuntsmanMiniJapanese,
 }
 
 impl DigitalKeyboardModel {
@@ -116,6 +127,17 @@ impl DigitalKeyboardModel {
             591 => Some(Self::BlackWidowXTenkeyless),
             592 => Some(Self::HuntsmanEssential),
             593 => Some(Self::PokemonPikachuBacklit),
+            660 => Some(Self::OrnataV3XProduct660),
+            673 => Some(Self::OrnataV3Product673),
+            674 => Some(Self::OrnataV3XProduct674),
+            689 => Some(Self::HuntsmanV3XTenkeyless),
+            2596 => Some(Self::BlackWidowV3Tenkeyless),
+            565 => Some(Self::BlackWidowLite),
+            585 => Some(Self::ProType),
+            574 => Some(Self::TurretXboxOne),
+            2595 => Some(Self::TurretGearsOfWar5),
+            599 => Some(Self::HuntsmanMini),
+            617 => Some(Self::HuntsmanMiniJapanese),
             _ => None,
         }
     }
@@ -154,6 +176,17 @@ impl DigitalKeyboardModel {
             Self::BlackWidowXTenkeyless => "Razer BlackWidow X: Tenkeyless",
             Self::HuntsmanEssential => "Razer Huntsman Essential",
             Self::PokemonPikachuBacklit => "Razer Pokémon Pikachu Limited Edition Backlit Keyboard",
+            Self::OrnataV3XProduct660 => "Razer Ornata V3 X",
+            Self::OrnataV3Product673 => "Razer Ornata V3",
+            Self::OrnataV3XProduct674 => "Razer Ornata V3 X",
+            Self::HuntsmanV3XTenkeyless => "Razer Huntsman V3 X Tenkeyless",
+            Self::BlackWidowV3Tenkeyless => "RAZER BLACKWIDOW V3 TENKEYLESS",
+            Self::BlackWidowLite => "Razer BlackWidow Lite",
+            Self::ProType => "Razer Pro Type",
+            Self::TurretXboxOne => "Turret Keyboard Xbox One Edition",
+            Self::TurretGearsOfWar5 => "Turret Keyboard Gears Of War 5 Edition",
+            Self::HuntsmanMini => "Razer Huntsman Mini",
+            Self::HuntsmanMiniJapanese => "Razer Huntsman Mini (Japanese)",
         }
     }
 
@@ -170,9 +203,14 @@ impl DigitalKeyboardModel {
             Self::BlackWidowEssential
             | Self::BlackWidowXTenkeyless
             | Self::HuntsmanEssential
-            | Self::PokemonPikachuBacklit => SavedEffectLimits::BASIC_KEYBOARD,
+            | Self::PokemonPikachuBacklit
+            | Self::BlackWidowLite => SavedEffectLimits::BASIC_KEYBOARD,
+            Self::ProType => SavedEffectLimits::BASIC_WHITE_KEYBOARD,
             Self::CynosaLite => SavedEffectLimits::CYNOSA_LITE,
-            Self::OrnataV3Tenkeyless => SavedEffectLimits::ORNATA_V3_TENKEYLESS,
+            Self::OrnataV3XProduct660 | Self::OrnataV3XProduct674 => SavedEffectLimits::ORNATA_V3_X,
+            Self::OrnataV3Tenkeyless | Self::OrnataV3Product673 => {
+                SavedEffectLimits::DIGITAL_KEYBOARD_WITHOUT_WHEEL
+            }
             _ => SavedEffectLimits::DIGITAL_KEYBOARD,
         }
     }
@@ -202,20 +240,40 @@ impl DigitalKeyboardModel {
             | Self::CynosaLite
             | Self::BlackWidow
             | Self::HuntsmanEssential
-            | Self::PokemonPikachuBacklit => FULL_SIZE_DIGITAL_INPUTS,
+            | Self::PokemonPikachuBacklit
+            | Self::OrnataV3XProduct660
+            | Self::OrnataV3Product673
+            | Self::OrnataV3XProduct674
+            | Self::ProType => FULL_SIZE_DIGITAL_INPUTS,
             Self::HuntsmanV2Tenkeyless
             | Self::BlackWidowTeChroma
             | Self::HuntsmanTournamentEdition
-            | Self::BlackWidowXTenkeyless => TENKEYLESS_DIGITAL_INPUTS,
+            | Self::BlackWidowXTenkeyless
+            | Self::HuntsmanV3XTenkeyless
+            | Self::BlackWidowV3Tenkeyless
+            | Self::BlackWidowLite => TENKEYLESS_DIGITAL_INPUTS,
+            Self::TurretXboxOne | Self::TurretGearsOfWar5 => TURRET_DIGITAL_INPUTS,
             Self::DeathStalkerV2ProTenkeyless | Self::OrnataV3Tenkeyless => {
                 TENKEYLESS_WITHOUT_SYSTEM_KEYS_INPUTS
             }
             Self::BlackWidowV3MiniHyperSpeed => MINI_DIGITAL_INPUTS,
             Self::BlackWidowV475 => COMPACT_DIGITAL_INPUTS,
+            Self::HuntsmanMini => HUNTSMAN_MINI_DIGITAL_INPUTS,
+            Self::HuntsmanMiniJapanese => HUNTSMAN_MINI_JAPANESE_INPUTS,
         }
     }
 }
 
+const HUNTSMAN_MINI_JAPANESE_INPUTS: &[u8] = &[
+    4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
+    29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 42, 43, 44, 45, 46, 47, 48, 49, 51, 52, 53, 54,
+    55, 56, 57, 135, 136, 137, 138, 139, 224, 225, 226, 228, 229, 230,
+];
+const HUNTSMAN_MINI_DIGITAL_INPUTS: &[u8] = &[
+    4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
+    29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 51, 52, 54,
+    55, 56, 57, 101, 224, 225, 226, 228, 229, 230,
+];
 const FULL_SIZE_DIGITAL_INPUTS: &[u8] = &[
     4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
     29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 51, 52, 53,
@@ -228,6 +286,12 @@ const TENKEYLESS_DIGITAL_INPUTS: &[u8] = &[
     29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 51, 52, 53,
     54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77,
     78, 79, 80, 81, 82, 101, 224, 225, 226, 228, 229, 230,
+];
+const TURRET_DIGITAL_INPUTS: &[u8] = &[
+    4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
+    29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 51, 52, 53,
+    54, 55, 56, 57, 58, 59, 60, 61, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 76, 77,
+    78, 79, 80, 81, 82, 101, 224, 225, 226, 229, 230,
 ];
 const TENKEYLESS_WITHOUT_SYSTEM_KEYS_INPUTS: &[u8] = &[
     4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,

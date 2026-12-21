@@ -1,0 +1,483 @@
+[
+  {
+    "productId": 673,
+    "deviceName": "Razer Ornata V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 673",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzMiLCJuYW1lIjoiU3RvY2sgNjczIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxMSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7InNjcmVlbiI6ImZ1bGwifX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "1e0e97b24b0706ec2af6dccdc3dc4501"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 673,
+    "deviceName": "Razer Ornata V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 673",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzMiLCJuYW1lIjoiU3RvY2sgNjczIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxMiwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7ImNvbG9yMSI6IiMwMGZmMDAiLCJjb2xvckJvb3N0IjoxfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "012eb722ef06da069a0314a3e8d49047"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 673,
+    "deviceName": "Razer Ornata V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 673",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzMiLCJuYW1lIjoiU3RvY2sgNjczIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoyLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzAwZmYwMCIsImNvbG9yMiI6Im5vLWNvbG9yIiwiaXNSYW5kb20iOmZhbHNlfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "82a04a0d0cba8203f913289f155fb3e7"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 673,
+    "deviceName": "Razer Ornata V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 673",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzMiLCJuYW1lIjoiU3RvY2sgNjczIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo4LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnt9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "1ad5593f6b07fd529e0bd30a69d91cc4"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 673,
+    "deviceName": "Razer Ornata V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 673",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzMiLCJuYW1lIjoiU3RvY2sgNjczIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo1LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzAwZmYwMCIsImR1cmF0aW9uIjoyfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "7638c935f78870334daa0b6bdb2dafdd"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 673,
+    "deviceName": "Razer Ornata V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 673",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzMiLCJuYW1lIjoiU3RvY2sgNjczIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo2LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzAwZmYwMCJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "2374f7480b897d20095c58a76754d233"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 673,
+    "deviceName": "Razer Ornata V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 673",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzMiLCJuYW1lIjoiU3RvY2sgNjczIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjozLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnt9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "ecb20142441c8266bb736bfbea6338db"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 673,
+    "deviceName": "Razer Ornata V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 673",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzMiLCJuYW1lIjoiU3RvY2sgNjczIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo3LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzAwZmYwMCIsImNvbG9yMiI6Im5vLWNvbG9yIiwiaXNSYW5kb20iOmZhbHNlLCJkdXJhdGlvbiI6Mn19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W119",
+        "hash": "cf57f9ec3ee974be7e5a1308e7268d00"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 673,
+    "deviceName": "Razer Ornata V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 673",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzMiLCJuYW1lIjoiU3RvY2sgNjczIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzAwZmYwMCJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "4f7ce46bf09daf393dfffc2da39ab53d"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 673,
+    "deviceName": "Razer Ornata V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 673",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzMiLCJuYW1lIjoiU3RvY2sgNjczIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxOSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7ImNvbG9yMSI6IiMwMGZmMDAiLCJjb2xvcjIiOiIjMDAwMEZGIiwiaXNSYW5kb20iOmZhbHNlLCJkaXJlY3Rpb24iOjF9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "3e05ea818d147368a0c91725182b150b"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 673,
+    "deviceName": "Razer Ornata V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 673",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzMiLCJuYW1lIjoiU3RvY2sgNjczIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo0LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiZGlyZWN0aW9uIjoyfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "b682ae247b33b477e418ce955e0a464c"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 673,
+    "deviceName": "Razer Ornata V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 673",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzMiLCJuYW1lIjoiU3RvY2sgNjczIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo0LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiZGlyZWN0aW9uIjoxfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "22dcaa9d7b15ba5e9a0ef8f201e64d29"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 673,
+    "deviceName": "Razer Ornata V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 673",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzMiLCJuYW1lIjoiU3RvY2sgNjczIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo0LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiZGlyZWN0aW9uIjoyfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "b682ae247b33b477e418ce955e0a464c"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 673,
+    "deviceName": "Razer Ornata V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 673",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzMiLCJuYW1lIjoiU3RvY2sgNjczIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "5b6edda2e484eb595be08a25c0e3e8f5"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 673,
+    "deviceName": "Razer Ornata V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 673",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzMiLCJuYW1lIjoiU3RvY2sgNjczIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoyLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6Im5vLWNvbG9yIiwiaXNSYW5kb20iOmZhbHNlfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "6d44636aa379eaae28d806524275a087"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 673,
+    "deviceName": "Razer Ornata V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 673",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzMiLCJuYW1lIjoiU3RvY2sgNjczIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoyLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6ZmFsc2V9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "23d995ea311b8730f0d0cc1cbc2f55a1"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 673,
+    "deviceName": "Razer Ornata V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 673",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzMiLCJuYW1lIjoiU3RvY2sgNjczIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoyLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6dHJ1ZX19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W119",
+        "hash": "95fdea8ca2396ede52050aeb7e43e71e"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 673,
+    "deviceName": "Razer Ornata V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 673",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzMiLCJuYW1lIjoiU3RvY2sgNjczIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoyLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6ZmFsc2V9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "23d995ea311b8730f0d0cc1cbc2f55a1"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 673,
+    "deviceName": "Razer Ornata V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 673",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzMiLCJuYW1lIjoiU3RvY2sgNjczIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo1LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImR1cmF0aW9uIjoyfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "a42158b4ab8b8cd16241aa1c7d558049"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 673,
+    "deviceName": "Razer Ornata V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 673",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzMiLCJuYW1lIjoiU3RvY2sgNjczIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo1LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImR1cmF0aW9uIjozfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "da55aff418c2ed39038bab0cdab474a6"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 673,
+    "deviceName": "Razer Ornata V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 673",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzMiLCJuYW1lIjoiU3RvY2sgNjczIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo2LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "a4aa940d70ef974835f47aff26182e57"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 673,
+    "deviceName": "Razer Ornata V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 673",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzMiLCJuYW1lIjoiU3RvY2sgNjczIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxMSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7InNjcmVlbiI6ImZ1bGwifX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "1e0e97b24b0706ec2af6dccdc3dc4501"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 673,
+    "deviceName": "Razer Ornata V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 673",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzMiLCJuYW1lIjoiU3RvY2sgNjczIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxMSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7InNjcmVlbiI6ImxlZnQifX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "3d66787a29803f5da29dfc000e09994b"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 673,
+    "deviceName": "Razer Ornata V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 673",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzMiLCJuYW1lIjoiU3RvY2sgNjczIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxMSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7InNjcmVlbiI6InRvcCJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "9787b46128545751919ab78e3777e6a0"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 673,
+    "deviceName": "Razer Ornata V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 673",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzMiLCJuYW1lIjoiU3RvY2sgNjczIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxMSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7InNjcmVlbiI6InJpZ2h0In19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W119",
+        "hash": "3cca923bef8e56ea5360003557013416"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 673,
+    "deviceName": "Razer Ornata V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 673",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzMiLCJuYW1lIjoiU3RvY2sgNjczIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxMSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7InNjcmVlbiI6ImJvdHRvbSJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "a5b0789d8cc1ae0673796cdd83c05c44"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 673,
+    "deviceName": "Razer Ornata V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 673",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzMiLCJuYW1lIjoiU3RvY2sgNjczIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo3LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6Im5vLWNvbG9yIiwiaXNSYW5kb20iOmZhbHNlLCJkdXJhdGlvbiI6Mn19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W119",
+        "hash": "2579d84f3e7a058b27c7e38e21eae2f0"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 673,
+    "deviceName": "Razer Ornata V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 673",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzMiLCJuYW1lIjoiU3RvY2sgNjczIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo3LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6ZmFsc2UsImR1cmF0aW9uIjoyfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "c6677f637629b0d3d12d4db095005a1d"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 673,
+    "deviceName": "Razer Ornata V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 673",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzMiLCJuYW1lIjoiU3RvY2sgNjczIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo3LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6dHJ1ZSwiZHVyYXRpb24iOjJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "154a843790836c61e069caf0106057c9"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 673,
+    "deviceName": "Razer Ornata V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 673",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzMiLCJuYW1lIjoiU3RvY2sgNjczIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo3LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6ZmFsc2UsImR1cmF0aW9uIjoyfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "c6677f637629b0d3d12d4db095005a1d"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 673,
+    "deviceName": "Razer Ornata V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 673",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzMiLCJuYW1lIjoiU3RvY2sgNjczIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjo3LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6ZmFsc2UsImR1cmF0aW9uIjozfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "2d52a4bf864e1cb50d79299be5807711"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 673,
+    "deviceName": "Razer Ornata V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 673",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzMiLCJuYW1lIjoiU3RvY2sgNjczIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxMiwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7ImNvbG9yQm9vc3QiOjEuNzV9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "67f551588eee2e28608fed7b2ac8a5f4"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 673,
+    "deviceName": "Razer Ornata V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 673",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzMiLCJuYW1lIjoiU3RvY2sgNjczIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxOSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7ImNvbG9yMSI6IiMyNDY4YWMiLCJjb2xvcjIiOiIjMDAwMEZGIiwiaXNSYW5kb20iOmZhbHNlLCJkaXJlY3Rpb24iOjF9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "a0f37ef685adad4aecf5d7ee2f30057d"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 673,
+    "deviceName": "Razer Ornata V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 673",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzMiLCJuYW1lIjoiU3RvY2sgNjczIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxOSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7ImNvbG9yMSI6IiMyNDY4YWMiLCJjb2xvcjIiOiIjYWM2ODI0IiwiaXNSYW5kb20iOmZhbHNlLCJkaXJlY3Rpb24iOjF9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "3f6d704cff7e348396bdd6bcc4703e04"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 673,
+    "deviceName": "Razer Ornata V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 673",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzMiLCJuYW1lIjoiU3RvY2sgNjczIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxOSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7ImNvbG9yMSI6IiMyNDY4YWMiLCJjb2xvcjIiOiIjYWM2ODI0IiwiaXNSYW5kb20iOnRydWUsImRpcmVjdGlvbiI6MX19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W119",
+        "hash": "75359dc72c378a4d57dc305f90d6f477"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 673,
+    "deviceName": "Razer Ornata V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 673",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzMiLCJuYW1lIjoiU3RvY2sgNjczIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxOSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7ImNvbG9yMSI6IiMyNDY4YWMiLCJjb2xvcjIiOiIjYWM2ODI0IiwiaXNSYW5kb20iOmZhbHNlLCJkaXJlY3Rpb24iOjF9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "3f6d704cff7e348396bdd6bcc4703e04"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 673,
+    "deviceName": "Razer Ornata V3",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 673",
+        "payload": "eyJndWlkIjoiZml4dHVyZS02NzMiLCJuYW1lIjoiU3RvY2sgNjczIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxOSwic2VsZWN0ZWRFZmZlY3RTZXR0aW5nIjp7ImNvbG9yMSI6IiMyNDY4YWMiLCJjb2xvcjIiOiIjYWM2ODI0IiwiaXNSYW5kb20iOmZhbHNlLCJkaXJlY3Rpb24iOjB9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "c01eaf3d1897aba992090ae6634c0ab3"
+      }
+    ],
+    "macros": []
+  }
+]

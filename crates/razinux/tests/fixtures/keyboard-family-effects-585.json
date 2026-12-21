@@ -1,0 +1,41 @@
+[
+  {
+    "productId": 585,
+    "deviceName": "Razer Pro Type",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 585",
+        "payload": "eyJndWlkIjoiZml4dHVyZS01ODUiLCJuYW1lIjoiU3RvY2sgNTg1Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjZmZmZmZmIn19LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYXBwaW5ncyI6W119",
+        "hash": "f62cb2ad28d49024bca6df6f939a1ced"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 585,
+    "deviceName": "Razer Pro Type",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 585",
+        "payload": "eyJndWlkIjoiZml4dHVyZS01ODUiLCJuYW1lIjoiU3RvY2sgNTg1Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjIsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjZmZmZmZmIiwiY29sb3IyIjoiI2ZmZmZmZiIsImlzUmFuZG9tIjpmYWxzZX19LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYXBwaW5ncyI6W119",
+        "hash": "d3bc190c4e7cbf49a83cec3fbda002bf"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 585,
+    "deviceName": "Razer Pro Type",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 585",
+        "payload": "eyJndWlkIjoiZml4dHVyZS01ODUiLCJuYW1lIjoiU3RvY2sgNTg1Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjMwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjZmZmZmZmIn19LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYXBwaW5ncyI6W119",
+        "hash": "f62cb2ad28d49024bca6df6f939a1ced"
+      }
+    ],
+    "macros": []
+  }
+]

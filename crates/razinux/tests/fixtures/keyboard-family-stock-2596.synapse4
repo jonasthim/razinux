@@ -1,0 +1,13 @@
+{
+  "productId": 2596,
+  "deviceName": "RAZER BLACKWIDOW V3 TENKEYLESS",
+  "category": "KEYBOARD",
+  "profiles": [
+    {
+      "name": "Stock 2596",
+      "payload": "eyJndWlkIjoiZml4dHVyZS0yNTk2IiwibmFtZSI6IlN0b2NrIDI1OTYiLCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjN9LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W119",
+      "hash": "544f7c33e85da1508923db5706fc185f"
+    }
+  ],
+  "macros": []
+}

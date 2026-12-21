@@ -1,0 +1,13 @@
+{
+  "productId": 565,
+  "deviceName": "Razer BlackWidow Lite",
+  "category": "KEYBOARD",
+  "profiles": [
+    {
+      "name": "Stock 565",
+      "payload": "eyJndWlkIjoiZml4dHVyZS01NjUiLCJuYW1lIjoiU3RvY2sgNTY1Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiI0ZGRkZGRiJ9fSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W119",
+      "hash": "49a53db5bd5e836df2229e58e1483215"
+    }
+  ],
+  "macros": []
+}

@@ -359,13 +359,18 @@ fn preview(
     let standard_geometry = keyboard_geometry::geometry(Position::Ansi, |usage| {
         (blackwidow_v4_key_name(usage), None)
     });
-    let names = standard_geometry
+    let mut names: BTreeMap<_, _> = standard_geometry
         .iter()
         .map(|key| (key.usage, key.definition.name.clone()))
         .collect();
     let geometry = saved.digital_family().map_or_else(
         || standard_geometry,
         keyboard_geometry::saved_digital_geometry,
+    );
+    names.extend(
+        geometry
+            .iter()
+            .map(|key| (key.usage, key.definition.name.clone())),
     );
     let inputs: BTreeSet<_> = geometry
         .iter()

@@ -104,7 +104,7 @@ impl SavedLightingEffectKind {
         Self::Wheel,
     ];
 
-    pub const ORNATA_V3_TENKEYLESS: [Self; 11] = [
+    pub const DIGITAL_KEYBOARD_WITHOUT_WHEEL: [Self; 11] = [
         Self::Static,
         Self::Breathing,
         Self::Spectrum,
@@ -359,7 +359,7 @@ impl SavedAmbientScreen {
 pub struct SavedEffectLimits {
     pub kinds: &'static [SavedLightingEffectKind],
     pub wave_directions: &'static [SavedWaveDirection],
-    pub fixed_defaults: bool,
+    pub fixed_defaults: &'static [SavedLightingEffect],
 }
 
 impl SavedEffectLimits {
@@ -369,8 +369,37 @@ impl SavedEffectLimits {
             SavedLightingEffectKind::Breathing,
         ],
         wave_directions: &[],
-        fixed_defaults: true,
+        fixed_defaults: &[
+            SavedLightingEffectKind::Static.naga_default(),
+            SavedLightingEffectKind::Breathing.naga_default(),
+        ],
     };
+
+    pub const BASIC_WHITE_KEYBOARD: Self = Self {
+        kinds: &[
+            SavedLightingEffectKind::Static,
+            SavedLightingEffectKind::Breathing,
+        ],
+        wave_directions: &[],
+        fixed_defaults: &[
+            SavedLightingEffect::Static { color: [255; 3] },
+            SavedLightingEffect::Breathing {
+                first: SavedEffectColor::Rgb([255; 3]),
+                second: SavedEffectColor::Rgb([255; 3]),
+                random: false,
+            },
+        ],
+    };
+
+    pub const ORNATA_V3_X: Self = Self::new(
+        &[
+            SavedLightingEffectKind::Static,
+            SavedLightingEffectKind::Breathing,
+            SavedLightingEffectKind::Spectrum,
+            SavedLightingEffectKind::Audio,
+        ],
+        &[],
+    );
 
     pub const CYNOSA_LITE: Self = Self::new(
         &[
@@ -388,8 +417,8 @@ impl SavedEffectLimits {
         &SavedWaveDirection::HORIZONTAL,
     );
 
-    pub const ORNATA_V3_TENKEYLESS: Self = Self::new(
-        &SavedLightingEffectKind::ORNATA_V3_TENKEYLESS,
+    pub const DIGITAL_KEYBOARD_WITHOUT_WHEEL: Self = Self::new(
+        &SavedLightingEffectKind::DIGITAL_KEYBOARD_WITHOUT_WHEEL,
         &SavedWaveDirection::HORIZONTAL,
     );
 
@@ -405,13 +434,13 @@ impl SavedEffectLimits {
         Self {
             kinds,
             wave_directions,
-            fixed_defaults: false,
+            fixed_defaults: &[],
         }
     }
 
     pub fn permits(self, effect: SavedLightingEffect) -> bool {
         self.kinds.contains(&effect.kind())
-            && (!self.fixed_defaults || effect == self.default_effect(effect.kind()))
+            && (self.fixed_defaults.is_empty() || self.fixed_defaults.contains(&effect))
             && match effect {
                 SavedLightingEffect::Wave { direction } => {
                     self.wave_directions.contains(&direction)
@@ -421,6 +450,13 @@ impl SavedEffectLimits {
     }
 
     pub fn default_effect(self, kind: SavedLightingEffectKind) -> SavedLightingEffect {
+        if let Some(&effect) = self
+            .fixed_defaults
+            .iter()
+            .find(|effect| effect.kind() == kind)
+        {
+            return effect;
+        }
         if kind == SavedLightingEffectKind::Wave
             && let Some(&direction) = self.wave_directions.last()
         {

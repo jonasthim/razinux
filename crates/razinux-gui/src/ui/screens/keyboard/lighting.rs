@@ -55,7 +55,7 @@ pub(super) fn show_saved_lighting(
             .id_salt(id.with("scroll"))
             .auto_shrink([false, false])
             .show(ui, |ui| {
-                if effect.is_some() || limits.fixed_defaults {
+                if effect.is_some() || !limits.fixed_defaults.is_empty() {
                     effects.show_optional_dropdown(ui, id, effect, limits);
                     ui.add_space(theme::GAP);
                 }
