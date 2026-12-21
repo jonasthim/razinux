@@ -570,7 +570,12 @@ fn show_saved_microphone(
                             continue;
                         };
                         let mut enabled = setting.enabled;
-                        if w::toggle(column, id.with((label, "enabled")), label, &mut enabled)
+                        let control_editable = settings.control_editable(control);
+                        if column
+                            .add_enabled_ui(control_editable, |ui| {
+                                w::toggle(ui, id.with((label, "enabled")), label, &mut enabled)
+                            })
+                            .inner
                             .changed()
                         {
                             settings.set_enabled(model, control, enabled);
@@ -579,14 +584,14 @@ fn show_saved_microphone(
                             continue;
                         };
                         let mut level = setting.level;
-                        column.add_enabled_ui(setting.enabled, |ui| {
+                        column.add_enabled_ui(control_editable && setting.enabled, |ui| {
                             let width = ui.available_width();
                             if w::slider_number(
                                 ui,
                                 id.with((label, "level")),
                                 label,
                                 &mut level,
-                                control.range(),
+                                control.range(model),
                                 "",
                                 w::SliderNumberWidth {
                                     total: width,
@@ -595,7 +600,7 @@ fn show_saved_microphone(
                             )
                             .changed()
                             {
-                                settings.set_level(control, level);
+                                settings.set_level(model, control, level);
                             }
                         });
                     }
@@ -702,12 +707,7 @@ fn show_saved_microphone_equalizer(
             };
             let writable = model != SavedHeadsetModel::KrakenV4;
             ui.add_enabled_ui(writable, |ui| {
-                saved_equalizer_bands(
-                    ui,
-                    id,
-                    &mut gains,
-                    razinux_core::workspace::HEADSET_EQ_GAIN_DB,
-                )
+                saved_equalizer_bands(ui, id, &mut gains, model.microphone_eq_gain_db())
             });
             if Some(gains) != equalizer.gains(model) {
                 equalizer.set_gains(model, gains);

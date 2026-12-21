@@ -42,17 +42,23 @@ impl Synapse4File {
                 payload.get("soundNormalization"),
                 payload.get("voiceClarity"),
             ) {
-                (Some(bass), Some(normalisation), Some(voice)) => Some(SavedHeadsetEnhancements {
-                    bass_boost: Enhancement::deserialize(bass)
-                        .map_err(invalid)?
-                        .into_saved(),
-                    sound_normalisation: Enhancement::deserialize(normalisation)
-                        .map_err(invalid)?
-                        .into_saved(),
-                    voice_clarity: Enhancement::deserialize(voice)
-                        .map_err(invalid)?
-                        .into_saved(),
-                }),
+                (Some(bass), Some(normalisation), voice)
+                    if voice.is_some() || model.may_omit_saved_voice_clarity() =>
+                {
+                    Some(SavedHeadsetEnhancements {
+                        bass_boost: Enhancement::deserialize(bass)
+                            .map_err(invalid)?
+                            .into_saved(),
+                        sound_normalisation: Enhancement::deserialize(normalisation)
+                            .map_err(invalid)?
+                            .into_saved(),
+                        voice_clarity: voice
+                            .map(Enhancement::deserialize)
+                            .transpose()
+                            .map_err(invalid)?
+                            .map(Enhancement::into_saved),
+                    })
+                }
                 (None, None, None) => None,
                 _ => return Err(invalid("Incomplete saved playback enhancements")),
             }
@@ -65,7 +71,37 @@ impl Synapse4File {
         } else {
             payload.get("micSideTone")
         };
-        let microphone = if model.supports_saved_microphone_enhancements() {
+        let additional_sidetone = if exclusive && model.supports_saved_sidetone() {
+            payload
+                .get("micSideTone")
+                .map(Enhancement::deserialize)
+                .transpose()
+                .map_err(invalid)?
+                .map(Enhancement::into_saved)
+        } else {
+            None
+        };
+        let microphone = if model.supports_saved_microphone_volume() {
+            match (payload.get("micVolume"), payload.get("micSideTone")) {
+                (Some(volume), Some(sidetone)) => Some(SavedMicrophoneSettings {
+                    volume: Some(
+                        Enhancement::deserialize(volume)
+                            .map_err(invalid)?
+                            .into_saved(),
+                    ),
+                    sidetone: Some(
+                        Enhancement::deserialize(sidetone)
+                            .map_err(invalid)?
+                            .into_saved(),
+                    ),
+                    volume_normalisation: None,
+                    voice_clarity: None,
+                    noise_reduction: None,
+                    sensitivity: None,
+                }),
+                _ => None,
+            }
+        } else if model.supports_saved_microphone_enhancements() {
             match (
                 extra,
                 payload.get("micVolumeNormalization"),
@@ -74,22 +110,33 @@ impl Synapse4File {
                     .get("ambientNoiseReduction")
                     .or_else(|| payload.get("micAmbientNoiseReduction")),
             ) {
-                (Some(extra), Some(normalisation), Some(voice), Some(noise)) => {
+                (Some(extra), Some(normalisation), Some(voice), Some(noise))
+                    if !exclusive
+                        || !model.supports_saved_sidetone()
+                        || additional_sidetone.is_some() =>
+                {
                     let extra = Enhancement::deserialize(extra)
                         .map_err(invalid)?
                         .into_saved();
                     Some(SavedMicrophoneSettings {
-                        sidetone: (!exclusive).then_some(extra),
+                        volume: None,
+                        sidetone: additional_sidetone.or_else(|| (!exclusive).then_some(extra)),
                         sensitivity: exclusive.then_some(extra),
-                        volume_normalisation: Enhancement::deserialize(normalisation)
-                            .map_err(invalid)?
-                            .into_saved(),
-                        voice_clarity: Enhancement::deserialize(voice)
-                            .map_err(invalid)?
-                            .into_saved(),
-                        noise_reduction: Enhancement::deserialize(noise)
-                            .map_err(invalid)?
-                            .into_saved(),
+                        volume_normalisation: Some(
+                            Enhancement::deserialize(normalisation)
+                                .map_err(invalid)?
+                                .into_saved(),
+                        ),
+                        voice_clarity: Some(
+                            Enhancement::deserialize(voice)
+                                .map_err(invalid)?
+                                .into_saved(),
+                        ),
+                        noise_reduction: Some(
+                            Enhancement::deserialize(noise)
+                                .map_err(invalid)?
+                                .into_saved(),
+                        ),
                     })
                 }
                 _ => None,
@@ -212,7 +259,7 @@ struct MicrophoneBand {
 
 impl MicrophoneEqualizer {
     fn into_saved(self, model: SavedHeadsetModel) -> Option<SavedMicrophoneEqualizer> {
-        fn bands(rows: Vec<MicrophoneBand>) -> Option<Option<[i8; 10]>> {
+        fn bands(model: SavedHeadsetModel, rows: Vec<MicrophoneBand>) -> Option<Option<[i8; 10]>> {
             if rows.is_empty() {
                 return Some(None);
             }
@@ -222,7 +269,7 @@ impl MicrophoneEqualizer {
             let mut gains = [0; 10];
             for (index, row) in rows.into_iter().enumerate() {
                 if row.frequency != HEADSET_EQ_FREQUENCIES_HZ[index]
-                    || !crate::workspace::HEADSET_EQ_GAIN_DB.contains(&row.decibel)
+                    || !model.microphone_eq_gain_db().contains(&row.decibel)
                 {
                     return None;
                 }
@@ -235,8 +282,8 @@ impl MicrophoneEqualizer {
         }
         Some(SavedMicrophoneEqualizer {
             selected_mode: self.mode,
-            custom_db: bands(self.custom_bands)?,
-            current_db: bands(self.current_bands)?,
+            custom_db: bands(model, self.custom_bands)?,
+            current_db: bands(model, self.current_bands)?,
         })
     }
 }

@@ -95,6 +95,13 @@ impl SavedHeadsetModel {
         }
     }
 
+    pub fn microphone_eq_gain_db(self) -> std::ops::RangeInclusive<i8> {
+        match self {
+            Self::BarracudaPro | Self::BarracudaPro1411 => -10..=10,
+            _ => HEADSET_EQ_GAIN_DB,
+        }
+    }
+
     pub const fn supports_saved_playback_equalizer(self) -> bool {
         matches!(
             self,
@@ -116,23 +123,22 @@ impl SavedHeadsetModel {
     }
 
     pub const fn supports_saved_playback_enhancements(self) -> bool {
-        !matches!(
-            self,
-            Self::BarracudaPro
-                | Self::Barracuda24
-                | Self::BarracudaV2X
-                | Self::BarracudaPro1411
-                | Self::Barracuda24Variant1412
-        )
+        !matches!(self, Self::BarracudaV2X)
+    }
+
+    pub const fn may_omit_saved_voice_clarity(self) -> bool {
+        matches!(self, Self::Barracuda24 | Self::Barracuda24Variant1412)
     }
 
     pub const fn supports_saved_microphone_enhancements(self) -> bool {
-        !matches!(
+        !matches!(self, Self::BarracudaV2X)
+    }
+
+    pub const fn supports_saved_microphone_volume(self) -> bool {
+        matches!(
             self,
             Self::BarracudaPro
                 | Self::Barracuda24
-                | Self::BarracudaV2X
-                | Self::BarracudaV2Pro
                 | Self::BarracudaPro1411
                 | Self::Barracuda24Variant1412
         )
@@ -151,7 +157,11 @@ impl SavedHeadsetModel {
     }
 
     pub const fn microphone_enhancements_exclusive(self) -> bool {
-        !self.supports_saved_playback_equalizer()
+        matches!(self, Self::BarracudaV2Pro) || !self.supports_saved_playback_equalizer()
+    }
+
+    pub const fn supports_saved_sidetone(self) -> bool {
+        matches!(self, Self::BarracudaV2Pro) || !self.microphone_enhancements_exclusive()
     }
 
     pub fn enhancements_exclusive(self) -> bool {
@@ -258,8 +268,9 @@ fn valid_playback_gains(model: SavedHeadsetModel, gains: &[i8; 10]) -> bool {
     gains.iter().all(|gain| range.contains(gain))
 }
 
-fn valid_gains(gains: &[i8; 10]) -> bool {
-    gains.iter().all(|gain| HEADSET_EQ_GAIN_DB.contains(gain))
+fn valid_microphone_gains(model: SavedHeadsetModel, gains: &[i8; 10]) -> bool {
+    let range = model.microphone_eq_gain_db();
+    gains.iter().all(|gain| range.contains(gain))
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -447,15 +458,25 @@ pub struct SavedAudioLevel {
 pub struct SavedHeadsetEnhancements {
     pub bass_boost: SavedAudioLevel,
     pub sound_normalisation: SavedAudioLevel,
-    pub voice_clarity: SavedAudioLevel,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub voice_clarity: Option<SavedAudioLevel>,
 }
 
 impl SavedHeadsetEnhancements {
+    // Both Barracuda 2.4 stock exports omit this field. Their current renderer
+    // uses this initial value until its first profile-storage update.
+    const VOICE_CLARITY_INITIAL: SavedAudioLevel = SavedAudioLevel {
+        enabled: false,
+        level: 10,
+    };
+
     pub fn setting(&self, effect: SavedPlaybackEnhancement) -> SavedAudioLevel {
         match effect {
             SavedPlaybackEnhancement::BassBoost => self.bass_boost,
             SavedPlaybackEnhancement::SoundNormalisation => self.sound_normalisation,
-            SavedPlaybackEnhancement::VoiceClarity => self.voice_clarity,
+            SavedPlaybackEnhancement::VoiceClarity => {
+                self.voice_clarity.unwrap_or(Self::VOICE_CLARITY_INITIAL)
+            }
         }
     }
 
@@ -463,7 +484,9 @@ impl SavedHeadsetEnhancements {
         match effect {
             SavedPlaybackEnhancement::BassBoost => &mut self.bass_boost,
             SavedPlaybackEnhancement::SoundNormalisation => &mut self.sound_normalisation,
-            SavedPlaybackEnhancement::VoiceClarity => &mut self.voice_clarity,
+            SavedPlaybackEnhancement::VoiceClarity => self
+                .voice_clarity
+                .get_or_insert(Self::VOICE_CLARITY_INITIAL),
         }
     }
 
@@ -483,19 +506,19 @@ impl SavedHeadsetEnhancements {
     }
 
     pub fn set_level(&mut self, effect: SavedPlaybackEnhancement, level: u16) -> bool {
-        let setting = self.setting_mut(effect);
-        if !setting.enabled || !HEADSET_ENHANCEMENT_LEVEL.contains(level) {
+        if !self.setting(effect).enabled || !HEADSET_ENHANCEMENT_LEVEL.contains(level) {
             return false;
         }
-        setting.level = level;
+        self.setting_mut(effect).level = level;
         true
     }
 
     fn validate(&self, model: SavedHeadsetModel) -> bool {
         let settings = SavedPlaybackEnhancement::ALL.map(|effect| self.setting(effect));
-        settings
-            .iter()
-            .all(|setting| HEADSET_ENHANCEMENT_LEVEL.contains(setting.level))
+        (self.voice_clarity.is_some() || model.may_omit_saved_voice_clarity())
+            && settings
+                .iter()
+                .all(|setting| HEADSET_ENHANCEMENT_LEVEL.contains(setting.level))
             && (!model.enhancements_exclusive()
                 || settings.iter().filter(|setting| setting.enabled).count() <= 1)
     }
@@ -503,6 +526,7 @@ impl SavedHeadsetEnhancements {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum SavedMicrophoneControl {
+    Volume,
     Sidetone,
     VolumeNormalisation,
     VoiceClarity,
@@ -524,8 +548,20 @@ impl SavedMicrophoneControl {
         Self::Sensitivity,
     ];
 
+    const LEGACY_BARRACUDA: [Self; 2] = [Self::Volume, Self::Sidetone];
+    const BARRACUDA_V2_PRO: [Self; 4] = [
+        Self::Sidetone,
+        Self::VolumeNormalisation,
+        Self::VoiceClarity,
+        Self::Sensitivity,
+    ];
+
     pub const fn choices(model: SavedHeadsetModel) -> &'static [Self] {
-        if model.microphone_enhancements_exclusive() {
+        if model.supports_saved_microphone_volume() {
+            &Self::LEGACY_BARRACUDA
+        } else if matches!(model, SavedHeadsetModel::BarracudaV2Pro) {
+            &Self::BARRACUDA_V2_PRO
+        } else if model.microphone_enhancements_exclusive() {
             &Self::EXCLUSIVE
         } else {
             &Self::INDEPENDENT
@@ -534,6 +570,7 @@ impl SavedMicrophoneControl {
 
     pub const fn label(self) -> &'static str {
         match self {
+            Self::Volume => "Microphone volume",
             Self::Sidetone => "Sidetone",
             Self::VolumeNormalisation => "Volume normalisation",
             Self::VoiceClarity => "Voice clarity",
@@ -542,11 +579,20 @@ impl SavedMicrophoneControl {
         }
     }
 
-    pub const fn range(self) -> crate::device::Range {
+    pub const fn range(self, model: SavedHeadsetModel) -> crate::device::Range {
         match self {
-            Self::Sidetone => crate::device::Range {
+            Self::Volume => crate::device::Range {
                 min: 0,
                 max: 100,
+                step: 1,
+            },
+            Self::Sidetone => crate::device::Range {
+                min: 0,
+                max: if matches!(model, SavedHeadsetModel::BarracudaV2Pro) {
+                    15
+                } else {
+                    100
+                },
                 step: 1,
             },
             Self::Sensitivity => crate::device::Range {
@@ -563,10 +609,15 @@ impl SavedMicrophoneControl {
 #[serde(deny_unknown_fields)]
 pub struct SavedMicrophoneSettings {
     #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub volume: Option<SavedAudioLevel>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sidetone: Option<SavedAudioLevel>,
-    pub volume_normalisation: SavedAudioLevel,
-    pub voice_clarity: SavedAudioLevel,
-    pub noise_reduction: SavedAudioLevel,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub volume_normalisation: Option<SavedAudioLevel>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub voice_clarity: Option<SavedAudioLevel>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub noise_reduction: Option<SavedAudioLevel>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub sensitivity: Option<SavedAudioLevel>,
 }
@@ -574,22 +625,29 @@ pub struct SavedMicrophoneSettings {
 impl SavedMicrophoneSettings {
     pub fn setting(&self, control: SavedMicrophoneControl) -> Option<SavedAudioLevel> {
         match control {
+            SavedMicrophoneControl::Volume => self.volume,
             SavedMicrophoneControl::Sidetone => self.sidetone,
-            SavedMicrophoneControl::VolumeNormalisation => Some(self.volume_normalisation),
-            SavedMicrophoneControl::VoiceClarity => Some(self.voice_clarity),
-            SavedMicrophoneControl::NoiseReduction => Some(self.noise_reduction),
+            SavedMicrophoneControl::VolumeNormalisation => self.volume_normalisation,
+            SavedMicrophoneControl::VoiceClarity => self.voice_clarity,
+            SavedMicrophoneControl::NoiseReduction => self.noise_reduction,
             SavedMicrophoneControl::Sensitivity => self.sensitivity,
         }
     }
 
     fn setting_mut(&mut self, control: SavedMicrophoneControl) -> Option<&mut SavedAudioLevel> {
         match control {
+            SavedMicrophoneControl::Volume => self.volume.as_mut(),
             SavedMicrophoneControl::Sidetone => self.sidetone.as_mut(),
-            SavedMicrophoneControl::VolumeNormalisation => Some(&mut self.volume_normalisation),
-            SavedMicrophoneControl::VoiceClarity => Some(&mut self.voice_clarity),
-            SavedMicrophoneControl::NoiseReduction => Some(&mut self.noise_reduction),
+            SavedMicrophoneControl::VolumeNormalisation => self.volume_normalisation.as_mut(),
+            SavedMicrophoneControl::VoiceClarity => self.voice_clarity.as_mut(),
+            SavedMicrophoneControl::NoiseReduction => self.noise_reduction.as_mut(),
             SavedMicrophoneControl::Sensitivity => self.sensitivity.as_mut(),
         }
+    }
+
+    pub fn control_editable(&self, control: SavedMicrophoneControl) -> bool {
+        control != SavedMicrophoneControl::Sidetone
+            || self.volume.is_none_or(|volume| volume.enabled)
     }
 
     pub fn set_enabled(
@@ -600,11 +658,18 @@ impl SavedMicrophoneSettings {
     ) {
         if !SavedMicrophoneControl::choices(model).contains(&control)
             || self.setting(control).is_none()
+            || !self.control_editable(control)
         {
             return;
         }
-        if enabled && model.microphone_enhancements_exclusive() {
-            for &other in SavedMicrophoneControl::choices(model) {
+        if enabled
+            && model.microphone_enhancements_exclusive()
+            && control != SavedMicrophoneControl::Sidetone
+        {
+            for &other in SavedMicrophoneControl::choices(model)
+                .iter()
+                .filter(|&&other| other != SavedMicrophoneControl::Sidetone)
+            {
                 if let Some(setting) = self.setting_mut(other) {
                     setting.enabled = other == control;
                 }
@@ -614,11 +679,21 @@ impl SavedMicrophoneSettings {
         }
     }
 
-    pub fn set_level(&mut self, control: SavedMicrophoneControl, level: u16) -> bool {
+    pub fn set_level(
+        &mut self,
+        model: SavedHeadsetModel,
+        control: SavedMicrophoneControl,
+        level: u16,
+    ) -> bool {
+        if !SavedMicrophoneControl::choices(model).contains(&control)
+            || !self.control_editable(control)
+        {
+            return false;
+        }
         let Some(setting) = self.setting_mut(control) else {
             return false;
         };
-        if !setting.enabled || !control.range().contains(level) {
+        if !setting.enabled || !control.range(model).contains(level) {
             return false;
         }
         setting.level = level;
@@ -630,7 +705,14 @@ impl SavedMicrophoneSettings {
 
     fn validate(&self, model: SavedHeadsetModel) -> bool {
         let exclusive = model.microphone_enhancements_exclusive();
-        if self.sensitivity.is_some() != exclusive || self.sidetone.is_some() == exclusive {
+        let volume_support = model.supports_saved_microphone_volume();
+        if self.volume.is_some() != volume_support
+            || self.volume_normalisation.is_some() == volume_support
+            || self.voice_clarity.is_some() == volume_support
+            || self.noise_reduction.is_some() == volume_support
+            || self.sensitivity.is_some() != exclusive
+            || self.sidetone.is_some() != model.supports_saved_sidetone()
+        {
             return false;
         }
         let mut enabled = 0;
@@ -638,10 +720,12 @@ impl SavedMicrophoneSettings {
             let Some(setting) = self.setting(control) else {
                 return false;
             };
-            if !control.range().contains(setting.level) {
+            if !control.range(model).contains(setting.level) {
                 return false;
             }
-            enabled += usize::from(setting.enabled);
+            if control != SavedMicrophoneControl::Sidetone {
+                enabled += usize::from(setting.enabled);
+            }
         }
         !exclusive || enabled <= 1
     }
@@ -678,7 +762,11 @@ impl SavedMicrophoneEqMode {
             | SavedHeadsetModel::KrakenV3Pro
             | SavedHeadsetModel::KrakenV3HyperSense
             | SavedHeadsetModel::KrakenV3
-            | SavedHeadsetModel::KrakenKittyV2Pro => &Self::EDITABLE,
+            | SavedHeadsetModel::KrakenKittyV2Pro
+            | SavedHeadsetModel::BarracudaPro
+            | SavedHeadsetModel::Barracuda24
+            | SavedHeadsetModel::BarracudaPro1411
+            | SavedHeadsetModel::Barracuda24Variant1412 => &Self::EDITABLE,
             _ => &[],
         }
     }
@@ -702,8 +790,15 @@ impl SavedMicrophoneEqMode {
             (_, Self::Default | Self::Custom) => [0; 10],
             (BlackSharkV2HyperSpeed, Self::MicBoost) => [2, 4, 6, 7, 7, 7, 7, 6, 4, 2],
             (
-                KrakenV3Pro | KrakenV3HyperSense | KrakenV3 | BlackSharkV2Pro2020
-                | BlackSharkV2Pro2023,
+                KrakenV3Pro
+                | KrakenV3HyperSense
+                | KrakenV3
+                | BlackSharkV2Pro2020
+                | BlackSharkV2Pro2023
+                | BarracudaPro
+                | Barracuda24
+                | BarracudaPro1411
+                | Barracuda24Variant1412,
                 Self::MicBoost,
             ) => [0, 2, 3, 4, 5, 5, 5, 4, 3, 1],
             (KrakenKittyV2Pro, Self::MicBoost) => [0, 3, 5, 5, 5, 5, 5, 5, 4, 3],
@@ -714,17 +809,30 @@ impl SavedMicrophoneEqMode {
                 | KrakenV3HyperSense
                 | KrakenV3
                 | BlackSharkV2Pro2020
-                | BlackSharkV2Pro2023,
+                | BlackSharkV2Pro2023
+                | Barracuda24
+                | Barracuda24Variant1412,
                 Self::Broadcast,
             ) => [4, 4, 4, 3, -2, -7, -4, -2, -3, -5],
+            (BarracudaPro | BarracudaPro1411, Self::Broadcast) => {
+                [4, 4, 4, 3, -2, -5, -4, -2, -3, -5]
+            }
             (KrakenKittyV2Pro, Self::Broadcast) => [4, 4, 4, 0, 0, 0, 0, 2, 2, 2],
             (KrakenV4, Self::Broadcast) => [2, 1, 0, -2, -2, -2, -1, 0, 0, 0],
             (BlackSharkV2HyperSpeed, Self::Conference) => [-8, -6, -5, -3, -1, 1, 3, 2, 1, 0],
             (
-                KrakenV3Pro | KrakenV3HyperSense | KrakenV3 | BlackSharkV2Pro2020
-                | BlackSharkV2Pro2023,
+                KrakenV3Pro
+                | KrakenV3HyperSense
+                | KrakenV3
+                | BlackSharkV2Pro2020
+                | BlackSharkV2Pro2023
+                | Barracuda24
+                | Barracuda24Variant1412,
                 Self::Conference,
             ) => [-8, -7, -5, -3, -1, 1, 3, 2, 1, 0],
+            (BarracudaPro | BarracudaPro1411, Self::Conference) => {
+                [-5, -5, -5, -3, -1, 1, 3, 2, 1, 0]
+            }
             (KrakenKittyV2Pro, Self::Conference) => [-5, -2, 2, 2, 2, 2, 2, -3, -5, -5],
             (KrakenV4, Self::Conference) => [-6, -4, -2, 0, 1, 2, 2, 2, 2, 1],
             _ => return None,
@@ -765,7 +873,7 @@ impl SavedMicrophoneEqualizer {
 
     pub fn set_gains(&mut self, model: SavedHeadsetModel, gains: [i8; 10]) -> bool {
         if !SavedMicrophoneEqMode::choices(model).contains(&SavedMicrophoneEqMode::Custom)
-            || !valid_gains(&gains)
+            || !valid_microphone_gains(model, &gains)
         {
             return false;
         }
@@ -780,8 +888,14 @@ impl SavedMicrophoneEqualizer {
 
     fn validate(&self, model: SavedHeadsetModel) -> bool {
         SavedMicrophoneEqMode::choices(model).contains(&self.selected_mode)
-            && self.custom_db.as_ref().is_none_or(valid_gains)
-            && self.current_db.as_ref().is_none_or(valid_gains)
+            && self
+                .custom_db
+                .as_ref()
+                .is_none_or(|gains| valid_microphone_gains(model, gains))
+            && self
+                .current_db
+                .as_ref()
+                .is_none_or(|gains| valid_microphone_gains(model, gains))
     }
 
     fn permits_edit(&self, edited: &Self, model: SavedHeadsetModel) -> bool {
@@ -861,8 +975,20 @@ impl ImportedHeadsetProfile {
     pub(super) fn permits_edit(&self, edited: &Self) -> bool {
         self.model == edited.model
             && self.game_chat_balance.is_some() == edited.game_chat_balance.is_some()
-            && self.playback_enhancements.is_some() == edited.playback_enhancements.is_some()
-            && self.microphone.is_some() == edited.microphone.is_some()
+            && match (&self.playback_enhancements, &edited.playback_enhancements) {
+                (Some(before), Some(after)) => {
+                    before.voice_clarity.is_none() || after.voice_clarity.is_some()
+                }
+                (None, None) => true,
+                _ => false,
+            }
+            && match (&self.microphone, &edited.microphone) {
+                (Some(before), Some(after)) if self.model == SavedHeadsetModel::BarracudaV2Pro => {
+                    before.noise_reduction == after.noise_reduction
+                }
+                (Some(_), Some(_)) | (None, None) => true,
+                _ => false,
+            }
             && match (&self.microphone_equalizer, &edited.microphone_equalizer) {
                 (Some(before), Some(after)) => before.permits_edit(after, self.model),
                 (None, None) => true,

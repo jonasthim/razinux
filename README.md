@@ -48,6 +48,11 @@ The 0.1.104 release consolidates five milestones with saved playback EQ for six 
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.109](docs/releases/v0.1.109.md) | Saved microphone volume and sidetone for both original and updated Barracuda Pro and 2.4 variants. | Physical device application remains pending. |
+| [0.1.108](docs/releases/v0.1.108.md) | Saved microphone EQ on both Barracuda Pro and both 2.4 variants, with variant-specific ranges. | Physical DSP application remains pending. |
+| [0.1.107](docs/releases/v0.1.107.md) | Saved independent playback enhancements for both Barracuda 2.4 variants, including their initially omitted voice clarity. | Physical DSP application remains pending. |
+| [0.1.106](docs/releases/v0.1.106.md) | Saved independent playback enhancements for both Barracuda Pro variants. | Physical DSP application remains pending. |
+| [0.1.105](docs/releases/v0.1.105.md) | Saved microphone enhancements, sensitivity and 0–15 sidetone for Barracuda V2 Pro. | Physical microphone and DSP application remain pending. |
 | [0.1.104](docs/releases/v0.1.104.md) | Saved playback enhancements for Barracuda V2 Pro with mutually exclusive effects. | Physical DSP application remains pending. |
 | [0.1.103](docs/releases/v0.1.103.md) | Saved playback EQ for Barracuda V2 Pro, including its distinct four-preset bank. | Physical routing and application remain pending. |
 | [0.1.102](docs/releases/v0.1.102.md) | Saved standard and esports playback EQ for the updated Barracuda Pro and Barracuda 2.4. | Physical audio endpoint routing and application remain pending. |

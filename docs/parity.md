@@ -669,3 +669,13 @@ The [updated Barracuda playback equaliser investigation](research/barracuda-upda
 The [Barracuda V2 Pro saved equaliser investigation](research/barracuda-v2-pro-saved-playback-eq.md) adds its measured single standard bank and −6 to +6 dB editing range using the distinct THX V4 storage action. Physical audio endpoint routing and application remain pending.
 
 The [Barracuda V2 Pro saved playback enhancement investigation](research/barracuda-v2-pro-saved-playback-enhancements.md) adds saved bass boost, sound normalisation and voice clarity with model-specific exclusive selection and retained levels. Physical DSP application remains pending.
+
+The [Barracuda V2 Pro saved microphone investigation](research/barracuda-v2-pro-saved-microphone.md) adds its measured exclusive volume normalisation, voice clarity and microphone sensitivity, plus independent 0–15 sidetone. Physical microphone and DSP application remain pending.
+
+The [Barracuda Pro saved playback enhancement investigation](research/barracuda-pro-saved-playback-enhancements.md) adds saved independent bass boost, sound normalisation and voice clarity for products 1337 and 1411 through their distinct legacy storage paths. Physical DSP application remains pending.
+
+The [Barracuda 2.4 saved playback enhancement investigation](research/barracuda24-saved-playback-enhancements.md) adds saved independent bass boost, sound normalisation and voice clarity for products 1339 and 1412, preserving the initially omitted voice clarity field until an edit. Physical DSP application remains pending.
+
+The [Barracuda family saved microphone equaliser investigation](research/barracuda-family-saved-microphone-eq.md) adds saved microphone presets and custom values to both Pro and both 2.4 variants, including model-specific ranges and preset curves. Physical DSP equivalence remains pending.
+
+The [Barracuda family microphone volume and sidetone investigation](research/barracuda-family-saved-microphone-volume-sidetone.md) adds saved volume and sidetone for products 1337, 1339, 1411 and 1412, including model-specific microphone mute gating. Physical microphone application remains pending.
