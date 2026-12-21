@@ -384,7 +384,9 @@ fn saved_playback_enhancements_match_original_exports_and_preserve_eq() {
         include_bytes!("fixtures/headset-enhancement-1364.synapse4").as_slice(),
         include_bytes!("fixtures/headset-enhancement-1427.synapse4").as_slice(),
         include_bytes!("fixtures/headset-enhancement-1337.synapse4").as_slice(),
+        include_bytes!("fixtures/headset-enhancement-1339.synapse4").as_slice(),
         include_bytes!("fixtures/headset-enhancement-1411.synapse4").as_slice(),
+        include_bytes!("fixtures/headset-enhancement-1412.synapse4").as_slice(),
     ];
     for ((model, stock, _), output) in REFERENCE
         .into_iter()
@@ -395,12 +397,7 @@ fn saved_playback_enhancements_match_original_exports_and_preserve_eq() {
             include_bytes!("fixtures/headset-stock-1427.synapse4").as_slice(),
             include_bytes!("fixtures/headset-editor-sequence-1427.synapse4").as_slice(),
         )])
-        .chain(BARRACUDA_REFERENCE.into_iter().filter(|(model, _, _)| {
-            matches!(
-                model,
-                SavedHeadsetModel::BarracudaPro | SavedHeadsetModel::BarracudaPro1411
-            )
-        }))
+        .chain(BARRACUDA_REFERENCE)
         .zip(outputs)
     {
         let stock = Synapse4File::from_bytes(stock)
@@ -422,6 +419,16 @@ fn saved_playback_enhancements_match_original_exports_and_preserve_eq() {
         let mut edited = before.clone();
         let enhancements = edited.playback_enhancements.as_mut().unwrap();
         assert!(!enhancements.set_level(BassBoost, 10));
+        if model.may_omit_saved_voice_clarity() {
+            assert!(enhancements.voice_clarity.is_none());
+            assert_eq!(enhancements.setting(VoiceClarity).level, 10);
+            assert!(!enhancements.set_level(VoiceClarity, 10));
+            assert!(enhancements.voice_clarity.is_none());
+            let mut unrelated = enhancements.clone();
+            unrelated.set_enabled(model, BassBoost, true);
+            assert!(unrelated.set_level(BassBoost, 10));
+            assert!(unrelated.voice_clarity.is_none());
+        }
         let sequence = if model.enhancements_exclusive() {
             [
                 (SoundNormalisation, 66),
@@ -1047,13 +1054,7 @@ fn barracuda_profiles_admit_only_measured_saved_playback_controls() {
         let profile = bundle.profile.imported_headsets.values().next().unwrap();
         assert_eq!(profile.model, model);
         assert!(profile.playback_equalizer.is_some());
-        assert_eq!(
-            profile.playback_enhancements.is_some(),
-            matches!(
-                model,
-                SavedHeadsetModel::BarracudaPro | SavedHeadsetModel::BarracudaPro1411
-            )
-        );
+        assert!(profile.playback_enhancements.is_some());
         assert!(profile.microphone.is_none());
         assert!(profile.microphone_equalizer.is_none());
         assert!(profile.game_chat_balance.is_none());

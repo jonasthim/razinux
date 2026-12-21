@@ -116,10 +116,11 @@ impl SavedHeadsetModel {
     }
 
     pub const fn supports_saved_playback_enhancements(self) -> bool {
-        !matches!(
-            self,
-            Self::Barracuda24 | Self::BarracudaV2X | Self::Barracuda24Variant1412
-        )
+        !matches!(self, Self::BarracudaV2X)
+    }
+
+    pub const fn may_omit_saved_voice_clarity(self) -> bool {
+        matches!(self, Self::Barracuda24 | Self::Barracuda24Variant1412)
     }
 
     pub const fn supports_saved_microphone_enhancements(self) -> bool {
@@ -446,15 +447,25 @@ pub struct SavedAudioLevel {
 pub struct SavedHeadsetEnhancements {
     pub bass_boost: SavedAudioLevel,
     pub sound_normalisation: SavedAudioLevel,
-    pub voice_clarity: SavedAudioLevel,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub voice_clarity: Option<SavedAudioLevel>,
 }
 
 impl SavedHeadsetEnhancements {
+    // Both Barracuda 2.4 stock exports omit this field. Their current renderer
+    // uses this initial value until its first profile-storage update.
+    const VOICE_CLARITY_INITIAL: SavedAudioLevel = SavedAudioLevel {
+        enabled: false,
+        level: 10,
+    };
+
     pub fn setting(&self, effect: SavedPlaybackEnhancement) -> SavedAudioLevel {
         match effect {
             SavedPlaybackEnhancement::BassBoost => self.bass_boost,
             SavedPlaybackEnhancement::SoundNormalisation => self.sound_normalisation,
-            SavedPlaybackEnhancement::VoiceClarity => self.voice_clarity,
+            SavedPlaybackEnhancement::VoiceClarity => {
+                self.voice_clarity.unwrap_or(Self::VOICE_CLARITY_INITIAL)
+            }
         }
     }
 
@@ -462,7 +473,9 @@ impl SavedHeadsetEnhancements {
         match effect {
             SavedPlaybackEnhancement::BassBoost => &mut self.bass_boost,
             SavedPlaybackEnhancement::SoundNormalisation => &mut self.sound_normalisation,
-            SavedPlaybackEnhancement::VoiceClarity => &mut self.voice_clarity,
+            SavedPlaybackEnhancement::VoiceClarity => self
+                .voice_clarity
+                .get_or_insert(Self::VOICE_CLARITY_INITIAL),
         }
     }
 
@@ -482,19 +495,19 @@ impl SavedHeadsetEnhancements {
     }
 
     pub fn set_level(&mut self, effect: SavedPlaybackEnhancement, level: u16) -> bool {
-        let setting = self.setting_mut(effect);
-        if !setting.enabled || !HEADSET_ENHANCEMENT_LEVEL.contains(level) {
+        if !self.setting(effect).enabled || !HEADSET_ENHANCEMENT_LEVEL.contains(level) {
             return false;
         }
-        setting.level = level;
+        self.setting_mut(effect).level = level;
         true
     }
 
     fn validate(&self, model: SavedHeadsetModel) -> bool {
         let settings = SavedPlaybackEnhancement::ALL.map(|effect| self.setting(effect));
-        settings
-            .iter()
-            .all(|setting| HEADSET_ENHANCEMENT_LEVEL.contains(setting.level))
+        (self.voice_clarity.is_some() || model.may_omit_saved_voice_clarity())
+            && settings
+                .iter()
+                .all(|setting| HEADSET_ENHANCEMENT_LEVEL.contains(setting.level))
             && (!model.enhancements_exclusive()
                 || settings.iter().filter(|setting| setting.enabled).count() <= 1)
     }
@@ -891,7 +904,13 @@ impl ImportedHeadsetProfile {
     pub(super) fn permits_edit(&self, edited: &Self) -> bool {
         self.model == edited.model
             && self.game_chat_balance.is_some() == edited.game_chat_balance.is_some()
-            && self.playback_enhancements.is_some() == edited.playback_enhancements.is_some()
+            && match (&self.playback_enhancements, &edited.playback_enhancements) {
+                (Some(before), Some(after)) => {
+                    before.voice_clarity.is_none() || after.voice_clarity.is_some()
+                }
+                (None, None) => true,
+                _ => false,
+            }
             && match (&self.microphone, &edited.microphone) {
                 (Some(before), Some(after)) if self.model == SavedHeadsetModel::BarracudaV2Pro => {
                     before.noise_reduction == after.noise_reduction

@@ -42,17 +42,23 @@ impl Synapse4File {
                 payload.get("soundNormalization"),
                 payload.get("voiceClarity"),
             ) {
-                (Some(bass), Some(normalisation), Some(voice)) => Some(SavedHeadsetEnhancements {
-                    bass_boost: Enhancement::deserialize(bass)
-                        .map_err(invalid)?
-                        .into_saved(),
-                    sound_normalisation: Enhancement::deserialize(normalisation)
-                        .map_err(invalid)?
-                        .into_saved(),
-                    voice_clarity: Enhancement::deserialize(voice)
-                        .map_err(invalid)?
-                        .into_saved(),
-                }),
+                (Some(bass), Some(normalisation), voice)
+                    if voice.is_some() || model.may_omit_saved_voice_clarity() =>
+                {
+                    Some(SavedHeadsetEnhancements {
+                        bass_boost: Enhancement::deserialize(bass)
+                            .map_err(invalid)?
+                            .into_saved(),
+                        sound_normalisation: Enhancement::deserialize(normalisation)
+                            .map_err(invalid)?
+                            .into_saved(),
+                        voice_clarity: voice
+                            .map(Enhancement::deserialize)
+                            .transpose()
+                            .map_err(invalid)?
+                            .map(Enhancement::into_saved),
+                    })
+                }
                 (None, None, None) => None,
                 _ => return Err(invalid("Incomplete saved playback enhancements")),
             }
