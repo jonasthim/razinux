@@ -236,6 +236,12 @@ pub(crate) enum SavedAudioPage {
     Playback,
     Microphone,
     Spatial,
+    LivePlayback,
+}
+
+pub(crate) struct SavedAudioOptions {
+    pub interactive: bool,
+    pub live_playback: bool,
 }
 
 /// Saved playback EQ uses the measured preset banks without attaching a hardware target.
@@ -246,8 +252,9 @@ pub(crate) fn show_saved_audio(
     device: DeviceId,
     headset: &mut razinux_core::workspace::ImportedHeadsetProfile,
     page: &mut SavedAudioPage,
-    interactive: bool,
+    options: SavedAudioOptions,
 ) {
+    let interactive = options.interactive;
     let mut choices = Vec::new();
     if headset.playback_equalizer.is_some()
         || headset.playback_enhancements.is_some()
@@ -260,6 +267,9 @@ pub(crate) fn show_saved_audio(
     }
     if headset.spatial_audio.is_some() || headset.model.supports_saved_center_focus() {
         choices.push((SavedAudioPage::Spatial, "Spatial"));
+    }
+    if options.live_playback && headset.model.leviathan_usb_product_id().is_some() {
+        choices.push((SavedAudioPage::LivePlayback, "Playback device"));
     }
     if !choices.iter().any(|(choice, _)| choice == page) {
         let Some((first, _)) = choices.first() else {
@@ -278,6 +288,7 @@ pub(crate) fn show_saved_audio(
             SavedAudioPage::Playback => "Editing saved playback settings.",
             SavedAudioPage::Microphone => "Editing saved microphone settings.",
             SavedAudioPage::Spatial => "Editing saved spatial audio settings.",
+            SavedAudioPage::LivePlayback => "Apply saved stereo playback settings.",
         },
         false,
     );
@@ -291,6 +302,9 @@ pub(crate) fn show_saved_audio(
         scope(ui, bounds, id.with("audio-page"), |ui| {
             w::segmented(ui, id.with("audio-page-selector"), page, &choices);
         });
+    }
+    if *page == SavedAudioPage::LivePlayback {
+        return;
     }
     if *page == SavedAudioPage::Spatial {
         let mut top = rect.top() + p::HEADER_HEIGHT;
@@ -503,6 +517,155 @@ pub(crate) fn show_saved_audio(
             },
         );
     }
+}
+
+pub(crate) fn show_live_playback(
+    ui: &mut Ui,
+    content: Rect,
+    control: &mut crate::native_leviathan::Control,
+    config: &crate::workspace_connection::ServiceConfig,
+    saved: &razinux_core::workspace::ImportedHeadsetProfile,
+    interactive: bool,
+    dirty: bool,
+) {
+    use razinux_core::ipc::EqualizerRoutePhase;
+    let Some(product_id) = saved.model.leviathan_usb_product_id() else {
+        return;
+    };
+    control.refresh(config, ui.ctx());
+    let choices = control.targets(product_id);
+    let intent = saved.leviathan_stereo_intent();
+    let rect = body_rect(content);
+    let card = Rect::from_min_size(
+        Pos2::new(rect.left(), rect.top() + p::HEADER_HEIGHT),
+        Vec2::new(rect.width(), h::EQ_CARD_HEIGHT),
+    );
+    let id = Id::unique("leviathan-live-playback");
+    panel(ui, card);
+    scope(ui, card.shrink(m::CARD_PADDING), id, |ui| {
+        ui.label(egui::RichText::new("Stereo playback").font(FontRole::SectionHeading.id()));
+        let hint = |ui: &mut Ui, message: &str| {
+            ui.label(
+                egui::RichText::new(message)
+                    .font(FontRole::Hint.id())
+                    .color(theme::MUTED),
+            );
+        };
+        hint(
+            ui,
+            "48 kHz stereo equaliser and centre focus through PipeWire.",
+        );
+        ui.add_space(m::CARD_GAP);
+        ui.label(egui::RichText::new("Playback device").font(FontRole::BodyStrong.id()));
+        if choices.is_empty() {
+            hint(
+                ui,
+                control
+                    .observation_error()
+                    .unwrap_or("Waiting for a matching connected stereo speaker."),
+            );
+        } else {
+            let options: Vec<_> = choices
+                .iter()
+                .map(|(target, label)| (Some(target.clone()), label.as_str()))
+                .collect();
+            ui.add_enabled_ui(interactive && !control.busy(), |ui| {
+                w::dropdown(
+                    ui,
+                    id.with("target"),
+                    "Playback device",
+                    &mut control.selected,
+                    &options,
+                    ui.available_width(),
+                );
+            });
+        }
+        ui.add_space(m::CARD_GAP);
+        ui.label(egui::RichText::new("Speaker reference").font(FontRole::BodyStrong.id()));
+        let reference = match control.reference() {
+            Some(Ok(true)) => "Verified reference available",
+            Some(Ok(false)) => {
+                "Choose an official Leviathan V2 driver installer or verified speaker configuration."
+            }
+            Some(Err(message)) => message,
+            None => "Checking speaker reference…",
+        };
+        hint(ui, reference);
+        let import_enabled = interactive && !control.busy();
+        if live_button(
+            ui,
+            id,
+            "Import speaker reference",
+            w::ButtonKind::Normal,
+            import_enabled,
+        ) {
+            control.browse(config);
+        }
+        ui.add_space(m::CARD_GAP);
+        let route = control.selected_route().map(|route| match &route.phase {
+            EqualizerRoutePhase::Starting => "Starting playback processing",
+            EqualizerRoutePhase::FilterLoaded => "Playback filter loaded",
+            EqualizerRoutePhase::Stopping => "Stopping playback processing",
+            EqualizerRoutePhase::Stopped => "Playback processing stopped",
+            EqualizerRoutePhase::Failed { message } => message,
+        });
+        if let Some(route) = route {
+            hint(ui, route);
+        } else if control.route_active() {
+            hint(ui, "Another playback route is active.");
+        } else if let Some(error) = control.route_error() {
+            hint(ui, error);
+        }
+        if dirty {
+            hint(ui, "Save to profile before applying playback.");
+        } else if let Err(error) = &intent {
+            hint(ui, &error.to_string());
+        }
+        ui.horizontal(|ui| {
+            let can_apply = interactive
+                && !dirty
+                && intent
+                    .as_ref()
+                    .is_ok_and(|intent| control.can_apply(*intent));
+            if live_button(ui, id, "Apply to device", w::ButtonKind::Primary, can_apply)
+                && let Ok(intent) = intent
+            {
+                control.apply(config, intent);
+            }
+            if live_button(
+                ui,
+                id,
+                "Stop processing",
+                w::ButtonKind::Normal,
+                interactive && control.can_stop(),
+            ) {
+                control.stop(config);
+            }
+        });
+        if let Some(activity) = control.activity() {
+            hint(ui, activity);
+        } else if let Some(message) = &control.message {
+            let (message, colour) = match message {
+                Ok(message) => (message.as_str(), theme::MUTED),
+                Err(message) => (message.as_str(), theme::DANGER),
+            };
+            ui.label(
+                egui::RichText::new(message)
+                    .font(FontRole::Hint.id())
+                    .color(colour),
+            );
+        }
+    });
+}
+
+fn live_button(ui: &mut Ui, id: Id, label: &str, kind: w::ButtonKind, enabled: bool) -> bool {
+    let rect = ui
+        .allocate_exact_size(
+            Vec2::new(w::button_width(ui, label), theme::CONTROL_HEIGHT),
+            egui::Sense::hover(),
+        )
+        .0;
+    w::button(ui, id.with(label), rect, label, kind, enabled).clicked()
 }
 
 fn show_saved_playback_equalizer(

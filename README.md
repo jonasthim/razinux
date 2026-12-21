@@ -52,6 +52,11 @@ The [0.1.136 release](docs/releases/v0.1.136.md) consolidates seven milestones w
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.141](docs/releases/v0.1.141.md) | Retire an idle older resident before using the imported Leviathan speaker reference. | Resident protocol 186. |
+| [0.1.140](docs/releases/v0.1.140.md) | Create saved audio profiles from measured stock settings for twenty headsets and speakers without a Synapse import. | Physical device application follows each model’s measured capabilities. |
+| [0.1.139](docs/releases/v0.1.139.md) | Desktop Leviathan V2 saved stereo playback device selection, local reference import, Apply to device and Stop processing. | Private desktop/service trial verified; physical speakers and spatial rendering pending. |
+| [0.1.138](docs/releases/v0.1.138.md) | Import the verified Leviathan V2 speaker EQ table directly from either pinned official driver installer on Linux. | Desktop import and physical speaker validation pending. |
+| [0.1.137](docs/releases/v0.1.137.md) | Verified the saved Leviathan playback preset and centre-focus conversion to native stereo controls. | Desktop application and physical speaker validation pending. |
 | [0.1.136](docs/releases/v0.1.136.md) | Verified selected-sink and resident Leviathan stereo EQ and centre-focus routes. | Desktop and physical speaker application pending. |
 | [0.1.135](docs/releases/v0.1.135.md) | Verified the non-flat Leviathan stereo EQ and centre-focus LADSPA processor in PipeWire. | Selected-sink control integration and physical speaker application pending. |
 | [0.1.134](docs/releases/v0.1.134.md) | Verified non-flat Leviathan V2 stereo EQ and combined centre-focus processing at 48 kHz. | PipeWire integration and physical speaker application pending. |

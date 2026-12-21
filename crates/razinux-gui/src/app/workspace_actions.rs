@@ -373,6 +373,8 @@ impl DesktopApp {
                 crate::ui::screens::profiles::saved_mouse_route(saved, entry)
             } else if let Some((&entry, _)) = saved.imported_keyboards.first_key_value() {
                 Route::SavedKeyboardKeys(profile, entry)
+            } else if let Some((&entry, _)) = saved.imported_headsets.first_key_value() {
+                Route::SavedHeadsetAudio(profile, entry)
             } else {
                 return Err(WorkspaceError::Missing.into());
             };

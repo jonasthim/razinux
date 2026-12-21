@@ -10,7 +10,9 @@ pub use razinux_protocol::naga_pro::stages::{
     Observation as DpiStageBank, StageRecord as DpiStage,
 };
 use serde::{Deserialize, Serialize};
-pub const VERSION: u16 = 185;
+// The new resident accepts the verified embedded Leviathan configuration. An
+// idle protocol-185 process may predate that admission and must be replaced.
+pub const VERSION: u16 = 186;
 
 mod equalizer;
 pub use equalizer::{

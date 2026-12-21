@@ -1,7 +1,10 @@
 //! Saved playback equaliser values recovered from the product profile writers.
 //! These profiles do not identify or configure a physical audio endpoint.
 use super::{ProfileBundle, WorkspaceError};
-use crate::device::DeviceId;
+use crate::{
+    device::DeviceId,
+    ipc::{EQUALIZER_BANDS, EqualizerGains},
+};
 use serde::{Deserialize, Serialize};
 use std::collections::BTreeSet;
 
@@ -227,6 +230,14 @@ impl SavedHeadsetModel {
 
     pub const fn supports_saved_center_focus(self) -> bool {
         matches!(self, Self::LeviathanV2 | Self::LeviathanV2Variant1443)
+    }
+
+    pub const fn leviathan_usb_product_id(self) -> Option<u16> {
+        match self {
+            Self::LeviathanV2 => Some(0x0532),
+            Self::LeviathanV2Variant1443 => Some(0x05a3),
+            _ => None,
+        }
     }
 
     pub const fn retains_saved_spatial_mode(self) -> bool {
@@ -1146,7 +1157,61 @@ pub struct ImportedHeadsetProfile {
     pub microphone_equalizer: Option<SavedMicrophoneEqualizer>,
 }
 
+/// The native controls for the measured Leviathan V2 48 kHz stereo path.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LeviathanStereoIntent {
+    pub product_id: u16,
+    pub gains: EqualizerGains,
+    pub dialogue_level: Option<u8>,
+}
+
 impl ImportedHeadsetProfile {
+    /// Resolve the selected saved Standard preset and centre-focus selection.
+    /// The reference THX v3 ten-band adapter leaves the first native band at zero
+    /// and copies each saved dB target into the next three native bands.
+    pub fn leviathan_stereo_intent(&self) -> Result<LeviathanStereoIntent, WorkspaceError> {
+        let product_id = self.model.leviathan_usb_product_id().ok_or_else(|| {
+            WorkspaceError::Invalid(
+                "This saved product has no verified Leviathan stereo route".into(),
+            )
+        })?;
+        self.validate()?;
+        if self.spatial_audio != Some(false) {
+            return Err(WorkspaceError::Invalid(
+                "Disable spatial audio to apply the verified stereo route".into(),
+            ));
+        }
+        let equalizer = self
+            .playback_equalizer
+            .as_ref()
+            .filter(|eq| eq.selected_mode == SavedHeadsetEqMode::Standard)
+            .ok_or_else(|| {
+                WorkspaceError::Invalid("A saved Standard playback equaliser is required".into())
+            })?;
+        let preset = equalizer
+            .selected_preset()
+            .ok_or_else(|| WorkspaceError::Invalid("Select a saved playback preset".into()))?;
+        let mut native = [0.0; EQUALIZER_BANDS];
+        for (bands, gain) in native[1..]
+            .as_chunks_mut::<3>()
+            .0
+            .iter_mut()
+            .zip(preset.current_db)
+        {
+            bands.fill(f32::from(gain));
+        }
+        let gains = EqualizerGains::try_from(native).map_err(WorkspaceError::Invalid)?;
+        let dialogue_level = self
+            .center_focus
+            .filter(|value| value.enabled)
+            .map(|value| value.level as u8);
+        Ok(LeviathanStereoIntent {
+            product_id,
+            gains,
+            dialogue_level,
+        })
+    }
+
     pub fn center_focus_enabled(&self) -> bool {
         self.center_focus.is_some_and(|setting| setting.enabled)
     }
@@ -1356,7 +1421,34 @@ impl ImportedHeadsetProfile {
     }
 }
 
+/// Mapped settings from the stock exports produced by the isolated reference
+/// product writers. The bundled data contains only Razinux's saved settings.
+fn measured_stock_profiles() -> &'static [ImportedHeadsetProfile] {
+    static PROFILES: std::sync::OnceLock<Vec<ImportedHeadsetProfile>> = std::sync::OnceLock::new();
+    PROFILES.get_or_init(|| {
+        serde_json::from_str(include_str!("headset_stock_profiles.json"))
+            .expect("embedded measured audio profiles are valid")
+    })
+}
+
+impl SavedHeadsetModel {
+    /// Devices with a complete measured stock export for their mapped settings.
+    pub fn measured_stock_models() -> impl Iterator<Item = Self> {
+        measured_stock_profiles()
+            .iter()
+            .map(|profile| profile.model)
+    }
+}
+
 impl ProfileBundle {
+    /// Create an unbound profile without a Synapse file or a connected device.
+    pub fn headset_default_profile(name: String, model: SavedHeadsetModel) -> Option<Self> {
+        let settings = measured_stock_profiles()
+            .iter()
+            .find(|profile| profile.model == model)?;
+        Some(Self::unbound_headset(name, settings.clone()))
+    }
+
     pub(crate) fn unbound_headset(name: String, headset: ImportedHeadsetProfile) -> Self {
         let mut bundle = Self::empty(name);
         bundle

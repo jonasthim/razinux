@@ -2213,3 +2213,195 @@ fn leviathan_center_focus_preserves_imported_level_until_toggled() {
         }
     }
 }
+
+#[test]
+fn leviathan_saved_stereo_intent_matches_native_ten_band_and_focus_mapping() {
+    use razinux_core::ipc::EQUALIZER_BANDS;
+    for (stock, product) in [
+        (
+            include_bytes!("fixtures/headset-stock-1330.synapse4").as_slice(),
+            0x0532,
+        ),
+        (
+            include_bytes!("fixtures/headset-stock-1443.synapse4").as_slice(),
+            0x05a3,
+        ),
+    ] {
+        let imported = Synapse4File::from_bytes(stock)
+            .unwrap()
+            .draft_headset_profile(0)
+            .unwrap();
+        let mut profile = imported
+            .profile
+            .imported_headsets
+            .into_values()
+            .next()
+            .unwrap();
+        let intent = profile.leviathan_stereo_intent().unwrap();
+        assert_eq!(intent.product_id, product);
+        assert_eq!(intent.dialogue_level, None);
+        assert_eq!(
+            <[f32; EQUALIZER_BANDS]>::from(intent.gains),
+            [0.0; EQUALIZER_BANDS]
+        );
+        assert!(
+            profile
+                .playback_equalizer
+                .as_mut()
+                .unwrap()
+                .select_preset(profile.model, "movie")
+        );
+        let intent = profile.leviathan_stereo_intent().unwrap();
+        assert_eq!(
+            <[f32; EQUALIZER_BANDS]>::from(intent.gains),
+            [
+                0., 3., 3., 3., 4., 4., 4., 3., 3., 3., -2., -2., -2., -3., -3., -3., -2., -2.,
+                -2., -3., -3., -3., 2., 2., 2., 3., 3., 3., 1., 1., 1.
+            ]
+        );
+        assert!(
+            profile
+                .playback_equalizer
+                .as_mut()
+                .unwrap()
+                .select_preset(profile.model, "game")
+        );
+        let intent = profile.leviathan_stereo_intent().unwrap();
+        assert_eq!(
+            <[f32; EQUALIZER_BANDS]>::from(intent.gains),
+            [
+                0., -4., -4., -4., -4., -4., -4., -3., -3., -3., -2., -2., -2., 0., 0., 0., 1., 1.,
+                1., 1., 1., 1., 0., 0., 0., 1., 1., 1., -3., -3., -3.
+            ]
+        );
+        assert!(
+            profile
+                .playback_equalizer
+                .as_mut()
+                .unwrap()
+                .set_current_gains(profile.model, [-12, -9, -6, -3, 0, 2, 4, 6, 9, 12])
+        );
+        profile.center_focus = Some(SavedAudioLevel {
+            enabled: true,
+            level: 25,
+        });
+        let intent = profile.leviathan_stereo_intent().unwrap();
+        assert_eq!(
+            <[f32; EQUALIZER_BANDS]>::from(intent.gains),
+            [
+                0., -12., -12., -12., -9., -9., -9., -6., -6., -6., -3., -3., -3., 0., 0., 0., 2.,
+                2., 2., 4., 4., 4., 6., 6., 6., 9., 9., 9., 12., 12., 12.
+            ]
+        );
+        assert_eq!(intent.dialogue_level, Some(25));
+        assert!(profile.set_center_focus(true));
+        assert_eq!(
+            profile.leviathan_stereo_intent().unwrap().dialogue_level,
+            Some(100)
+        );
+        assert!(profile.set_center_focus(false));
+        assert_eq!(
+            profile.leviathan_stereo_intent().unwrap().dialogue_level,
+            None
+        );
+        assert!(profile.set_spatial_audio(true));
+        assert!(profile.leviathan_stereo_intent().is_err());
+        profile.spatial_audio = None;
+        assert!(profile.leviathan_stereo_intent().is_err());
+        profile.spatial_audio = Some(false);
+        profile.center_focus = Some(SavedAudioLevel {
+            enabled: true,
+            level: 101,
+        });
+        assert!(profile.leviathan_stereo_intent().is_err());
+    }
+    let non_leviathan =
+        Synapse4File::from_bytes(include_bytes!("fixtures/headset-stock-1370.synapse4"))
+            .unwrap()
+            .draft_headset_profile(0)
+            .unwrap();
+    assert!(
+        non_leviathan
+            .profile
+            .imported_headsets
+            .values()
+            .next()
+            .unwrap()
+            .leviathan_stereo_intent()
+            .is_err()
+    );
+}
+
+#[test]
+fn measured_audio_defaults_match_every_original_stock_export() {
+    use razinux_core::workspace::ProfileBundle;
+    let fixtures: &[(u32, &[u8])] = &[
+        (1320, include_bytes!("fixtures/headset-stock-1320.synapse4")),
+        (1325, include_bytes!("fixtures/headset-stock-1325.synapse4")),
+        (1330, include_bytes!("fixtures/headset-stock-1330.synapse4")),
+        (1331, include_bytes!("fixtures/headset-stock-1331.synapse4")),
+        (1337, include_bytes!("fixtures/headset-stock-1337.synapse4")),
+        (1339, include_bytes!("fixtures/headset-stock-1339.synapse4")),
+        (1353, include_bytes!("fixtures/headset-stock-1353.synapse4")),
+        (1364, include_bytes!("fixtures/headset-stock-1364.synapse4")),
+        (1365, include_bytes!("fixtures/headset-stock-1365.synapse4")),
+        (1370, include_bytes!("fixtures/headset-stock-1370.synapse4")),
+        (1372, include_bytes!("fixtures/headset-stock-1372.synapse4")),
+        (1374, include_bytes!("fixtures/headset-stock-1374.synapse4")),
+        (1387, include_bytes!("fixtures/headset-stock-1387.synapse4")),
+        (1390, include_bytes!("fixtures/headset-stock-1390.synapse4")),
+        (1396, include_bytes!("fixtures/headset-stock-1396.synapse4")),
+        (1411, include_bytes!("fixtures/headset-stock-1411.synapse4")),
+        (1412, include_bytes!("fixtures/headset-stock-1412.synapse4")),
+        (1427, include_bytes!("fixtures/headset-stock-1427.synapse4")),
+        (1443, include_bytes!("fixtures/headset-stock-1443.synapse4")),
+        (1459, include_bytes!("fixtures/headset-stock-1459.synapse4")),
+    ];
+    let models: Vec<_> = SavedHeadsetModel::measured_stock_models().collect();
+    assert_eq!(models.len(), fixtures.len());
+    let mut workspace = Workspace::default();
+    for (product, bytes) in fixtures {
+        let model = SavedHeadsetModel::from_product(*product).unwrap();
+        assert_eq!(
+            models
+                .iter()
+                .filter(|candidate| **candidate == model)
+                .count(),
+            1
+        );
+        let original = Synapse4File::from_bytes(bytes)
+            .unwrap()
+            .draft_headset_profile(0)
+            .unwrap();
+        let created =
+            ProfileBundle::headset_default_profile(format!("Preset {product}"), model).unwrap();
+        created.validate().unwrap();
+        assert!(created.profile.devices.is_empty());
+        let expected = original.profile.imported_headsets.values().next().unwrap();
+        let (&entry, actual) = created.profile.imported_headsets.first_key_value().unwrap();
+        assert_eq!(actual, expected, "product {product}");
+        assert_eq!(created.profile.imported_headsets.len(), 1);
+        if model.leviathan_usb_product_id().is_some() {
+            assert!(actual.leviathan_stereo_intent().is_ok());
+        }
+        let id = workspace
+            .import_profile(created, ImportConflict::Reject)
+            .unwrap();
+        let restored = decode_workspace(&encode_workspace(&workspace).unwrap()).unwrap();
+        assert_eq!(
+            restored
+                .export_profile(id)
+                .unwrap()
+                .profile
+                .imported_headsets[&entry],
+            *expected
+        );
+    }
+    assert!(
+        ProfileBundle::headset_default_profile(
+            "Unmeasured".into(),
+            SavedHeadsetModel::BlackSharkV3
+        )
+        .is_none()
+    );
+}

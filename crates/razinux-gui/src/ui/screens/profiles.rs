@@ -112,6 +112,7 @@ pub enum ProfileSource {
     DeathAdderV3ProDefaults,
     DeathAdderV3ProHyperPollingDefaults,
     HuntsmanV3ProDefaults,
+    AudioDefaults(SavedHeadsetModel),
 }
 
 #[derive(Debug, Clone)]

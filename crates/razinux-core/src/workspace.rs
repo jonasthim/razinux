@@ -1799,10 +1799,11 @@ pub use saved_lighting_effect::{
 mod headset_profiles;
 pub use headset_profiles::{
     HEADSET_ENHANCEMENT_LEVEL, HEADSET_EQ_FREQUENCIES_HZ, HEADSET_EQ_GAIN_DB,
-    HEADSET_GAME_CHAT_BALANCE, ImportedHeadsetProfile, SavedAudioLevel, SavedHeadsetEnhancements,
-    SavedHeadsetEqBank, SavedHeadsetEqMode, SavedHeadsetEqPreset, SavedHeadsetEqualizer,
-    SavedHeadsetModel, SavedMicrophoneControl, SavedMicrophoneEqMode, SavedMicrophoneEqualizer,
-    SavedMicrophoneSettings, SavedPlaybackEnhancement, SavedSpatialAudioMode,
+    HEADSET_GAME_CHAT_BALANCE, ImportedHeadsetProfile, LeviathanStereoIntent, SavedAudioLevel,
+    SavedHeadsetEnhancements, SavedHeadsetEqBank, SavedHeadsetEqMode, SavedHeadsetEqPreset,
+    SavedHeadsetEqualizer, SavedHeadsetModel, SavedMicrophoneControl, SavedMicrophoneEqMode,
+    SavedMicrophoneEqualizer, SavedMicrophoneSettings, SavedPlaybackEnhancement,
+    SavedSpatialAudioMode,
 };
 mod keyboard_profiles;
 pub use keyboard_profiles::{
