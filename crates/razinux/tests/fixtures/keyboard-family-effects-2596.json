@@ -1,0 +1,522 @@
+[
+  {
+    "productId": 2596,
+    "deviceName": "RAZER BLACKWIDOW V3 TENKEYLESS",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 2596",
+        "payload": "eyJndWlkIjoiZml4dHVyZS0yNTk2IiwibmFtZSI6IlN0b2NrIDI1OTYiLCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjExLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsic2NyZWVuIjoiZnVsbCJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "080df4fd5453214079216fb8d8b04f6c"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 2596,
+    "deviceName": "RAZER BLACKWIDOW V3 TENKEYLESS",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 2596",
+        "payload": "eyJndWlkIjoiZml4dHVyZS0yNTk2IiwibmFtZSI6IlN0b2NrIDI1OTYiLCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEyLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzAwZmYwMCIsImNvbG9yQm9vc3QiOjF9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "fe4ddaf40d2e3e137980a1283e9bfa2d"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 2596,
+    "deviceName": "RAZER BLACKWIDOW V3 TENKEYLESS",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 2596",
+        "payload": "eyJndWlkIjoiZml4dHVyZS0yNTk2IiwibmFtZSI6IlN0b2NrIDI1OTYiLCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjIsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMDBmZjAwIiwiY29sb3IyIjoibm8tY29sb3IiLCJpc1JhbmRvbSI6ZmFsc2V9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "5e5016ef2a5b14a23eaafa188971a0b7"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 2596,
+    "deviceName": "RAZER BLACKWIDOW V3 TENKEYLESS",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 2596",
+        "payload": "eyJndWlkIjoiZml4dHVyZS0yNTk2IiwibmFtZSI6IlN0b2NrIDI1OTYiLCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjgsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6e319LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W119",
+        "hash": "68677da547151fe282fb6861ef8a4aa9"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 2596,
+    "deviceName": "RAZER BLACKWIDOW V3 TENKEYLESS",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 2596",
+        "payload": "eyJndWlkIjoiZml4dHVyZS0yNTk2IiwibmFtZSI6IlN0b2NrIDI1OTYiLCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjUsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMDBmZjAwIiwiZHVyYXRpb24iOjJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "56cdec2fd7c84ed4823c254a978fcc5c"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 2596,
+    "deviceName": "RAZER BLACKWIDOW V3 TENKEYLESS",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 2596",
+        "payload": "eyJndWlkIjoiZml4dHVyZS0yNTk2IiwibmFtZSI6IlN0b2NrIDI1OTYiLCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjYsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMDBmZjAwIn19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W119",
+        "hash": "ab32a145b979e9e918ec2990c95b68f9"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 2596,
+    "deviceName": "RAZER BLACKWIDOW V3 TENKEYLESS",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 2596",
+        "payload": "eyJndWlkIjoiZml4dHVyZS0yNTk2IiwibmFtZSI6IlN0b2NrIDI1OTYiLCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjMsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6e319LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W119",
+        "hash": "0438314a028947acca7526d150249a3c"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 2596,
+    "deviceName": "RAZER BLACKWIDOW V3 TENKEYLESS",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 2596",
+        "payload": "eyJndWlkIjoiZml4dHVyZS0yNTk2IiwibmFtZSI6IlN0b2NrIDI1OTYiLCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjcsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMDBmZjAwIiwiY29sb3IyIjoibm8tY29sb3IiLCJpc1JhbmRvbSI6ZmFsc2UsImR1cmF0aW9uIjoyfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "4ce179aa551fb5dff7ff95dc6c7ebeb3"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 2596,
+    "deviceName": "RAZER BLACKWIDOW V3 TENKEYLESS",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 2596",
+        "payload": "eyJndWlkIjoiZml4dHVyZS0yNTk2IiwibmFtZSI6IlN0b2NrIDI1OTYiLCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMDBmZjAwIn19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W119",
+        "hash": "44c5f24721809e4ba955a575a67a54a5"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 2596,
+    "deviceName": "RAZER BLACKWIDOW V3 TENKEYLESS",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 2596",
+        "payload": "eyJndWlkIjoiZml4dHVyZS0yNTk2IiwibmFtZSI6IlN0b2NrIDI1OTYiLCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE5LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzAwZmYwMCIsImNvbG9yMiI6IiMwMDAwRkYiLCJpc1JhbmRvbSI6ZmFsc2UsImRpcmVjdGlvbiI6MX19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W119",
+        "hash": "327c95df8fcc571bfd79bc9819123c4e"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 2596,
+    "deviceName": "RAZER BLACKWIDOW V3 TENKEYLESS",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 2596",
+        "payload": "eyJndWlkIjoiZml4dHVyZS0yNTk2IiwibmFtZSI6IlN0b2NrIDI1OTYiLCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjQsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJkaXJlY3Rpb24iOjJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "ff9e527446395569818a0d6e2397f5e1"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 2596,
+    "deviceName": "RAZER BLACKWIDOW V3 TENKEYLESS",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 2596",
+        "payload": "eyJndWlkIjoiZml4dHVyZS0yNTk2IiwibmFtZSI6IlN0b2NrIDI1OTYiLCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEzLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiZGlyZWN0aW9uIjoxfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "4718cdca44e3471a6a094b75d8c183c1"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 2596,
+    "deviceName": "RAZER BLACKWIDOW V3 TENKEYLESS",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 2596",
+        "payload": "eyJndWlkIjoiZml4dHVyZS0yNTk2IiwibmFtZSI6IlN0b2NrIDI1OTYiLCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjQsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJkaXJlY3Rpb24iOjF9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "fcc0dcf9089728e92f949cc2a9abbdfb"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 2596,
+    "deviceName": "RAZER BLACKWIDOW V3 TENKEYLESS",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 2596",
+        "payload": "eyJndWlkIjoiZml4dHVyZS0yNTk2IiwibmFtZSI6IlN0b2NrIDI1OTYiLCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjQsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJkaXJlY3Rpb24iOjJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "ff9e527446395569818a0d6e2397f5e1"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 2596,
+    "deviceName": "RAZER BLACKWIDOW V3 TENKEYLESS",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 2596",
+        "payload": "eyJndWlkIjoiZml4dHVyZS0yNTk2IiwibmFtZSI6IlN0b2NrIDI1OTYiLCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIn19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W119",
+        "hash": "08f2e909b5a817114a47beb0a8a80616"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 2596,
+    "deviceName": "RAZER BLACKWIDOW V3 TENKEYLESS",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 2596",
+        "payload": "eyJndWlkIjoiZml4dHVyZS0yNTk2IiwibmFtZSI6IlN0b2NrIDI1OTYiLCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjIsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoibm8tY29sb3IiLCJpc1JhbmRvbSI6ZmFsc2V9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "87aee30f196fcc2e1b94cad992d1b45f"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 2596,
+    "deviceName": "RAZER BLACKWIDOW V3 TENKEYLESS",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 2596",
+        "payload": "eyJndWlkIjoiZml4dHVyZS0yNTk2IiwibmFtZSI6IlN0b2NrIDI1OTYiLCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjIsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjpmYWxzZX19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W119",
+        "hash": "45540f03c1f890f4f07e645d86f71194"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 2596,
+    "deviceName": "RAZER BLACKWIDOW V3 TENKEYLESS",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 2596",
+        "payload": "eyJndWlkIjoiZml4dHVyZS0yNTk2IiwibmFtZSI6IlN0b2NrIDI1OTYiLCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjIsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjp0cnVlfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "80286e3d904da96b3b8c6b39d970404f"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 2596,
+    "deviceName": "RAZER BLACKWIDOW V3 TENKEYLESS",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 2596",
+        "payload": "eyJndWlkIjoiZml4dHVyZS0yNTk2IiwibmFtZSI6IlN0b2NrIDI1OTYiLCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjIsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjpmYWxzZX19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W119",
+        "hash": "45540f03c1f890f4f07e645d86f71194"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 2596,
+    "deviceName": "RAZER BLACKWIDOW V3 TENKEYLESS",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 2596",
+        "payload": "eyJndWlkIjoiZml4dHVyZS0yNTk2IiwibmFtZSI6IlN0b2NrIDI1OTYiLCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjUsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiZHVyYXRpb24iOjJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "8ed47a16f7e2e2d8cc7d88d75edced73"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 2596,
+    "deviceName": "RAZER BLACKWIDOW V3 TENKEYLESS",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 2596",
+        "payload": "eyJndWlkIjoiZml4dHVyZS0yNTk2IiwibmFtZSI6IlN0b2NrIDI1OTYiLCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjUsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiZHVyYXRpb24iOjN9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "37d6693f85d588ebd246afa2b54c9db7"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 2596,
+    "deviceName": "RAZER BLACKWIDOW V3 TENKEYLESS",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 2596",
+        "payload": "eyJndWlkIjoiZml4dHVyZS0yNTk2IiwibmFtZSI6IlN0b2NrIDI1OTYiLCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjYsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIn19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W119",
+        "hash": "c2e44f33faee0bdc72b4b527d4fbdc4d"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 2596,
+    "deviceName": "RAZER BLACKWIDOW V3 TENKEYLESS",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 2596",
+        "payload": "eyJndWlkIjoiZml4dHVyZS0yNTk2IiwibmFtZSI6IlN0b2NrIDI1OTYiLCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEzLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiZGlyZWN0aW9uIjoyfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "44e3bb0486e20d011d2f59fe9f1c7e36"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 2596,
+    "deviceName": "RAZER BLACKWIDOW V3 TENKEYLESS",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 2596",
+        "payload": "eyJndWlkIjoiZml4dHVyZS0yNTk2IiwibmFtZSI6IlN0b2NrIDI1OTYiLCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEzLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiZGlyZWN0aW9uIjoxfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "4718cdca44e3471a6a094b75d8c183c1"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 2596,
+    "deviceName": "RAZER BLACKWIDOW V3 TENKEYLESS",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 2596",
+        "payload": "eyJndWlkIjoiZml4dHVyZS0yNTk2IiwibmFtZSI6IlN0b2NrIDI1OTYiLCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjExLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsic2NyZWVuIjoiZnVsbCJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "080df4fd5453214079216fb8d8b04f6c"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 2596,
+    "deviceName": "RAZER BLACKWIDOW V3 TENKEYLESS",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 2596",
+        "payload": "eyJndWlkIjoiZml4dHVyZS0yNTk2IiwibmFtZSI6IlN0b2NrIDI1OTYiLCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjExLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsic2NyZWVuIjoibGVmdCJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "fcac7b9fdade5a125fe1f84cad337916"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 2596,
+    "deviceName": "RAZER BLACKWIDOW V3 TENKEYLESS",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 2596",
+        "payload": "eyJndWlkIjoiZml4dHVyZS0yNTk2IiwibmFtZSI6IlN0b2NrIDI1OTYiLCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjExLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsic2NyZWVuIjoidG9wIn19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W119",
+        "hash": "cdaf8a30d6e55e272a3f7980a1506961"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 2596,
+    "deviceName": "RAZER BLACKWIDOW V3 TENKEYLESS",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 2596",
+        "payload": "eyJndWlkIjoiZml4dHVyZS0yNTk2IiwibmFtZSI6IlN0b2NrIDI1OTYiLCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjExLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsic2NyZWVuIjoicmlnaHQifX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "2d6bce2b53cac6211b424aa335a8f7c1"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 2596,
+    "deviceName": "RAZER BLACKWIDOW V3 TENKEYLESS",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 2596",
+        "payload": "eyJndWlkIjoiZml4dHVyZS0yNTk2IiwibmFtZSI6IlN0b2NrIDI1OTYiLCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjExLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsic2NyZWVuIjoiYm90dG9tIn19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W119",
+        "hash": "2a2e6eeeb7acfddc2c6913912889c9de"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 2596,
+    "deviceName": "RAZER BLACKWIDOW V3 TENKEYLESS",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 2596",
+        "payload": "eyJndWlkIjoiZml4dHVyZS0yNTk2IiwibmFtZSI6IlN0b2NrIDI1OTYiLCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjcsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoibm8tY29sb3IiLCJpc1JhbmRvbSI6ZmFsc2UsImR1cmF0aW9uIjoyfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "a7f9ab4b8cf56a1603290ea126f84672"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 2596,
+    "deviceName": "RAZER BLACKWIDOW V3 TENKEYLESS",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 2596",
+        "payload": "eyJndWlkIjoiZml4dHVyZS0yNTk2IiwibmFtZSI6IlN0b2NrIDI1OTYiLCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjcsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjpmYWxzZSwiZHVyYXRpb24iOjJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "d22f842cd58837fb1ebe8b8094be91fe"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 2596,
+    "deviceName": "RAZER BLACKWIDOW V3 TENKEYLESS",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 2596",
+        "payload": "eyJndWlkIjoiZml4dHVyZS0yNTk2IiwibmFtZSI6IlN0b2NrIDI1OTYiLCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjcsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjp0cnVlLCJkdXJhdGlvbiI6Mn19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W119",
+        "hash": "c1708f44c5b55acb6a3f8a8deb94c21a"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 2596,
+    "deviceName": "RAZER BLACKWIDOW V3 TENKEYLESS",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 2596",
+        "payload": "eyJndWlkIjoiZml4dHVyZS0yNTk2IiwibmFtZSI6IlN0b2NrIDI1OTYiLCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjcsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjpmYWxzZSwiZHVyYXRpb24iOjJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "d22f842cd58837fb1ebe8b8094be91fe"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 2596,
+    "deviceName": "RAZER BLACKWIDOW V3 TENKEYLESS",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 2596",
+        "payload": "eyJndWlkIjoiZml4dHVyZS0yNTk2IiwibmFtZSI6IlN0b2NrIDI1OTYiLCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjcsInNlbGVjdGVkRWZmZWN0U2V0dGluZyI6eyJjb2xvcjEiOiIjMjQ2OGFjIiwiY29sb3IyIjoiI2FjNjgyNCIsImlzUmFuZG9tIjpmYWxzZSwiZHVyYXRpb24iOjN9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+        "hash": "9609aa89c094192739ee79686d6e6728"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 2596,
+    "deviceName": "RAZER BLACKWIDOW V3 TENKEYLESS",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 2596",
+        "payload": "eyJndWlkIjoiZml4dHVyZS0yNTk2IiwibmFtZSI6IlN0b2NrIDI1OTYiLCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjEyLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3JCb29zdCI6MS43NX19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W119",
+        "hash": "232b2cb89318c859524f3e18583f0f76"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 2596,
+    "deviceName": "RAZER BLACKWIDOW V3 TENKEYLESS",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 2596",
+        "payload": "eyJndWlkIjoiZml4dHVyZS0yNTk2IiwibmFtZSI6IlN0b2NrIDI1OTYiLCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE5LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiMwMDAwRkYiLCJpc1JhbmRvbSI6ZmFsc2UsImRpcmVjdGlvbiI6MX19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W119",
+        "hash": "da07254548fab752ced5c6b6e088482d"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 2596,
+    "deviceName": "RAZER BLACKWIDOW V3 TENKEYLESS",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 2596",
+        "payload": "eyJndWlkIjoiZml4dHVyZS0yNTk2IiwibmFtZSI6IlN0b2NrIDI1OTYiLCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE5LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6ZmFsc2UsImRpcmVjdGlvbiI6MX19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W119",
+        "hash": "65797ba387bd9b92b6d106db2355a866"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 2596,
+    "deviceName": "RAZER BLACKWIDOW V3 TENKEYLESS",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 2596",
+        "payload": "eyJndWlkIjoiZml4dHVyZS0yNTk2IiwibmFtZSI6IlN0b2NrIDI1OTYiLCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE5LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6dHJ1ZSwiZGlyZWN0aW9uIjoxfX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXX0=",
+        "hash": "d0eb12f4e0f4277fd26a1347f27bcdfc"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 2596,
+    "deviceName": "RAZER BLACKWIDOW V3 TENKEYLESS",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 2596",
+        "payload": "eyJndWlkIjoiZml4dHVyZS0yNTk2IiwibmFtZSI6IlN0b2NrIDI1OTYiLCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE5LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6ZmFsc2UsImRpcmVjdGlvbiI6MX19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W119",
+        "hash": "65797ba387bd9b92b6d106db2355a866"
+      }
+    ],
+    "macros": []
+  },
+  {
+    "productId": 2596,
+    "deviceName": "RAZER BLACKWIDOW V3 TENKEYLESS",
+    "category": "KEYBOARD",
+    "profiles": [
+      {
+        "name": "Stock 2596",
+        "payload": "eyJndWlkIjoiZml4dHVyZS0yNTk2IiwibmFtZSI6IlN0b2NrIDI1OTYiLCJzd2l0Y2hPZmZMaWdodGluZyI6eyJpc0Rpc3BsYXlPbiI6ZmFsc2UsImlzSWRsZUVuYWJsZWQiOmZhbHNlLCJpZGxlTWludXRlcyI6MX0sImJyaWdodG5lc3MiOnsiaXNFbmFibGVkIjp0cnVlLCJ2YWx1ZSI6MTAwfSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE5LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzI0NjhhYyIsImNvbG9yMiI6IiNhYzY4MjQiLCJpc1JhbmRvbSI6ZmFsc2UsImRpcmVjdGlvbiI6MH19LCJnYW1pbmdNb2RlIjp7InN0YXRlIjowLCJpc1dpbmRvd3NLZXlEaXNhYmxlZCI6ZmFsc2UsImlzQWx0VGFiRGlzYWJsZWQiOmZhbHNlLCJpc0FsdEY0RGlzYWJsZWQiOmZhbHNlfSwic25hcFRhcCI6eyJpc0VuYWJsZWQiOmZhbHNlLCJrZXlMaXN0IjpbeyJrZXkxIjoiS0VZX0EiLCJrZXkyIjoiS0VZX0QiLCJpZCI6MX1dfSwibWFjcm8iOnt9LCJtYXBwaW5ncyI6W119",
+        "hash": "32728562d027edcf0489677a8cdb53b1"
+      }
+    ],
+    "macros": []
+  }
+]

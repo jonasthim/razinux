@@ -104,7 +104,7 @@ impl SavedLightingEffectKind {
         Self::Wheel,
     ];
 
-    pub const ORNATA_V3_TENKEYLESS: [Self; 11] = [
+    pub const DIGITAL_KEYBOARD_WITHOUT_WHEEL: [Self; 11] = [
         Self::Static,
         Self::Breathing,
         Self::Spectrum,
@@ -372,6 +372,16 @@ impl SavedEffectLimits {
         fixed_defaults: true,
     };
 
+    pub const ORNATA_V3_X: Self = Self::new(
+        &[
+            SavedLightingEffectKind::Static,
+            SavedLightingEffectKind::Breathing,
+            SavedLightingEffectKind::Spectrum,
+            SavedLightingEffectKind::Audio,
+        ],
+        &[],
+    );
+
     pub const CYNOSA_LITE: Self = Self::new(
         &[
             SavedLightingEffectKind::Static,
@@ -388,8 +398,8 @@ impl SavedEffectLimits {
         &SavedWaveDirection::HORIZONTAL,
     );
 
-    pub const ORNATA_V3_TENKEYLESS: Self = Self::new(
-        &SavedLightingEffectKind::ORNATA_V3_TENKEYLESS,
+    pub const DIGITAL_KEYBOARD_WITHOUT_WHEEL: Self = Self::new(
+        &SavedLightingEffectKind::DIGITAL_KEYBOARD_WITHOUT_WHEEL,
         &SavedWaveDirection::HORIZONTAL,
     );
 

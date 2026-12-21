@@ -173,27 +173,11 @@ impl DigitalKeyboardModel {
     }
 
     pub fn supports_saved_brightness(self) -> bool {
-        !matches!(
-            self,
-            Self::HuntsmanElite
-                | Self::OrnataV3XProduct660
-                | Self::OrnataV3Product673
-                | Self::OrnataV3XProduct674
-                | Self::HuntsmanV3XTenkeyless
-                | Self::BlackWidowV3Tenkeyless
-        )
+        !matches!(self, Self::HuntsmanElite)
     }
 
     pub fn supports_saved_effects(self) -> bool {
-        !matches!(
-            self,
-            Self::HuntsmanElite
-                | Self::OrnataV3XProduct660
-                | Self::OrnataV3Product673
-                | Self::OrnataV3XProduct674
-                | Self::HuntsmanV3XTenkeyless
-                | Self::BlackWidowV3Tenkeyless
-        )
+        !matches!(self, Self::HuntsmanElite)
     }
 
     pub fn saved_effect_limits(self) -> SavedEffectLimits {
@@ -203,7 +187,10 @@ impl DigitalKeyboardModel {
             | Self::HuntsmanEssential
             | Self::PokemonPikachuBacklit => SavedEffectLimits::BASIC_KEYBOARD,
             Self::CynosaLite => SavedEffectLimits::CYNOSA_LITE,
-            Self::OrnataV3Tenkeyless => SavedEffectLimits::ORNATA_V3_TENKEYLESS,
+            Self::OrnataV3XProduct660 | Self::OrnataV3XProduct674 => SavedEffectLimits::ORNATA_V3_X,
+            Self::OrnataV3Tenkeyless | Self::OrnataV3Product673 => {
+                SavedEffectLimits::DIGITAL_KEYBOARD_WITHOUT_WHEEL
+            }
             _ => SavedEffectLimits::DIGITAL_KEYBOARD,
         }
     }

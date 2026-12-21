@@ -577,3 +577,5 @@ The [model-specific keyboard effect investigation](research/remaining-digital-ke
 The regular [0.1.50 release](releases.md#verified-0150-release) passed 22 packaged desktop trials for further saved Lighting editors. Its AppImage upgrade, binary AUR recipe, retained preview, ten public downloads and 93-card product page passed verification.
 
 The [additional Ornata and Huntsman investigation](research/remaining-digital-keyboards-iii.md) adds saved ordinary-key assignments, both layers, linked macros and Game mode for five products, including same-name Ornata variants. Physical application, special keys, Lighting and Huntsman polling remain pending.
+
+The [additional Ornata, Huntsman and BlackWidow lighting investigation](research/remaining-digital-keyboards-iii-lighting.md) extends saved brightness and model-specific effect choices to the same five products. Physical application and per-key effect execution remain pending.
