@@ -50,30 +50,47 @@ fn body(
                     .color(theme::MUTED),
             );
             ui.add_space(p::ICON_GAP);
+            let mut audio_sources: Vec<_> = SavedHeadsetModel::measured_stock_models()
+                .map(|model| {
+                    (
+                        ProfileSource::AudioDefaults(model),
+                        format!("{} defaults", model.name()),
+                    )
+                })
+                .collect();
+            audio_sources.sort_by(|left, right| left.1.cmp(&right.1));
+            let sources: Vec<_> = [
+                (ProfileSource::CurrentSettings, "Current settings"),
+                (ProfileSource::NagaDefaults, "Naga Pro defaults"),
+                (ProfileSource::ViperMiniDefaults, "Viper Mini defaults"),
+                (ProfileSource::BasiliskV3Defaults, "Basilisk V3 defaults"),
+                (ProfileSource::CobraProDefaults, "Cobra Pro defaults"),
+                (
+                    ProfileSource::DeathAdderV3ProDefaults,
+                    "DeathAdder V3 Pro defaults",
+                ),
+                (
+                    ProfileSource::DeathAdderV3ProHyperPollingDefaults,
+                    "DeathAdder V3 Pro HyperPolling defaults",
+                ),
+                (
+                    ProfileSource::HuntsmanV3ProDefaults,
+                    "Huntsman V3 Pro defaults",
+                ),
+            ]
+            .into_iter()
+            .chain(
+                audio_sources
+                    .iter()
+                    .map(|(source, label)| (*source, label.as_str())),
+            )
+            .collect();
             changed |= w::dropdown(
                 ui,
                 Id::unique("profile-source"),
                 "Start from",
                 source,
-                &[
-                    (ProfileSource::CurrentSettings, "Current settings"),
-                    (ProfileSource::NagaDefaults, "Naga Pro defaults"),
-                    (ProfileSource::ViperMiniDefaults, "Viper Mini defaults"),
-                    (ProfileSource::BasiliskV3Defaults, "Basilisk V3 defaults"),
-                    (ProfileSource::CobraProDefaults, "Cobra Pro defaults"),
-                    (
-                        ProfileSource::DeathAdderV3ProDefaults,
-                        "DeathAdder V3 Pro defaults",
-                    ),
-                    (
-                        ProfileSource::DeathAdderV3ProHyperPollingDefaults,
-                        "DeathAdder V3 Pro HyperPolling defaults",
-                    ),
-                    (
-                        ProfileSource::HuntsmanV3ProDefaults,
-                        "Huntsman V3 Pro defaults",
-                    ),
-                ],
+                &sources,
                 ui.available_width(),
             )
             .changed();

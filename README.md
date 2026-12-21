@@ -52,6 +52,8 @@ The [0.1.136 release](docs/releases/v0.1.136.md) consolidates seven milestones w
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.141](docs/releases/v0.1.141.md) | Retire an idle older resident before using the imported Leviathan speaker reference. | Resident protocol 186. |
+| [0.1.140](docs/releases/v0.1.140.md) | Create saved audio profiles from measured stock settings for twenty headsets and speakers without a Synapse import. | Physical device application follows each model’s measured capabilities. |
 | [0.1.139](docs/releases/v0.1.139.md) | Desktop Leviathan V2 saved stereo playback device selection, local reference import, Apply to device and Stop processing. | Private desktop/service trial verified; physical speakers and spatial rendering pending. |
 | [0.1.138](docs/releases/v0.1.138.md) | Import the verified Leviathan V2 speaker EQ table directly from either pinned official driver installer on Linux. | Desktop import and physical speaker validation pending. |
 | [0.1.137](docs/releases/v0.1.137.md) | Verified the saved Leviathan playback preset and centre-focus conversion to native stereo controls. | Desktop application and physical speaker validation pending. |

@@ -464,6 +464,7 @@ pub fn build(input: &Build) -> io::Result<Vec<PathBuf>> {
             "Resident Leviathan V2 stereo equaliser and centre focus on a selected PipeWire sink",
             "Local import of verified Leviathan V2 speaker configuration from official driver installers",
             "Desktop Leviathan V2 saved stereo playback device selection and explicit application",
+            "Create local audio profiles from twenty measured headset and speaker stock configurations",
         ],
         "rustc": input.toolchain.version,
         "third_party_packages": count,

@@ -233,6 +233,7 @@ fn builds_extractable_packages_with_access_licences_and_honest_provenance() {
         "Resident Leviathan V2 stereo equaliser and centre focus on a selected PipeWire sink",
         "Local import of verified Leviathan V2 speaker configuration from official driver installers",
         "Desktop Leviathan V2 saved stereo playback device selection and explicit application",
+        "Create local audio profiles from twenty measured headset and speaker stock configurations",
     ] {
         assert!(
             implemented.iter().any(|entry| entry == workflow),

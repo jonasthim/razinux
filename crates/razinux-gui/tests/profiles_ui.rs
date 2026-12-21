@@ -2985,3 +2985,45 @@ fn mixed_export_selects_a_macro_independently_of_profile_template_and_rejected_r
         "Recorded pointer"
     );
 }
+
+#[test]
+fn new_profile_can_open_every_measured_audio_default_without_importing() {
+    use razinux_core::workspace::{ProfileBundle, SavedHeadsetModel};
+    use razinux_gui::ui::screens::profiles::ProfileSource;
+    let ctx = context();
+    let mut app = DesktopApp::demo();
+    for model in SavedHeadsetModel::measured_stock_models() {
+        app.navigate(Route::Page(RailPage::Profiles));
+        activate(&ctx, &mut app, Id::unique("profiles").with("new"));
+        let Some(Dialog::New {
+            name,
+            description,
+            source,
+        }) = &mut app.profile_pages.dialog
+        else {
+            panic!("expected a new profile dialog");
+        };
+        *name = format!("{} preset", model.name());
+        *description = "Measured stock audio settings".into();
+        *source = ProfileSource::AudioDefaults(model);
+        let labels = warm(&ctx, &mut app);
+        assert!(
+            labels
+                .iter()
+                .any(|label| label == &format!("{} defaults", model.name()))
+        );
+        activate(&ctx, &mut app, Id::unique("profile-confirm"));
+        let saved = app.workspace.profiles.last().unwrap();
+        let (&device, headset) = saved.imported_headsets.first_key_value().unwrap();
+        let expected =
+            ProfileBundle::headset_default_profile(String::from("Expected"), model).unwrap();
+        assert_eq!(
+            headset,
+            expected.profile.imported_headsets.values().next().unwrap()
+        );
+        assert!(saved.devices.is_empty());
+        assert_eq!(saved.description, "Measured stock audio settings");
+        assert_eq!(app.route, Route::SavedHeadsetAudio(saved.id, device));
+        assert!(app.profile_pages.dialog.is_none());
+    }
+}

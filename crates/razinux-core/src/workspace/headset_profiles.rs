@@ -1421,7 +1421,34 @@ impl ImportedHeadsetProfile {
     }
 }
 
+/// Mapped settings from the stock exports produced by the isolated reference
+/// product writers. The bundled data contains only Razinux's saved settings.
+fn measured_stock_profiles() -> &'static [ImportedHeadsetProfile] {
+    static PROFILES: std::sync::OnceLock<Vec<ImportedHeadsetProfile>> = std::sync::OnceLock::new();
+    PROFILES.get_or_init(|| {
+        serde_json::from_str(include_str!("headset_stock_profiles.json"))
+            .expect("embedded measured audio profiles are valid")
+    })
+}
+
+impl SavedHeadsetModel {
+    /// Devices with a complete measured stock export for their mapped settings.
+    pub fn measured_stock_models() -> impl Iterator<Item = Self> {
+        measured_stock_profiles()
+            .iter()
+            .map(|profile| profile.model)
+    }
+}
+
 impl ProfileBundle {
+    /// Create an unbound profile without a Synapse file or a connected device.
+    pub fn headset_default_profile(name: String, model: SavedHeadsetModel) -> Option<Self> {
+        let settings = measured_stock_profiles()
+            .iter()
+            .find(|profile| profile.model == model)?;
+        Some(Self::unbound_headset(name, settings.clone()))
+    }
+
     pub(crate) fn unbound_headset(name: String, headset: ImportedHeadsetProfile) -> Self {
         let mut bundle = Self::empty(name);
         bundle

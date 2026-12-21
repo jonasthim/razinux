@@ -5,7 +5,7 @@ use razinux_core::{
     inventory::{InventoryPhase, UsbConnection, UsbConnectionId},
     ipc::NagaIdentityKey,
     synapse4::Synapse4File,
-    workspace::{ProfileBundle, WorkspaceEdit},
+    workspace::{ProfileBundle, WorkspaceEdit, WorkspaceError},
 };
 use razinux_service::session::Client;
 
@@ -625,6 +625,11 @@ impl DesktopApp {
                         ProfileBundle::huntsman_v3_pro_default_profile(name),
                         description,
                     ),
+                    ProfileSource::AudioDefaults(model) => {
+                        ProfileBundle::headset_default_profile(name, model)
+                            .ok_or(WorkspaceError::Missing.into())
+                            .and_then(|bundle| self.save_profile_preset(bundle, description))
+                    }
                 },
                 Action::Edit(edit) => self.edit_workspace(edit),
                 Action::Import(bundle, policy) => self.import_workspace_profile(bundle, policy),
