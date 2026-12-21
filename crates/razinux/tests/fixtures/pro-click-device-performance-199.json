@@ -1,0 +1,280 @@
+{
+  "product": 199,
+  "initial": {
+    "dpi": {
+      "x": 1800,
+      "y": 1800
+    },
+    "dpiStages": {
+      "stages": [
+        {
+          "x": 400,
+          "y": 400,
+          "independent": false,
+          "visible": true
+        },
+        {
+          "x": 800,
+          "y": 800,
+          "independent": false,
+          "visible": true
+        },
+        {
+          "x": 1600,
+          "y": 1600,
+          "independent": false,
+          "visible": true
+        },
+        {
+          "x": 3200,
+          "y": 3200,
+          "independent": false,
+          "visible": true
+        },
+        {
+          "x": 6400,
+          "y": 6400,
+          "independent": false,
+          "visible": true
+        }
+      ],
+      "active": 2,
+      "enable": false,
+      "count": 5
+    },
+    "pollingRate": 250,
+    "pollingRateWireless": 250
+  },
+  "states": [
+    {
+      "stages": [
+        {
+          "x": 400,
+          "y": 400,
+          "independent": false,
+          "visible": true
+        },
+        {
+          "x": 6400,
+          "y": 6400,
+          "independent": false,
+          "visible": true
+        },
+        {
+          "x": 1600,
+          "y": 1600,
+          "independent": false,
+          "visible": true
+        },
+        {
+          "x": 3200,
+          "y": 3200,
+          "independent": false,
+          "visible": true
+        },
+        {
+          "x": 6400,
+          "y": 6400,
+          "independent": false,
+          "visible": true
+        }
+      ],
+      "active": 2,
+      "enable": false,
+      "count": 5
+    },
+    {
+      "stages": [
+        {
+          "x": 400,
+          "y": 400,
+          "independent": false,
+          "visible": true
+        },
+        {
+          "x": 6400,
+          "y": 6400,
+          "independent": false,
+          "visible": true
+        },
+        {
+          "x": 1600,
+          "y": 1600,
+          "independent": false,
+          "visible": true
+        },
+        {
+          "x": 3200,
+          "y": 3200,
+          "independent": false,
+          "visible": true
+        },
+        {
+          "x": 6400,
+          "y": 6400,
+          "independent": false,
+          "visible": true
+        }
+      ],
+      "active": 2,
+      "enable": true,
+      "count": 5
+    },
+    {
+      "stages": [
+        {
+          "x": 400,
+          "y": 400,
+          "independent": false,
+          "visible": true
+        },
+        {
+          "x": 6400,
+          "y": 6400,
+          "independent": false,
+          "visible": false
+        },
+        {
+          "x": 1600,
+          "y": 1600,
+          "independent": false,
+          "visible": true
+        },
+        {
+          "x": 3200,
+          "y": 3200,
+          "independent": false,
+          "visible": true
+        },
+        {
+          "x": 29950,
+          "y": 29950,
+          "independent": false,
+          "visible": true
+        }
+      ],
+      "active": 5,
+      "enable": true,
+      "count": 4
+    },
+    {
+      "stages": [
+        {
+          "x": 400,
+          "y": 400,
+          "independent": false,
+          "visible": true
+        },
+        {
+          "x": 6400,
+          "y": 6400,
+          "independent": false,
+          "visible": false
+        },
+        {
+          "x": 1600,
+          "y": 1600,
+          "independent": false,
+          "visible": true
+        },
+        {
+          "x": 3200,
+          "y": 3200,
+          "independent": false,
+          "visible": true
+        },
+        {
+          "x": 29950,
+          "y": 29950,
+          "independent": false,
+          "visible": true
+        }
+      ],
+      "active": 5,
+      "enable": false,
+      "count": 4
+    },
+    {
+      "stages": [
+        {
+          "x": 400,
+          "y": 400,
+          "independent": false,
+          "visible": true
+        },
+        {
+          "x": 6400,
+          "y": 6400,
+          "independent": false,
+          "visible": false
+        },
+        {
+          "x": 1600,
+          "y": 1600,
+          "independent": false,
+          "visible": true
+        },
+        {
+          "x": 3200,
+          "y": 3200,
+          "independent": false,
+          "visible": true
+        },
+        {
+          "x": 6400,
+          "y": 6400,
+          "independent": false,
+          "visible": true
+        }
+      ],
+      "active": 5,
+      "enable": false,
+      "count": 4
+    }
+  ],
+  "edited": {
+    "dpi": {
+      "x": 1800,
+      "y": 1800
+    },
+    "dpiStages": {
+      "stages": [
+        {
+          "x": 400,
+          "y": 400,
+          "independent": false,
+          "visible": true
+        },
+        {
+          "x": 6400,
+          "y": 6400,
+          "independent": false,
+          "visible": false
+        },
+        {
+          "x": 1600,
+          "y": 1600,
+          "independent": false,
+          "visible": true
+        },
+        {
+          "x": 3200,
+          "y": 3200,
+          "independent": false,
+          "visible": true
+        },
+        {
+          "x": 6400,
+          "y": 6400,
+          "independent": false,
+          "visible": true
+        }
+      ],
+      "active": 5,
+      "enable": false,
+      "count": 4
+    },
+    "pollingRate": 1000,
+    "pollingRateWireless": 125
+  }
+}

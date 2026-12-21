@@ -61,13 +61,7 @@ pub(super) fn saved_mouse_performance(
     profile: ProfileId,
     device: DeviceId,
 ) -> Option<(SavedMousePerformanceLimits, SavedMousePerformanceSettings)> {
-    workspace
-        .profiles
-        .iter()
-        .find(|saved| saved.id == profile)?
-        .imported_mice
-        .get(&device)?
-        .editable_performance()
+    workspace.editable_mouse_performance(profile, device)
 }
 
 pub(super) fn saved_mouse_lighting(
@@ -75,13 +69,7 @@ pub(super) fn saved_mouse_lighting(
     profile: ProfileId,
     device: DeviceId,
 ) -> Option<(SavedBrightnessSlider, SavedMouseLighting)> {
-    workspace
-        .profiles
-        .iter()
-        .find(|saved| saved.id == profile)?
-        .imported_mice
-        .get(&device)?
-        .editable_lighting()
+    workspace.editable_mouse_lighting(profile, device)
 }
 
 pub(super) struct LightingDraft {
@@ -203,6 +191,24 @@ impl PerformanceDraft {
     fn stage_sensor(&mut self, limits: SavedMousePerformanceLimits, sensor: Sensor) {
         let mut next = self.edited.clone();
         next.sensor = Some(sensor);
+        if self.baseline.permits_edit(&next, limits) {
+            self.edited = next;
+        }
+    }
+
+    fn stage_dpi_mode(&mut self, limits: SavedMousePerformanceLimits, enabled: bool) {
+        let mut next = self.edited.clone();
+        let Some(settings) = next.dual_rate.as_mut() else {
+            return;
+        };
+        settings.dpi_stages_enabled = enabled;
+        if !enabled && let Some(range) = limits.single_dpi_range {
+            for stage in &mut next.sensitivity.stages {
+                for dpi in stage {
+                    *dpi = (*dpi).clamp(range.min, range.max);
+                }
+            }
+        }
         if self.baseline.permits_edit(&next, limits) {
             self.edited = next;
         }
@@ -483,7 +489,7 @@ impl DesktopApp {
                 draft.stage(limits, edit);
             }
             if let Some(enabled) = edits.dpi_stages_enabled {
-                draft.stage_dual_rate(limits, |settings| settings.dpi_stages_enabled = enabled);
+                draft.stage_dpi_mode(limits, enabled);
             }
             if let Some(rate) = edits.wireless_polling {
                 draft.stage_dual_rate(limits, |settings| settings.wireless_polling_hz = Some(rate));
@@ -552,7 +558,13 @@ impl DesktopApp {
                 slider,
                 &mut edited,
                 &mut draft.effects,
-                caption,
+                lighting::SavedLightingContext {
+                    preview_caption: caption,
+                    device_brightness: self
+                        .workspace
+                        .application_mouse_product(profile, device)
+                        .is_some(),
+                },
             );
         });
         if interactive && draft.baseline.permits_edit(edited) {
@@ -590,7 +602,13 @@ impl DesktopApp {
         if changes == 0 {
             return;
         }
-        let action = overlays::dock(
+        let device_defaults_changed = self
+            .workspace
+            .application_mouse_product(profile, device)
+            .is_some()
+            && (lighting.is_some_and(|draft| draft.baseline.brightness != draft.edited.brightness)
+                || performance.is_some_and(|draft| draft.change_count() > 0));
+        let action = overlays::dock_with_save_label(
             ui,
             content,
             DockState::Unsaved {
@@ -598,6 +616,12 @@ impl DesktopApp {
                 can_apply: false,
             },
             "",
+            true,
+            if device_defaults_changed {
+                "Save settings"
+            } else {
+                "Save to profile"
+            },
         );
         #[cfg(feature = "naga-lighting-editor")]
         if matches!(action, Some(DockAction::Discard | DockAction::Save))

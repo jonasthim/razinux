@@ -1,0 +1,13 @@
+{
+  "productId": 591,
+  "deviceName": "Razer BlackWidow X: Tenkeyless",
+  "category": "KEYBOARD",
+  "profiles": [
+    {
+      "name": "Stock 591",
+      "payload": "eyJndWlkIjoiZml4dHVyZS01OTEiLCJuYW1lIjoiU3RvY2sgNTkxIiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6ZmFsc2UsInZhbHVlIjoxMDB9LCJxdWlja0VmZmVjdHMiOnsic2VsZWN0ZWRFZmZlY3RJZCI6MX0sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXX0=",
+      "hash": "2207e1e34ecc253f6942e74b4152aec9"
+    }
+  ],
+  "macros": []
+}

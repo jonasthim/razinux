@@ -44,10 +44,17 @@ wired plates and the twelve-button plate through the linked receiver.
 
 ## What you can use today
 
-The 0.1.43 release consolidates the saved Buttons editors for twenty-five additional mice. The 0.1.41 release consolidates development milestones 0.1.38–0.1.40 with saved Performance for thirty additional mouse products. The 0.1.37 release consolidates development milestones 0.1.34–0.1.36 for nine older wired mouse variants. The preceding 0.1.33 release consolidated milestones 0.1.19–0.1.32. The linked notes retain each milestone’s validation scope.
+The 0.1.50 release consolidates saved Lighting for twenty-two more mouse products. The 0.1.43 release consolidates the saved Buttons editors for twenty-five additional mice. The 0.1.41 release consolidates development milestones 0.1.38–0.1.40 with saved Performance for thirty additional mouse products. The 0.1.37 release consolidates development milestones 0.1.34–0.1.36 for nine older wired mouse variants. The preceding 0.1.33 release consolidated milestones 0.1.19–0.1.32. The linked notes retain each milestone’s validation scope.
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.57](docs/releases/v0.1.57.md) | Saved two-effect basic lighting for four keyboards and five model-specific quick effects for Cynosa Lite. | Physical device application and per-key layers remain pending. |
+| [0.1.56](docs/releases/v0.1.56.md) | Saved brightness for six further keyboards and twelve quick effects for BlackWidow. | Five model-specific effect editors, physical device application and per-key layers remain pending. |
+| [0.1.55](docs/releases/v0.1.55.md) | Saved ordinary keys, both layers, macro links and Game mode for six more digital keyboards, including a tenkeyless model. | Physical device application, lighting and special keys remain pending. |
+| [0.1.54](docs/releases/v0.1.54.md) | Saved brightness and twelve quick effects for six further digital keyboards. | Physical device application, per-key layers and live audio or screen sampling remain pending. |
+| [0.1.53](docs/releases/v0.1.53.md) | Saved ordinary-key assignments, both layers, macro links and Game mode for six additional full-size digital keyboards. | Physical device application, lighting and special keys remain pending. |
+| [0.1.52](docs/releases/v0.1.52.md) | Saved device-level sensitivity stages and polling defaults for both Pro Click V2 models, with measured single-stage bounds. | Physical pairing, device application and live app switching remain pending. |
+| [0.1.51](docs/releases/v0.1.51.md) | Saved device-level brightness defaults for both Pro Click V2 models, independently of application effects. | Physical device pairing and application, device-level DPI and active lighting remain pending. |
 | [0.1.50](docs/releases/v0.1.50.md) | Saved quick effects for both Pro Click V2 application profiles, with independent effects and optional original values. | Device-level brightness, DPI and physical application remain pending. |
 | [0.1.49](docs/releases/v0.1.49.md) | Saved quick effects for Basilisk V4 Pro, V4 HyperSpeed and Krakoff, with brightness for both Basilisk variants. | Physical device application and receiver lighting remain pending. |
 | [0.1.48](docs/releases/v0.1.48.md) | Saved brightness and quick effects for seven additional modern mouse models, including rotational Wave. | Physical device application and receiver lighting remain pending. |

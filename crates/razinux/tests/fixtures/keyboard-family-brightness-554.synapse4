@@ -1,0 +1,13 @@
+{
+  "productId": 554,
+  "deviceName": "Razer Cynosa Chroma",
+  "category": "KEYBOARD",
+  "profiles": [
+    {
+      "name": "Stock 554",
+      "payload": "eyJndWlkIjoiZml4dHVyZS01NTQiLCJuYW1lIjoiU3RvY2sgNTU0Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6ZmFsc2UsInZhbHVlIjoxMDB9LCJxdWlja0VmZmVjdHMiOnsic2VsZWN0ZWRFZmZlY3RJZCI6M30sImdhbWluZ01vZGUiOnsic3RhdGUiOjAsImlzV2luZG93c0tleURpc2FibGVkIjpmYWxzZSwiaXNBbHRUYWJEaXNhYmxlZCI6ZmFsc2UsImlzQWx0RjREaXNhYmxlZCI6ZmFsc2V9LCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sIm1hcHBpbmdzIjpbXX0=",
+      "hash": "b89521ffe4b30c0e263e8684300af6a1"
+    }
+  ],
+  "macros": []
+}

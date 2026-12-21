@@ -11,7 +11,7 @@ The original brightness and effect components ran twice in isolated Chromium. Th
 
 Both products expose Static, Breathing, Spectrum cycling, Reactive, Starlight, Audio Meter, Tidal and rotational Wave. The original top-level factory supplies Spectrum when no application effect has been saved. Razinux preserves the missing application effect until a saved change is made and uses the measured factory default for the editor. It retains explicitly stored effects independently across application profiles, alongside existing button assignments and optional polling rates.
 
-Device-level brightness and DPI require a separate implementation. Physical application, live receiver behavior and active Audio Meter processing remain pending. No physical USB operations occurred.
+Device-level DPI and physical identity require a separate implementation. Physical application, live receiver behavior and active Audio Meter processing remain pending. No physical USB operations occurred.
 
 ## Retained evidence
 
@@ -34,3 +34,14 @@ Two isolated desktop trials imported application profiles without an explicit ef
 | --- | --- |
 | 199 | `ee08690750c595cbe2f9d06ca5ec39ff79a00a90c0747f7b97385c5273c16cde` |
 | 208 | `13a61e817ca885f54f9960b2e74be47105d95ac1d3450bd23a4ed420089cb720` |
+
+## Workspace-level device brightness
+
+Razinux adds a local device brightness default for each of the two Pro Click V2 models. Until a brightness change is saved, the editor uses the original factory value, 33% enabled. The original brightness callback changes the switch based on the slider value and preserves the level when the switch is disabled. The workspace holds the saved brightness independently of application profiles, and changing it in one profile changes the local default in another profile for the same model. Effect settings remain independent and a brightness-only save preserves the absence of an effect in the application record. Individual exported application profiles retain their original scope. These local templates are keyed by catalogue product; pairing them with individual physical devices remains pending.
+
+Both isolated desktop tests changed the workspace-level device brightness to 25% before saving any application effect, confirmed the application record still lacked both brightness and effect, then saved independent Static and Wave effects. The complete workspace matched after resident restart. No devices were exposed.
+
+| Product | Desktop verification SHA-256 |
+| --- | --- |
+| 199 | `2eaccb12cfe09c6c3254f421a1b276438d9298b3eae56eb6e05b77d4561e1a1b` |
+| 208 | `d349c4526f36942f5efb68660dd85fe80ff716d239e14d4bf85e960a719130e5` |

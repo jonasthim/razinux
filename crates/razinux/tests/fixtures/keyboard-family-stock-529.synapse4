@@ -1,0 +1,13 @@
+{
+  "productId": 529,
+  "deviceName": "Razer BlackWidow Chroma Overwatch",
+  "category": "KEYBOARD",
+  "profiles": [
+    {
+      "name": "Stock 529",
+      "payload": "eyJndWlkIjoiZml4dHVyZS01MjkiLCJuYW1lIjoiU3RvY2sgNTI5Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjEwMH0sInF1aWNrRWZmZWN0cyI6eyJzZWxlY3RlZEVmZmVjdElkIjoxLCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiI2UxNzgwYSJ9fSwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sInNuYXBUYXAiOnsiaXNFbmFibGVkIjpmYWxzZSwia2V5TGlzdCI6W3sia2V5MSI6IktFWV9BIiwia2V5MiI6IktFWV9EIiwiaWQiOjF9XX0sIm1hY3JvIjp7fSwibWFwcGluZ3MiOltdfQ==",
+      "hash": "ca9520e78cc45b6e1faa835ad1a577f0"
+    }
+  ],
+  "macros": []
+}

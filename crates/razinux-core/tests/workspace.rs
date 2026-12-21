@@ -14,6 +14,7 @@ fn sample() -> Workspace {
         active_profile: Some(b.active_profile),
         fallback_profile: Some(b.active_profile),
         app_switching: true,
+        mouse_device_defaults: Default::default(),
     }
 }
 fn quick_buy() -> Uuid {

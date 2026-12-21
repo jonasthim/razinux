@@ -81,6 +81,41 @@ impl SavedEffectControls {
         self.show_fields(ui, id, effect, limits);
     }
 
+    pub(crate) fn show_optional_dropdown(
+        &mut self,
+        ui: &mut Ui,
+        id: Id,
+        effect: &mut Option<Effect>,
+        limits: SavedEffectLimits,
+    ) {
+        if let Some(current) = effect {
+            self.show_dropdown(ui, id, current, limits);
+            return;
+        }
+        field_label(ui, id, "Effect");
+        let choices: Vec<_> = limits
+            .kinds
+            .iter()
+            .map(|kind| (Some(*kind), kind.label()))
+            .collect();
+        let mut selected = None;
+        if w::dropdown(
+            ui,
+            id.with("effect"),
+            "Effect",
+            &mut selected,
+            &choices,
+            ui.available_width(),
+        )
+        .changed()
+            && let Some(kind) = selected
+        {
+            *effect = Some(limits.default_effect(kind));
+            self.colour = Default::default();
+        }
+        ui.add_space(theme::GAP);
+    }
+
     fn select(&mut self, effect: &mut Effect, kind: Kind, limits: SavedEffectLimits) {
         self.held.insert(effect.kind(), *effect);
         *effect = self
@@ -93,6 +128,9 @@ impl SavedEffectControls {
     }
 
     fn show_fields(&mut self, ui: &mut Ui, id: Id, effect: &mut Effect, limits: SavedEffectLimits) {
+        if limits.fixed_defaults {
+            return;
+        }
         let id = id.with(effect.kind());
         match effect {
             Effect::Static { color } | Effect::Ripple { color } => {

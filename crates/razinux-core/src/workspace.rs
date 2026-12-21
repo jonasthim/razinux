@@ -330,7 +330,12 @@ impl SavedMouseModel {
 
     pub(crate) fn dpi_range(self) -> Range {
         match self {
-            Self::ProClickV2Vertical | Self::ProClickV2 => Range {
+            Self::ProClickV2Vertical => Range {
+                min: 400,
+                max: 30_000,
+                step: 50,
+            },
+            Self::ProClickV2 => Range {
                 min: 100,
                 max: 30_000,
                 step: 50,
@@ -544,6 +549,7 @@ impl SavedMouseModel {
             | Self::DeathAdderV4HyperSpeed => &[125, 500, 1000, 2000, 4000, 8000],
             Self::DeathAdderEssential => &[500, 1000],
             Self::Atheris => &[250, 500, 1000],
+            Self::ProClickV2Vertical | Self::ProClickV2 => &[125, 250, 500, 1000],
             _ => &MOUSE_STANDARD_POLLING_HZ,
         }
     }
@@ -577,6 +583,7 @@ impl SavedMouseModel {
             | Self::DeathAdderV2Lite
             | Self::BasiliskV335K => &[],
             Self::Atheris => &[250, 500, 1000],
+            Self::ProClickV2Vertical | Self::ProClickV2 => &[125, 250, 500, 1000],
             Self::ViperMiniSignatureEdition => &[125, 500, 1000, 2000, 4000],
             Self::DeathAdderV3Pro
             | Self::NagaV2Pro
@@ -593,8 +600,6 @@ impl SavedMouseModel {
             | Self::BasiliskXHyperSpeed
             | Self::BasiliskUltimate
             | Self::ProClickMini
-            | Self::ProClickV2Vertical
-            | Self::ProClickV2
             | Self::DeathAdderV2XHyperSpeed
             | Self::TurretMouseGearsOfWar5
             | Self::Lancehead
@@ -960,7 +965,7 @@ pub struct SavedBrightnessEdit {
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct SavedEffectEdit {
-    pub expected: SavedLightingEffect,
+    pub expected: Option<SavedLightingEffect>,
     pub edited: SavedLightingEffect,
 }
 
@@ -1401,6 +1406,90 @@ pub struct Capture {
     pub marks: Vec<Mark>,
 }
 
+/// Local device-level defaults for an application-profile mouse model.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SavedMouseDeviceDefaults {
+    pub brightness: SavedBrightness,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub performance: Option<SavedMouseDevicePerformance>,
+}
+
+impl Default for SavedMouseDeviceDefaults {
+    fn default() -> Self {
+        Self {
+            brightness: SavedBrightness {
+                enabled: true,
+                percent: 33,
+            },
+            performance: None,
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct SavedMouseDevicePerformance {
+    pub sensitivity: Sensitivity,
+    pub polling_hz: u16,
+    pub settings: SavedMousePerformance,
+}
+
+impl SavedMouseDevicePerformance {
+    fn factory(product: u32) -> Option<Self> {
+        let (active, polling_hz) = match product {
+            199 => (1, 250),
+            208 => (2, 500),
+            _ => return None,
+        };
+        Some(Self {
+            sensitivity: Sensitivity {
+                stages: [400, 800, 1600, 3200, 6400].map(|dpi| [dpi, dpi]).to_vec(),
+                active,
+                separate_xy: false,
+            },
+            polling_hz,
+            settings: SavedMousePerformance {
+                wireless_polling_hz: Some(polling_hz),
+                dpi: [1800, 1800],
+                dpi_stages_enabled: false,
+                visible_dpi_stages: vec![true; 5],
+                independent_dpi_stages: None,
+                in_game_polling: None,
+                rotation: None,
+                dynamic_sensitivity: None,
+            },
+        })
+    }
+
+    fn editable(
+        &self,
+        product: u32,
+    ) -> Option<(SavedMousePerformanceLimits, SavedMousePerformanceSettings)> {
+        let limits = SavedMousePerformanceLimits::for_application_mouse(product)?;
+        let saved = SavedMousePerformanceSettings {
+            sensitivity: self.sensitivity.clone(),
+            polling_hz: self.polling_hz,
+            dual_rate: Some(self.settings.clone()),
+            scroll_wheel: None,
+            naga_v2_wheel: None,
+            sensor: None,
+        };
+        (saved.valid_for(limits)
+            && saved.sensitivity.stages.len() == 5
+            && self
+                .settings
+                .visible_dpi_stages
+                .iter()
+                .filter(|&&visible| visible)
+                .count()
+                >= 2
+            && self.settings.independent_dpi_stages.is_none()
+            && self.settings.wireless_polling_hz.is_some())
+        .then_some((limits, saved))
+    }
+}
+
 /// Validated editable intent, independent of which devices are currently connected.
 #[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -1411,6 +1500,71 @@ pub struct Workspace {
     pub active_profile: Option<uuid::Uuid>,
     pub fallback_profile: Option<uuid::Uuid>,
     pub app_switching: bool,
+    #[serde(default, skip_serializing_if = "BTreeMap::is_empty")]
+    pub mouse_device_defaults: BTreeMap<u32, SavedMouseDeviceDefaults>,
+}
+
+impl Workspace {
+    pub fn application_mouse_product(&self, profile: uuid::Uuid, device: DeviceId) -> Option<u32> {
+        let mouse = self
+            .profiles
+            .iter()
+            .find(|saved| saved.id == profile)?
+            .imported_mice
+            .get(&device)?;
+        mouse.application_profile.as_ref()?;
+        mouse
+            .source_product_id
+            .filter(|product| SavedMouseModel::application_profile_product(*product).is_some())
+    }
+
+    pub fn editable_mouse_performance(
+        &self,
+        profile: uuid::Uuid,
+        device: DeviceId,
+    ) -> Option<(SavedMousePerformanceLimits, SavedMousePerformanceSettings)> {
+        let mouse = self
+            .profiles
+            .iter()
+            .find(|saved| saved.id == profile)?
+            .imported_mice
+            .get(&device)?;
+        if let Some(product) = self.application_mouse_product(profile, device) {
+            if let Some(settings) = self
+                .mouse_device_defaults
+                .get(&product)
+                .and_then(|defaults| defaults.performance.as_ref())
+            {
+                return settings.editable(product);
+            }
+            return SavedMouseDevicePerformance::factory(product)?.editable(product);
+        }
+        mouse.editable_performance()
+    }
+
+    pub fn editable_mouse_lighting(
+        &self,
+        profile: uuid::Uuid,
+        device: DeviceId,
+    ) -> Option<(SavedBrightnessSlider, SavedMouseLighting)> {
+        let mouse = self
+            .profiles
+            .iter()
+            .find(|saved| saved.id == profile)?
+            .imported_mice
+            .get(&device)?;
+        let (slider, mut lighting) = mouse.editable_lighting()?;
+        if let Some(product) = self.application_mouse_product(profile, device) {
+            lighting.brightness = Some(
+                self.mouse_device_defaults
+                    .get(&product)
+                    .map_or(SavedMouseDeviceDefaults::default().brightness, |defaults| {
+                        defaults.brightness
+                    }),
+            );
+        }
+        Some((slider, lighting))
+    }
 }
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum WorkspaceError {

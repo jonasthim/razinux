@@ -225,13 +225,11 @@ impl Workspace {
                     *saved = edit.edited;
                 }
                 if let Some(edit) = quick_effect {
-                    let saved = keyboard.quick_effect_mut().ok_or_else(|| {
-                        WorkspaceError::Invalid("Saved keyboard effect is unavailable".into())
-                    })?;
+                    let saved = keyboard.quick_effect_mut();
                     if *saved != edit.expected {
                         return Err(WorkspaceError::Conflict);
                     }
-                    *saved = edit.edited;
+                    *saved = Some(edit.edited);
                 }
                 result.profile = Some(profile.id);
             }
@@ -279,13 +277,11 @@ impl Workspace {
                     *saved = edit.edited;
                 }
                 if let Some(edit) = quick_effect {
-                    let saved = keyboard.quick_effect_mut().ok_or_else(|| {
-                        WorkspaceError::Invalid("Saved keyboard effect is unavailable".into())
-                    })?;
+                    let saved = keyboard.quick_effect_mut();
                     if *saved != edit.expected {
                         return Err(WorkspaceError::Conflict);
                     }
-                    *saved = edit.edited;
+                    *saved = Some(edit.edited);
                 }
                 result.profile = Some(profile.id);
             }
@@ -295,14 +291,11 @@ impl Workspace {
                 expected,
                 edited,
             } => {
-                let saved = self.profile_mut(profile)?;
-                let mouse = saved
-                    .imported_mice
-                    .get_mut(&device)
-                    .ok_or(WorkspaceError::Missing)?;
-                let (limits, current) = mouse.editable_performance().ok_or_else(|| {
-                    WorkspaceError::Invalid("Saved performance is unavailable".into())
-                })?;
+                let (limits, current) = self
+                    .editable_mouse_performance(profile, device)
+                    .ok_or_else(|| {
+                        WorkspaceError::Invalid("Saved performance is unavailable".into())
+                    })?;
                 if current != expected {
                     return Err(WorkspaceError::Conflict);
                 }
@@ -311,13 +304,48 @@ impl Workspace {
                         "Saved performance is outside the profile limits".into(),
                     ));
                 }
-                mouse.sensitivity = Some(edited.sensitivity);
-                mouse.polling_hz = Some(edited.polling_hz);
-                mouse.performance = edited.dual_rate;
-                mouse.scroll_wheel = edited.scroll_wheel;
-                mouse.naga_v2_wheel = edited.naga_v2_wheel.map(|wheel| *wheel);
-                mouse.sensor = edited.sensor;
-                result.profile = Some(saved.id);
+                if let Some(product) = self.application_mouse_product(profile, device) {
+                    let settings = edited.dual_rate.ok_or_else(|| {
+                        WorkspaceError::Invalid("Missing device-level performance".into())
+                    })?;
+                    let new_wireless = settings.wireless_polling_hz;
+                    let previous_wireless = current
+                        .dual_rate
+                        .as_ref()
+                        .and_then(|settings| settings.wireless_polling_hz);
+                    let defaults = self.mouse_device_defaults.entry(product).or_default();
+                    defaults.performance = Some(SavedMouseDevicePerformance {
+                        sensitivity: edited.sensitivity,
+                        polling_hz: edited.polling_hz,
+                        settings,
+                    });
+                    let mouse = self
+                        .profile_mut(profile)?
+                        .imported_mice
+                        .get_mut(&device)
+                        .ok_or(WorkspaceError::Missing)?;
+                    if current.polling_hz != edited.polling_hz {
+                        mouse.polling_hz = Some(edited.polling_hz);
+                    }
+                    if previous_wireless != new_wireless
+                        && let Some(application) = &mut mouse.application_profile
+                    {
+                        application.wireless_polling_hz = new_wireless;
+                    }
+                } else {
+                    let mouse = self
+                        .profile_mut(profile)?
+                        .imported_mice
+                        .get_mut(&device)
+                        .ok_or(WorkspaceError::Missing)?;
+                    mouse.sensitivity = Some(edited.sensitivity);
+                    mouse.polling_hz = Some(edited.polling_hz);
+                    mouse.performance = edited.dual_rate;
+                    mouse.scroll_wheel = edited.scroll_wheel;
+                    mouse.naga_v2_wheel = edited.naga_v2_wheel.map(|wheel| *wheel);
+                    mouse.sensor = edited.sensor;
+                }
+                result.profile = Some(profile);
             }
             WorkspaceEdit::EditSavedHeadsetAudio {
                 profile,
@@ -347,14 +375,11 @@ impl Workspace {
                 expected,
                 edited,
             } => {
-                let saved = self.profile_mut(profile)?;
-                let mouse = saved
-                    .imported_mice
-                    .get_mut(&device)
-                    .ok_or(WorkspaceError::Missing)?;
-                let (_, current) = mouse.editable_lighting().ok_or_else(|| {
-                    WorkspaceError::Invalid("Saved lighting is unavailable".into())
-                })?;
+                let (_, current) =
+                    self.editable_mouse_lighting(profile, device)
+                        .ok_or_else(|| {
+                            WorkspaceError::Invalid("Saved lighting is unavailable".into())
+                        })?;
                 if current != expected {
                     return Err(WorkspaceError::Conflict);
                 }
@@ -363,9 +388,29 @@ impl Workspace {
                         "Saved lighting is outside the profile limits".into(),
                     ));
                 }
-                mouse.brightness = edited.brightness;
-                mouse.smart_dimming = edited.smart_dimming;
-                mouse.quick_effect = edited.quick_effect;
+                let application_product = self.application_mouse_product(profile, device);
+                if let Some(product) = application_product
+                    && edited.brightness != current.brightness
+                {
+                    self.mouse_device_defaults
+                        .entry(product)
+                        .or_default()
+                        .brightness = edited.brightness.ok_or_else(|| {
+                        WorkspaceError::Invalid("Missing device brightness".into())
+                    })?;
+                }
+                let saved = self.profile_mut(profile)?;
+                let mouse = saved
+                    .imported_mice
+                    .get_mut(&device)
+                    .ok_or(WorkspaceError::Missing)?;
+                if application_product.is_none() {
+                    mouse.brightness = edited.brightness;
+                    mouse.smart_dimming = edited.smart_dimming;
+                }
+                if edited.quick_effect != current.quick_effect {
+                    mouse.quick_effect = edited.quick_effect;
+                }
                 result.profile = Some(saved.id);
             }
             WorkspaceEdit::EditMouseBindings {

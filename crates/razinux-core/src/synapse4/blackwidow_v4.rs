@@ -79,12 +79,12 @@ impl Synapse4File {
                 assignments,
                 game_mode,
                 brightness: family
-                    .supports_saved_lighting()
+                    .supports_saved_brightness()
                     .then(|| profile_brightness(payload, "brightness"))
                     .transpose()?
                     .flatten(),
                 quick_effect: family
-                    .supports_saved_lighting()
+                    .supports_saved_effects()
                     .then(|| profile_effect_for(payload, family.saved_effect_limits()))
                     .flatten(),
             },

@@ -2345,3 +2345,41 @@ The product page was deployed from Pages commit `5171bfafa61f1fe536c52077cfebf80
 [Nonpublishing preview](https://github.com/jonasthim/razinux/actions/runs/50692093955) ·
 [Publication](https://github.com/jonasthim/razinux/actions/runs/50692714999) ·
 [Product page](https://razinux.thim.dev/)
+
+## Verified 0.1.46 release
+
+The regular release consolidates seven more saved Buttons editors across milestones 0.1.44–0.1.46, including distinct Naga V3 Pro sideplate mappings and both Pro Click V2 application profiles. All thirty-six exact packaged desktop trials passed, covering those seven products and twenty-nine prior editor cases. The exact PR and main packaged executables matched byte for byte. The AppImage upgrade retired the protocol 108 resident and reopened the workspace using protocol 111. The binary AUR recipe rebuilt against the accepted Arch package. All ten public downloads matched the accepted build of `57c6fe2234a841edfc513d16a7dbcda5e97f0122` and its nonpublishing preview.
+
+- Accepted checksum manifest SHA-256 `70dd1f7b9a96dd5dbbf175fd41977626f76e417d3ac9749a05a9e8892a00dc97`.
+- Exact packaged desktop acceptance SHA-256 `931ffc10aa76a15afdd3c32e63d236bbe5c1ba0d4ccedd98a118eca51eab6b86`.
+- AppImage upgrade receipt SHA-256 `d18d6dc466a6ad6aa2eadd1ee5eb858e5e961dfa1ef6ed81596df6263241f941`.
+- AUR recipe receipt SHA-256 `078003f3aa8ff74b4a203d128acbdf5afc9475e7fb1b2566d92657d6549f9917`.
+- Public download verification SHA-256 `e511bb9a50291200b13c497768dd4297d803616c0bebabdc758f722f966deb4d`.
+
+GitHub Pages deployed commit `581f4e7d5f452e3656e81facee12ff600003660f`. The live HTTPS HTML SHA-256 `06a756631dfbc7fdbfe8d840ea8122fcf9859efcc167cf734c4ed27cb57cac18` matched the source, which contains 93 device cards. Physical application, live sideplate detection and advanced actions remain pending.
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.46) ·
+[Release notes](releases/v0.1.46.md) ·
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/50694766174) ·
+[Nonpublishing preview](https://github.com/jonasthim/razinux/actions/runs/50696397411) ·
+[Publication](https://github.com/jonasthim/razinux/actions/runs/50696684982) ·
+[Product page](https://razinux.thim.dev/)
+
+## Verified 0.1.50 release
+
+The regular release consolidates saved Lighting for twenty-two more mouse products across milestones 0.1.47–0.1.50, including Naga V3 Pro, Krakoff quick effects and both Pro Click V2 application profiles. All twenty-two exact packaged desktop trials passed. The accepted main executables matched the PR package byte for byte. The AppImage upgrade retired the protocol 111 resident and reopened the workspace using protocol 115. The binary AUR recipe rebuilt against the accepted Arch package. All ten public downloads matched the accepted build of `2d297a382d8b6bdedc7a44eeaeb01a2a17ffd488` and the retained preview.
+
+- Accepted checksum manifest SHA-256 `ccc0c410b40633b9d7c097d5be02aa784af5ab5e03ecf88d228de132faba226d`.
+- Exact packaged desktop acceptance SHA-256 `4082489368202dfc68b2e589913488afa2cbcc9031f8b5aae1125737a7880794`.
+- AppImage upgrade receipt SHA-256 `7f44e69fc5095b04578056b5de1aece7ebcdc897852ddd80b339d1d6fad08459`.
+- AUR recipe receipt SHA-256 `e3ee69aada251dd04bad9c8db04398cc075f950df8a778faf3ac6559cde0937e`.
+- Accepted preview verification SHA-256 `593455ea022d26b94d0eb58b5173bb0521bb8d4d0212f727473d8b101863fe46`.
+- Public download verification SHA-256 `fafa352cc1b03e0c403081fdbbed6dc8f77b8cdd42bf4c03066463c149ed458b`.
+
+The acceptance-record workflow published the reviewed exact-source candidate. The product page displays the additional Lighting controls across its 93 device cards. GitHub Pages commit `8b48a32b853b69fde7507cf87e57f2e2463ba1b1` matched the live HTTPS HTML SHA-256 `733118138fd24d4c726b0197539318617deacfc4f0406aee14ba642aebff1bf1`. Physical lighting application, device-level defaults for the Pro Click V2 models and other hardware validation remain pending in this release.
+
+[Downloads](https://github.com/jonasthim/razinux/releases/tag/v0.1.50) ·
+[Release notes](releases/v0.1.50.md) ·
+[Exact main CI](https://github.com/jonasthim/razinux/actions/runs/50698231239) ·
+[Acceptance record and publication](https://github.com/jonasthim/razinux/actions/runs/50702471325) ·
+[Product page](https://razinux.thim.dev/)

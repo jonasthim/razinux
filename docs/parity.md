@@ -557,3 +557,21 @@ The [additional modern mouse Lighting investigation](research/remaining-modern-m
 The [additional lazy Lighting view investigation](research/remaining-lazy-mouse-lighting.md) adds saved quick effects for three further mouse products and saved brightness for two. Product 221 retains its absence of a saved brightness field. Physical application, receiver behavior and active Audio Meter processing remain pending.
 
 The [Pro Click V2 application-profile lighting investigation](research/pro-click-application-lighting.md) distinguishes the two models’ nested quick effects from their device-level brightness. Saved quick effects are editable independently per application profile. Device-level brightness, DPI and physical application remain pending.
+
+Both Pro Click V2 models now also expose [workspace-level device brightness defaults](research/pro-click-application-lighting.md#workspace-level-device-brightness) shared across application profiles for the same model. Physical identity pairing and live application remain pending.
+
+The regular [0.1.46 release](releases.md#verified-0146-release) passed 36 packaged desktop trials covering seven further saved Buttons editors and prior editor regressions. All ten public downloads, the AppImage upgrade and binary AUR recipe passed. The product page now lists 93 device cards.
+
+Both Pro Click V2 models now expose [device-level Performance defaults](research/pro-click-device-performance.md) with a shared local stage bank and original mode-specific bounds. Stored polling changes follow the original dual-scope writer. Physical identity, application switching and firmware operation remain pending.
+
+The [additional digital keyboard investigation](research/remaining-digital-keyboards-i.md) adds saved ordinary-key assignments, both layers, linked macros and Game mode for six more full-size keyboard products. Physical device application, special keys and Lighting remain pending.
+
+The [additional digital keyboard lighting investigation](research/remaining-digital-keyboards-i-lighting.md) extends saved brightness and twelve measured quick effects to the same six products. Physical application and per-key effect execution remain pending.
+
+The [further digital keyboard investigation](research/remaining-digital-keyboards-ii.md) adds saved ordinary-key assignments, both layers, linked macros and Game mode for six more keyboard products. Physical device application, special keys and Lighting remain pending.
+
+The [further digital keyboard lighting investigation](research/remaining-digital-keyboards-ii-lighting.md) extends saved brightness to the same six products and twelve quick effects to BlackWidow (577). Model-specific effect controls for the other five products and physical application remain pending.
+
+The [model-specific keyboard effect investigation](research/remaining-digital-keyboards-model-effects.md) adds two fixed basic effects to four keyboards and five quick effects to Cynosa Lite. The editor follows each original renderer route and preserves absent imported effects until an explicit selection. Physical device application remains pending.
+
+The regular [0.1.50 release](releases.md#verified-0150-release) passed 22 packaged desktop trials for further saved Lighting editors. Its AppImage upgrade, binary AUR recipe, retained preview, ten public downloads and 93-card product page passed verification.

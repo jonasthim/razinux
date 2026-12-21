@@ -359,9 +359,30 @@ impl SavedAmbientScreen {
 pub struct SavedEffectLimits {
     pub kinds: &'static [SavedLightingEffectKind],
     pub wave_directions: &'static [SavedWaveDirection],
+    pub fixed_defaults: bool,
 }
 
 impl SavedEffectLimits {
+    pub const BASIC_KEYBOARD: Self = Self {
+        kinds: &[
+            SavedLightingEffectKind::Static,
+            SavedLightingEffectKind::Breathing,
+        ],
+        wave_directions: &[],
+        fixed_defaults: true,
+    };
+
+    pub const CYNOSA_LITE: Self = Self::new(
+        &[
+            SavedLightingEffectKind::Static,
+            SavedLightingEffectKind::Breathing,
+            SavedLightingEffectKind::Spectrum,
+            SavedLightingEffectKind::Audio,
+            SavedLightingEffectKind::Tidal,
+        ],
+        &[],
+    );
+
     pub const DIGITAL_KEYBOARD: Self = Self::new(
         &SavedLightingEffectKind::DIGITAL_KEYBOARD,
         &SavedWaveDirection::HORIZONTAL,
@@ -384,11 +405,13 @@ impl SavedEffectLimits {
         Self {
             kinds,
             wave_directions,
+            fixed_defaults: false,
         }
     }
 
     pub fn permits(self, effect: SavedLightingEffect) -> bool {
         self.kinds.contains(&effect.kind())
+            && (!self.fixed_defaults || effect == self.default_effect(effect.kind()))
             && match effect {
                 SavedLightingEffect::Wave { direction } => {
                     self.wave_directions.contains(&direction)

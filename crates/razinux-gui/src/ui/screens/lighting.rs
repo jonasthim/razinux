@@ -235,6 +235,11 @@ pub fn show(
     actions
 }
 
+pub(crate) struct SavedLightingContext {
+    pub preview_caption: &'static str,
+    pub device_brightness: bool,
+}
+
 pub(crate) fn show_saved_mouse(
     ui: &mut Ui,
     content: Rect,
@@ -242,7 +247,7 @@ pub(crate) fn show_saved_mouse(
     slider: SavedBrightnessSlider,
     values: &mut SavedMouseLighting,
     effects: &mut SavedEffectControls,
-    preview_caption: &'static str,
+    context: SavedLightingContext,
 ) {
     let rect = body_rect(content);
     header(
@@ -250,7 +255,11 @@ pub(crate) fn show_saved_mouse(
         rect,
         id,
         "Lighting",
-        "Editing saved profile lighting.",
+        if context.device_brightness {
+            "Application effects · Shared device defaults"
+        } else {
+            "Editing saved profile lighting."
+        },
         false,
     );
     let card = Rect::from_min_size(
@@ -274,7 +283,14 @@ pub(crate) fn show_saved_mouse(
                             Vec2::new(width, saved_brightness_height()),
                             egui::Sense::hover(),
                         );
-                        saved_brightness(ui, id, bounds, slider, brightness);
+                        saved_brightness_with_scope(
+                            ui,
+                            id,
+                            bounds,
+                            slider,
+                            brightness,
+                            context.device_brightness,
+                        );
                     }
                 });
         });
@@ -294,7 +310,7 @@ pub(crate) fn show_saved_mouse(
         id,
         DeviceKind::Mouse,
         art_colour,
-        preview_caption,
+        context.preview_caption,
     );
 }
 
@@ -309,12 +325,27 @@ pub(crate) fn saved_brightness(
     slider: SavedBrightnessSlider,
     brightness: &mut SavedBrightness,
 ) {
+    saved_brightness_with_scope(ui, id, bounds, slider, brightness, false);
+}
+
+fn saved_brightness_with_scope(
+    ui: &mut Ui,
+    id: Id,
+    bounds: Rect,
+    slider: SavedBrightnessSlider,
+    brightness: &mut SavedBrightness,
+    device_brightness: bool,
+) {
     let toggle = Rect::from_min_size(bounds.min, Vec2::new(bounds.width(), theme::CONTROL_HEIGHT));
     scope(ui, toggle, id.with("brightness-switch"), |ui| {
         w::toggle(
             ui,
             id.with("brightness-enabled"),
-            "Enable brightness",
+            if device_brightness {
+                "Enable device brightness"
+            } else {
+                "Enable brightness"
+            },
             &mut brightness.enabled,
         );
     });
@@ -326,7 +357,11 @@ pub(crate) fn saved_brightness(
         ui,
         field,
         id.with("brightness"),
-        "Brightness",
+        if device_brightness {
+            "Device brightness"
+        } else {
+            "Brightness"
+        },
         u16::from(brightness.percent),
         SAVED_BRIGHTNESS_RANGE,
         "%",
