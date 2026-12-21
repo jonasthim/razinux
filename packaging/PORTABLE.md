@@ -24,6 +24,16 @@ Run `./bin/razinux blackshark-eq --help` for the portable command or
 provide PipeWire and WirePlumber 0.5.18 or later.
 [Playback command and configuration](https://github.com/jonasthim/razinux/blob/main/docs/research/blackshark-v2-pro-audio.md#selecting-a-playback-sink-from-the-cli)
 
+The Leviathan V2 stereo route uses the same packaged Rust library and audio
+session. Run `razinux leviathan-stereo --help` or `razinux leviathan-stereo
+resident --help` for the selected-sink command. The flat route accepts the
+native centre-focus level. The optional `--reference` and `--gains` pair enables
+the verified native 31-band EQ with an exact locally generated speaker configuration.
+Use `--razinux-cli leviathan-stereo --help` with AppImage. Physical speaker and
+saved-profile control remain in development.
+[Leviathan playback command and configuration](https://github.com/jonasthim/razinux/blob/main/docs/research/leviathan-v2-stereo-path.md#non-flat-selected-sink-and-resident-route)
+
+
 The desktop starts the sibling `bin/razinux` session helper when necessary, verifies its private endpoint and workspace identity, and leaves it running after window close. Keep the bundled binaries together. `./bin/razinux service status` and `./bin/razinux service stop` inspect or stop this service in your user session; they do not enable physical controls. Native startup enables isolated metadata monitoring; `service inventory` reads the cached observation and `service rescan` queues discovery. Failed discovery retains the previous observation with an error. If a protocol-compatible storage-only service is already running, stop it before reopening the native GUI. Before upgrading, close the GUI and stop the old resident service with its installed `razinux service stop` command.
 
 Development builds can gracefully retire an idle protocol 8 resident that

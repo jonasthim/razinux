@@ -1,4 +1,4 @@
-"""Verify that each extracted package carries the same loadable Rust EQ."""
+"""Verify that each extracted package carries the same loadable Rust audio processors."""
 
 import ctypes
 import hashlib
@@ -33,8 +33,13 @@ def verify(root, metadata):
     descriptor.restype = ctypes.POINTER(DescriptorPrefix)
     first = descriptor(0)
     assert first and first.contents.label == b"razinux_blackshark_eq", library
-    assert first.contents.port_count == 4 and not descriptor(1), library
-    print(f"Verified the stereo EQ library in {root}")
+    second = descriptor(1)
+    assert first.contents.port_count == 4 and second, library
+    assert second.contents.label == b"razinux_leviathan_stereo" and second.contents.port_count == 4, library
+    third = descriptor(2)
+    assert third and third.contents.label == b"razinux_leviathan_stereo_eq", library
+    assert third.contents.port_count == 4 and not descriptor(3), library
+    print(f"Verified the stereo audio library in {root}")
 
 
 if len(sys.argv) < 3:

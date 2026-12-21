@@ -36,6 +36,14 @@ pub fn supports_usb_playback_equalizer(parent: &UsbParent) -> bool {
     ) && parent.is_valid()
 }
 
+/// USB products covered by the measured Leviathan V2 stereo processing path.
+pub fn supports_usb_leviathan_stereo(parent: &UsbParent) -> bool {
+    matches!(
+        (parent.vendor_id, parent.product_id),
+        (0x1532, 0x0532 | 0x05a3)
+    ) && parent.is_valid()
+}
+
 impl PlaybackObservation {
     /// A graph-local stereo sink must still belong to the selected USB generation.
     /// Product labels are display metadata and do not identify a USB connection.
@@ -45,8 +53,22 @@ impl PlaybackObservation {
         graph_cookie: u32,
         serial: u64,
     ) -> bool {
+        supports_usb_playback_equalizer(parent)
+            && self.contains_usb_target(parent, graph_cookie, serial)
+    }
+
+    pub fn contains_usb_leviathan_target(
+        &self,
+        parent: &UsbParent,
+        graph_cookie: u32,
+        serial: u64,
+    ) -> bool {
+        supports_usb_leviathan_stereo(parent)
+            && self.contains_usb_target(parent, graph_cookie, serial)
+    }
+
+    fn contains_usb_target(&self, parent: &UsbParent, graph_cookie: u32, serial: u64) -> bool {
         self.graph_cookie == graph_cookie
-            && supports_usb_playback_equalizer(parent)
             && self.sinks.iter().any(|sink| {
                 sink.serial == serial
                     && sink.stereo

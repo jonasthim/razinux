@@ -4,6 +4,7 @@ use sha2::{Digest, Sha256};
 pub const GAINS: usize = 31;
 pub const SAMPLE_RATE: u32 = 48_000;
 pub(super) const CONFIGURATION_BYTES: usize = 184_586;
+pub(super) const LEVIATHAN_CONFIGURATION_BYTES: usize = 161_980;
 
 const TARGETS: usize = 2 * GAINS - 1;
 const MIN_GAIN: f32 = -12.0;
@@ -16,6 +17,7 @@ const CONFIGURATION_SHA256: [u8; 32] = [
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum EqError {
     UnsupportedConfiguration,
+    UnsupportedLeviathanConfiguration,
     InvalidConfiguration,
     UnsupportedSampleRate,
     InvalidGain { band: usize },
@@ -28,8 +30,11 @@ impl std::fmt::Display for EqError {
             Self::UnsupportedConfiguration => {
                 formatter.write_str("Unverified BlackShark playback configuration")
             }
-            Self::InvalidConfiguration => formatter.write_str("Invalid BlackShark EQ tables"),
-            Self::UnsupportedSampleRate => formatter.write_str("BlackShark EQ requires 48 kHz"),
+            Self::UnsupportedLeviathanConfiguration => {
+                formatter.write_str("Unverified Leviathan playback configuration")
+            }
+            Self::InvalidConfiguration => formatter.write_str("Invalid playback EQ tables"),
+            Self::UnsupportedSampleRate => formatter.write_str("Playback EQ requires 48 kHz"),
             Self::InvalidGain { band } => write!(
                 formatter,
                 "EQ gain for band {} must be finite and within ±12 dB",
@@ -45,7 +50,12 @@ impl std::fmt::Display for EqError {
 impl std::error::Error for EqError {}
 
 /// Locally supplied headphone section of the verified Windows driver configuration.
-pub struct BlackSharkEqConfig {
+pub struct BlackSharkEqConfig(FastEqConfig);
+
+/// Locally supplied speaker section of either verified Leviathan V2 driver configuration.
+pub struct LeviathanEqConfig(FastEqConfig);
+
+struct FastEqConfig {
     bands: [Band; GAINS],
 }
 
@@ -59,11 +69,17 @@ struct Band {
 #[derive(Deserialize)]
 struct ProductConfiguration {
     #[serde(rename = "HeadphonePath")]
-    headphones: HeadphonePath,
+    headphones: EqPath,
 }
 
 #[derive(Deserialize)]
-struct HeadphonePath {
+struct SpeakerConfiguration {
+    #[serde(rename = "SpeakerPath")]
+    speakers: EqPath,
+}
+
+#[derive(Deserialize)]
+struct EqPath {
     #[serde(rename = "FastEqualizer")]
     equalizer: Equalizer,
 }
@@ -103,9 +119,43 @@ impl BlackSharkEqConfig {
         }
         let product: ProductConfiguration =
             serde_json::from_slice(bytes).map_err(|_| EqError::InvalidConfiguration)?;
-        Self::from_tables(product.headphones.equalizer)
+        FastEqConfig::from_tables(product.headphones.equalizer).map(Self)
     }
 
+    /// Build a mono processor. Each channel has independent delay state.
+    pub fn prepare(
+        &self,
+        gains_db: [f32; GAINS],
+        sample_rate: u32,
+    ) -> Result<BlackSharkEq, EqError> {
+        self.0.prepare(gains_db, sample_rate)
+    }
+}
+
+impl LeviathanEqConfig {
+    /// Accept either exact, locally generated product configuration without bundling vendor data.
+    pub fn from_reference_json(bytes: &[u8]) -> Result<Self, EqError> {
+        let expected = match bytes.len() {
+            LEVIATHAN_CONFIGURATION_BYTES => {
+                "fdd7279b9cbf82855f6a8ba8e148a7f4c0082151731aa66fa23f5093220812eb"
+            }
+            161_879 => "143e0043e93d27c8ee94206cadbd5bb8f1eb393583a740a61e8ef57f06d2e536",
+            _ => return Err(EqError::UnsupportedLeviathanConfiguration),
+        };
+        if format!("{:x}", Sha256::digest(bytes)) != expected {
+            return Err(EqError::UnsupportedLeviathanConfiguration);
+        }
+        let product: SpeakerConfiguration =
+            serde_json::from_slice(bytes).map_err(|_| EqError::InvalidConfiguration)?;
+        FastEqConfig::from_tables(product.speakers.equalizer).map(Self)
+    }
+
+    pub(crate) fn prepare(&self, gains_db: [f32; GAINS]) -> Result<PlaybackEq, EqError> {
+        self.0.prepare(gains_db, SAMPLE_RATE)
+    }
+}
+
+impl FastEqConfig {
     fn from_tables(table: Equalizer) -> Result<Self, EqError> {
         let mut overrides = [None; GAINS];
         for entry in table.per_band_q {
@@ -147,12 +197,7 @@ impl BlackSharkEqConfig {
         })
     }
 
-    /// Build a mono processor. Each channel has independent delay state.
-    pub fn prepare(
-        &self,
-        gains_db: [f32; GAINS],
-        sample_rate: u32,
-    ) -> Result<BlackSharkEq, EqError> {
+    fn prepare(&self, gains_db: [f32; GAINS], sample_rate: u32) -> Result<PlaybackEq, EqError> {
         if sample_rate != SAMPLE_RATE {
             return Err(EqError::UnsupportedSampleRate);
         }
@@ -172,20 +217,22 @@ impl BlackSharkEqConfig {
         for (band, (section, input)) in sections.iter_mut().zip(&self.bands).enumerate() {
             *section = Section::build(input, &targets).ok_or(EqError::UnstableSection { band })?;
         }
-        Ok(BlackSharkEq {
+        Ok(PlaybackEq {
             sections,
             delay: [[0.0; 2]; GAINS],
         })
     }
 }
 
+pub type BlackSharkEq = PlaybackEq;
+
 /// A prepared equalizer. Sampling and resetting neither allocate nor perform I/O.
-pub struct BlackSharkEq {
+pub struct PlaybackEq {
     sections: [Section; GAINS],
     delay: [[f64; 2]; GAINS],
 }
 
-impl BlackSharkEq {
+impl PlaybackEq {
     /// Reset filter history before starting a new stream.
     pub fn reset(&mut self) {
         self.delay.fill([0.0; 2]);
@@ -225,7 +272,7 @@ impl Section {
     };
 
     // REA recovered the target interpolation and second-order section builder.
-    // See the independent BlackShark EQ prediction in the research record.
+    // See the BlackShark and Leviathan EQ comparisons in the research records.
     fn build(band: &Band, targets: &[f64; TARGETS]) -> Option<Self> {
         let gain: f64 = band
             .weights
@@ -305,17 +352,21 @@ mod tests {
             BlackSharkEqConfig::from_reference_json(&vec![0; CONFIGURATION_BYTES]),
             Err(EqError::UnsupportedConfiguration)
         ));
+        assert!(matches!(
+            LeviathanEqConfig::from_reference_json(&vec![0; 161_980]),
+            Err(EqError::UnsupportedLeviathanConfiguration)
+        ));
         let mut table = synthetic_tables();
         table.weights[0].pop();
         assert!(matches!(
-            BlackSharkEqConfig::from_tables(table),
+            FastEqConfig::from_tables(table),
             Err(EqError::InvalidConfiguration)
         ));
     }
 
     #[test]
     fn refuses_unsupported_rate_invalid_gain_and_unstable_filter() {
-        let config = BlackSharkEqConfig::from_tables(synthetic_tables()).unwrap();
+        let config = FastEqConfig::from_tables(synthetic_tables()).unwrap();
         assert!(matches!(
             config.prepare([0.0; GAINS], 44_100),
             Err(EqError::UnsupportedSampleRate)
@@ -336,7 +387,7 @@ mod tests {
             level: 4,
             values: [0.0; 3],
         });
-        let config = BlackSharkEqConfig::from_tables(table).unwrap();
+        let config = FastEqConfig::from_tables(table).unwrap();
         bad[4] = 6.0;
         assert!(matches!(
             config.prepare(bad, SAMPLE_RATE),
@@ -346,7 +397,7 @@ mod tests {
 
     #[test]
     fn flat_output_is_identity_and_nonfinite_samples_are_silent() {
-        let config = BlackSharkEqConfig::from_tables(synthetic_tables()).unwrap();
+        let config = FastEqConfig::from_tables(synthetic_tables()).unwrap();
         let mut eq = config.prepare([0.0; GAINS], SAMPLE_RATE).unwrap();
         for input in [0.0_f32, 0.01, -0.5, 1.5] {
             assert_eq!(eq.sample(input).to_bits(), input.to_bits());
@@ -357,7 +408,7 @@ mod tests {
 
     #[test]
     fn cut_and_boost_are_inverse_and_reset_clears_the_tail() {
-        let config = BlackSharkEqConfig::from_tables(synthetic_tables()).unwrap();
+        let config = FastEqConfig::from_tables(synthetic_tables()).unwrap();
         let mut boost = [0.0; GAINS];
         boost[0] = 6.0;
         let mut inverse = boost;

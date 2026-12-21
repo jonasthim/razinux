@@ -230,6 +230,7 @@ fn builds_extractable_packages_with_access_licences_and_honest_provenance() {
         "Resident foreground profile selection on X11 and KDE Wayland",
         "One-shot resident playback of supported Linux macro actions",
         "Resident BlackShark playback equaliser on a selected stereo PipeWire route",
+        "Resident Leviathan V2 stereo equaliser and centre focus on a selected PipeWire sink",
     ] {
         assert!(
             implemented.iter().any(|entry| entry == workflow),

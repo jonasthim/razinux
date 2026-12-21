@@ -1,8 +1,12 @@
-//! LADSPA 1.1 host binding for a prepared stereo equalizer.
+//! LADSPA 1.1 host bindings for prepared stereo processors.
 //!
-//! The host supplies the exact local driver configuration and a fixed JSON gain array.
-//! Both channels share one configuration snapshot and keep independent filter state.
-use crate::{BlackSharkEq, BlackSharkEqConfig, GAINS, blackshark::CONFIGURATION_BYTES};
+//! Each instance has a fixed settings snapshot and independent channel histories.
+//! The audio callback does not allocate or access external configuration.
+use crate::{
+    BlackSharkEq, BlackSharkEqConfig, GAINS, LEVIATHAN_STEREO_SAMPLE_RATE, LeviathanEqConfig,
+    LeviathanStereoProcessor,
+    equalizer::{CONFIGURATION_BYTES, LEVIATHAN_CONFIGURATION_BYTES},
+};
 use std::ffi::{c_char, c_int, c_ulong, c_void};
 use std::fs::File;
 use std::io::{self, Read};
@@ -49,8 +53,35 @@ pub struct Descriptor {
 // The static descriptor points only to immutable static metadata.
 unsafe impl Sync for Descriptor {}
 
+enum StereoProcessor {
+    BlackShark(Box<[BlackSharkEq; 2]>),
+    Leviathan(Box<LeviathanStereoProcessor>),
+}
+
+impl StereoProcessor {
+    fn frame(&mut self, input: [f32; 2]) -> [f32; 2] {
+        match self {
+            Self::BlackShark(channels) => {
+                [channels[0].sample(input[0]), channels[1].sample(input[1])]
+            }
+            Self::Leviathan(processor) => processor.frame(input),
+        }
+    }
+
+    fn reset(&mut self) {
+        match self {
+            Self::BlackShark(channels) => {
+                for channel in channels.iter_mut() {
+                    channel.reset();
+                }
+            }
+            Self::Leviathan(processor) => processor.reset(),
+        }
+    }
+}
+
 struct Instance {
-    eq: [BlackSharkEq; 2],
+    processor: StereoProcessor,
     input: [Option<NonNull<f32>>; 2],
     output: [Option<NonNull<f32>>; 2],
 }
@@ -74,7 +105,7 @@ fn read_local_file(variable: &str, limit: usize) -> io::Result<Vec<u8>> {
     Ok(contents)
 }
 
-fn prepare(rate: c_ulong) -> Result<Instance, Box<dyn std::error::Error>> {
+fn prepare_blackshark(rate: c_ulong) -> Result<Instance, Box<dyn std::error::Error>> {
     let rate = u32::try_from(rate)?;
     if rate != crate::SAMPLE_RATE {
         return Err(crate::EqError::UnsupportedSampleRate.into());
@@ -84,22 +115,62 @@ fn prepare(rate: c_ulong) -> Result<Instance, Box<dyn std::error::Error>> {
     let gains = read_local_file("RAZINUX_EQ_GAINS_FILE", GAINS_LIMIT)?;
     let gains_db: [f32; GAINS] = serde_json::from_slice(&gains)?;
     Ok(Instance {
-        eq: [
+        processor: StereoProcessor::BlackShark(Box::new([
             table.prepare(gains_db, rate)?,
             table.prepare(gains_db, rate)?,
-        ],
+        ])),
         input: [None; 2],
         output: [None; 2],
     })
 }
 
-unsafe extern "C" fn instantiate(_: *const Descriptor, rate: c_ulong) -> Handle {
-    match prepare(rate) {
+fn prepare_leviathan(
+    rate: c_ulong,
+    with_equalizer: bool,
+) -> Result<Instance, Box<dyn std::error::Error>> {
+    if u32::try_from(rate)? != LEVIATHAN_STEREO_SAMPLE_RATE {
+        return Err(io::Error::other("Leviathan stereo playback requires 48 kHz").into());
+    }
+    let value = std::env::var("RAZINUX_LEVIATHAN_DIALOGUE_LEVEL")?;
+    let level = if value == "off" {
+        None
+    } else {
+        Some(value.parse::<u8>()?)
+    };
+    let mut processor = LeviathanStereoProcessor::new(level)?;
+    if with_equalizer {
+        let configuration = read_local_file(
+            "RAZINUX_LEVIATHAN_REFERENCE_FILE",
+            LEVIATHAN_CONFIGURATION_BYTES,
+        )?;
+        let table = LeviathanEqConfig::from_reference_json(&configuration)?;
+        let gains = read_local_file("RAZINUX_LEVIATHAN_GAINS_FILE", GAINS_LIMIT)?;
+        let gains_db: [f32; GAINS] = serde_json::from_slice(&gains)?;
+        processor = processor.with_equalizer(&table, gains_db)?;
+    }
+    Ok(Instance {
+        processor: StereoProcessor::Leviathan(Box::new(processor)),
+        input: [None; 2],
+        output: [None; 2],
+    })
+}
+
+unsafe extern "C" fn instantiate(descriptor: *const Descriptor, rate: c_ulong) -> Handle {
+    let (result, name) = if ptr::eq(descriptor, &LEVIATHAN_DESCRIPTOR) {
+        (prepare_leviathan(rate, false), "Leviathan stereo")
+    } else if ptr::eq(descriptor, &LEVIATHAN_EQ_DESCRIPTOR) {
+        (prepare_leviathan(rate, true), "Leviathan stereo EQ")
+    } else if ptr::eq(descriptor, &BLACKSHARK_DESCRIPTOR) {
+        (prepare_blackshark(rate), "BlackShark EQ")
+    } else {
+        return ptr::null_mut();
+    };
+    match result {
         Ok(instance) => Box::into_raw(Box::new(instance)).cast(),
         Err(error) => {
             // Instantiation runs outside the audio callback.
             use std::io::Write;
-            let _ = writeln!(io::stderr().lock(), "Razinux BlackShark EQ: {error}");
+            let _ = writeln!(io::stderr().lock(), "Razinux {name}: {error}");
             ptr::null_mut()
         }
     }
@@ -117,9 +188,7 @@ unsafe extern "C" fn connect_port(handle: Handle, port: c_ulong, data: Port) {
 
 unsafe extern "C" fn activate(handle: Handle) {
     let instance = unsafe { &mut *handle.cast::<Instance>() };
-    for channel in &mut instance.eq {
-        channel.reset();
-    }
+    instance.processor.reset();
 }
 
 unsafe extern "C" fn run(handle: Handle, frames: c_ulong) {
@@ -129,15 +198,15 @@ unsafe extern "C" fn run(handle: Handle, frames: c_ulong) {
     else {
         return;
     };
-    let [left, right] = &mut instance.eq;
     for index in 0..frames as usize {
         // The host may reuse input buffers for output. Read both before writing
         // without creating aliased Rust references into those buffers.
         let l_sample = unsafe { left_in.as_ptr().add(index).read() };
         let r_sample = unsafe { right_in.as_ptr().add(index).read() };
+        let [left, right] = instance.processor.frame([l_sample, r_sample]);
         unsafe {
-            left_out.as_ptr().add(index).write(left.sample(l_sample));
-            right_out.as_ptr().add(index).write(right.sample(r_sample));
+            left_out.as_ptr().add(index).write(left);
+            right_out.as_ptr().add(index).write(right);
         }
     }
 }
@@ -163,7 +232,7 @@ static PORT_RANGES: [PortRange; 4] = [const {
         high: 0.0,
     }
 }; 4];
-static DESCRIPTOR: Descriptor = Descriptor {
+static BLACKSHARK_DESCRIPTOR: Descriptor = Descriptor {
     id: 8_320_011,
     label: c"razinux_blackshark_eq".as_ptr(),
     properties: 0,
@@ -185,7 +254,41 @@ static DESCRIPTOR: Descriptor = Descriptor {
     cleanup,
 };
 
+static LEVIATHAN_DESCRIPTOR: Descriptor = Descriptor {
+    id: 8_320_012,
+    label: c"razinux_leviathan_stereo".as_ptr(),
+    properties: 0,
+    name: c"Razinux Leviathan stereo centre focus".as_ptr(),
+    maker: c"Razinux".as_ptr(),
+    copyright: c"MIT".as_ptr(),
+    port_count: 4,
+    port_flags: [AUDIO_INPUT, AUDIO_INPUT, AUDIO_OUTPUT, AUDIO_OUTPUT].as_ptr(),
+    port_names: PORT_NAMES.0.as_ptr(),
+    port_ranges: PORT_RANGES.as_ptr(),
+    implementation_data: ptr::null_mut(),
+    instantiate,
+    connect_port,
+    activate: Some(activate),
+    run,
+    run_adding: None,
+    set_run_adding_gain: None,
+    deactivate: None,
+    cleanup,
+};
+
+static LEVIATHAN_EQ_DESCRIPTOR: Descriptor = Descriptor {
+    id: 8_320_013,
+    label: c"razinux_leviathan_stereo_eq".as_ptr(),
+    name: c"Razinux Leviathan stereo EQ and centre focus".as_ptr(),
+    ..LEVIATHAN_DESCRIPTOR
+};
+
 #[unsafe(no_mangle)]
 pub extern "C" fn ladspa_descriptor(index: c_ulong) -> *const Descriptor {
-    if index == 0 { &DESCRIPTOR } else { ptr::null() }
+    match index {
+        0 => &BLACKSHARK_DESCRIPTOR,
+        1 => &LEVIATHAN_DESCRIPTOR,
+        2 => &LEVIATHAN_EQ_DESCRIPTOR,
+        _ => ptr::null(),
+    }
 }
