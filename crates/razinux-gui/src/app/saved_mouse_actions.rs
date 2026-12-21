@@ -10,15 +10,13 @@ use crate::ui::{
     state::{DeviceSection, DockState, Route},
 };
 use eframe::egui::{Id, Pos2, Rect, Ui, Vec2};
-#[cfg(feature = "naga-lighting-editor")]
-use razinux_core::inventory::UsbConnectionId;
 use razinux_core::{
     ProfileId,
     device::DeviceId,
-    inventory::UsbConnection,
+    inventory::{InventoryPhase, UsbConnection, UsbConnectionId},
     settings::Sensor,
     workspace::{
-        SavedBrightnessSlider, SavedMouseLighting, SavedMousePerformance,
+        ProfileBundle, SavedBrightnessSlider, SavedMouseLighting, SavedMousePerformance,
         SavedMousePerformanceLimits, SavedMousePerformanceSettings, SavedMouseScrollWheel,
         SavedNagaV2Wheel, Workspace, WorkspaceEdit,
     },
@@ -230,7 +228,100 @@ impl PerformanceDraft {
     }
 }
 
+#[derive(Debug, PartialEq, Eq)]
+enum GearMouseTarget {
+    Existing(Route),
+    New,
+    Choose,
+}
+
+fn gear_mouse_target(workspace: &Workspace, product: u32) -> GearMouseTarget {
+    use crate::ui::screens::profiles::{saved_mouse_choices, saved_mouse_route};
+    let matches: Vec<_> = workspace
+        .profiles
+        .iter()
+        .flat_map(|profile| {
+            saved_mouse_choices(profile)
+                .into_iter()
+                .filter(move |(device, _)| {
+                    profile
+                        .imported_mice
+                        .get(device)
+                        .is_some_and(|mouse| mouse.matches_stock_product(product))
+                })
+                .map(move |(device, _)| (profile.id, saved_mouse_route(profile, device)))
+        })
+        .collect();
+    let active: Vec<_> = matches
+        .iter()
+        .copied()
+        .filter(|(profile, _)| Some(*profile) == workspace.active_profile)
+        .collect();
+    match (active.as_slice(), matches.as_slice()) {
+        ([(_, route)], _) | ([], [(_, route)]) => GearMouseTarget::Existing(*route),
+        ([], []) => GearMouseTarget::New,
+        _ => GearMouseTarget::Choose,
+    }
+}
+
 impl DesktopApp {
+    pub(super) fn open_mouse_from_gear(&mut self, handle: UsbConnectionId) {
+        use crate::ui::screens::profiles::{Dialog, ProfileSource, Tab};
+        use crate::ui::state::{NoticeKind, RailPage};
+        let Some((product, name)) = self
+            .backend
+            .inventory()
+            .filter(|view| view.status.phase == InventoryPhase::Ready)
+            .and_then(|view| view.usb_connections().ok())
+            .and_then(|connections| {
+                connections
+                    .into_iter()
+                    .find(|connection| connection.handle == handle)
+            })
+            .filter(|connection| !connection.supports_mouse_dpi_read())
+            .and_then(|connection| {
+                ProfileBundle::mouse_stock_for_usb(
+                    connection.parent.vendor_id,
+                    connection.parent.product_id,
+                )
+            })
+        else {
+            return;
+        };
+        match gear_mouse_target(&self.workspace, product) {
+            GearMouseTarget::Existing(route) => self.navigate(route),
+            target => {
+                let route = Route::Page(RailPage::Profiles);
+                self.navigate(route);
+                if self.route != route {
+                    return;
+                }
+                self.profile_pages.tab = Tab::Profiles;
+                if target == GearMouseTarget::New {
+                    let source = match product {
+                        153 => ProfileSource::BasiliskV3Defaults,
+                        175 => ProfileSource::CobraProDefaults,
+                        182 => ProfileSource::DeathAdderV3ProDefaults,
+                        194 => ProfileSource::DeathAdderV3ProHyperPollingDefaults,
+                        _ => ProfileSource::MouseDefaults(product),
+                    };
+                    self.profile_pages.open(Dialog::New {
+                        name: format!("{name} profile"),
+                        description: String::new(),
+                        source,
+                    });
+                } else {
+                    self.notices.push(
+                        NoticeKind::Information,
+                        "Choose a saved profile".into(),
+                        format!("Several saved profiles match {name}. Choose the profile to edit."),
+                        self.started.elapsed().as_millis() as u64,
+                    );
+                }
+            }
+        }
+    }
+
     pub(super) fn gear_saved_mouse_target(
         &self,
         connection: &UsbConnection,
@@ -697,5 +788,58 @@ impl DesktopApp {
             }
             _ => {}
         }
+    }
+}
+
+#[cfg(test)]
+mod gear_mouse_tests {
+    use super::*;
+    use razinux_core::workspace::ImportConflict;
+
+    #[test]
+    fn gear_selection_respects_catalogue_variants_and_active_profile() {
+        let mut workspace = Workspace::default();
+        assert_eq!(gear_mouse_target(&workspace, 70), GearMouseTarget::New);
+        let other = ProfileBundle::mouse_default_profile("Other Mamba Elite".into(), 108).unwrap();
+        workspace
+            .import_profile(other, ImportConflict::Reject)
+            .unwrap();
+        assert_eq!(gear_mouse_target(&workspace, 70), GearMouseTarget::New);
+        let first = ProfileBundle::mouse_default_profile("First".into(), 70).unwrap();
+        let first_device = *first.profile.imported_mice.keys().next().unwrap();
+        let first_route =
+            crate::ui::screens::profiles::saved_mouse_route(&first.profile, first_device);
+        workspace
+            .import_profile(first, ImportConflict::Reject)
+            .unwrap();
+        assert_eq!(
+            gear_mouse_target(&workspace, 70),
+            GearMouseTarget::Existing(first_route)
+        );
+        let second = ProfileBundle::mouse_default_profile("Second".into(), 70).unwrap();
+        let second_id = second.profile.id;
+        let second_device = *second.profile.imported_mice.keys().next().unwrap();
+        let second_route =
+            crate::ui::screens::profiles::saved_mouse_route(&second.profile, second_device);
+        workspace
+            .import_profile(second, ImportConflict::Reject)
+            .unwrap();
+        workspace.active_profile = None;
+        assert_eq!(gear_mouse_target(&workspace, 70), GearMouseTarget::Choose);
+        workspace.active_profile = Some(second_id);
+        assert_eq!(
+            gear_mouse_target(&workspace, 70),
+            GearMouseTarget::Existing(second_route)
+        );
+        let extra = ProfileBundle::mouse_default_profile("Another entry".into(), 70).unwrap();
+        let profile = workspace
+            .profiles
+            .iter_mut()
+            .find(|profile| profile.id == second_id)
+            .unwrap();
+        profile.imported_mice.extend(extra.profile.imported_mice);
+        profile.mouse_buttons.extend(extra.profile.mouse_buttons);
+        profile.mouse_keys.extend(extra.profile.mouse_keys);
+        assert_eq!(gear_mouse_target(&workspace, 70), GearMouseTarget::Choose);
     }
 }

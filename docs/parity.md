@@ -743,3 +743,5 @@ The [digital keyboard stock configuration study](research/digital-keyboard-stock
 The [measured mouse stock defaults](research/mouse-stock-defaults.md) expose 66 additional mouse catalogue products as direct offline profile creation choices. The existing six specialised mouse presets remain available. Model variants with duplicate names have distinct choices. The existing import mapping limits continue to apply.
 
 [Automatic native readback](research/automatic-native-readback.md) loads observed eligible mouse performance in Gear and available settings on mouse device pages. Receiver firmware is queried automatically for confirmed idle receivers. Optional refresh preserves the manual recovery path. The native hardware-control limits and explicit Apply gates remain as recorded.
+
+[Mouse Gear profile selection](research/mouse-stock-defaults.md#gear-profile-selection) associates 98 recovered USB IDs with 70 measured saved mouse catalogue variants. The saved editors remain local; native controls follow the existing model-specific validation.

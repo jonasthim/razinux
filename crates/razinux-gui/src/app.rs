@@ -403,6 +403,7 @@ impl DesktopApp {
         match action {
             HomeAction::Configure(id) => self.navigate(Route::Device(id, DeviceSection::Overview)),
             HomeAction::ConfigureAudio(parent) => self.open_audio_from_gear(parent),
+            HomeAction::ConfigureSavedMouse(handle) => self.open_mouse_from_gear(handle),
             HomeAction::ConfigureSavedKeyboard(handle) => self.open_keyboard_from_gear(handle),
             HomeAction::OpenPerformance(id) => {
                 #[cfg(feature = "keyboard-onboard-key-write-lab")]

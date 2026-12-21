@@ -563,10 +563,14 @@ fn usb_device(
                     return None;
                 }
                 if !configurable {
-                    ProfileBundle::keyboard_stock_for_usb(
-                        connection.parent.vendor_id,
-                        connection.parent.product_id,
-                    )?;
+                    let vendor = connection.parent.vendor_id;
+                    let product = connection.parent.product_id;
+                    let action = if ProfileBundle::mouse_stock_for_usb(vendor, product).is_some() {
+                        HomeAction::ConfigureSavedMouse(connection.handle)
+                    } else {
+                        ProfileBundle::keyboard_stock_for_usb(vendor, product)?;
+                        HomeAction::ConfigureSavedKeyboard(connection.handle)
+                    };
                     let caption = crate::ui::screens::profiles::EDIT_SAVED_SETTINGS;
                     let (rect, _) = ui.allocate_exact_size(
                         Vec2::new(w::button_width(ui, caption), theme::CONTROL_HEIGHT),
@@ -574,14 +578,14 @@ fn usb_device(
                     );
                     return w::button(
                         ui,
-                        Id::unique(("native-saved-keyboard", connection.handle)),
+                        Id::unique(("native-saved-profile", connection.handle)),
                         rect,
                         caption,
                         w::ButtonKind::Normal,
                         can_read,
                     )
                     .clicked()
-                    .then_some(HomeAction::ConfigureSavedKeyboard(connection.handle));
+                    .then_some(action);
                 }
                 let (rect, _) = ui.allocate_exact_size(
                     Vec2::new(w::button_width(ui, "Configure"), theme::CONTROL_HEIGHT),
