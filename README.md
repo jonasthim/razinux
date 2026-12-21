@@ -54,6 +54,7 @@ The [0.1.152 release](docs/releases/v0.1.152.md) automatically loads available s
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.158](docs/releases/v0.1.158.md) | Open existing saved mouse mat lighting profiles or create a measured preset from Gear. | Seven recovered USB identities; physical application pending. |
 | [0.1.157](docs/releases/v0.1.157.md) | Create, import and edit saved mouse mat lighting in the desktop. | Seven models, 105 original custom effect exports; physical settings remain pending. |
 | [0.1.156](docs/releases/v0.1.156.md) | Import and edit saved lighting for seven mouse mats in the Rust workspace. | 99 original profile exports; desktop editor and hardware application pending. |
 | [0.1.155](docs/releases/v0.1.155.md) | Open existing saved analogue keyboard profiles or create measured defaults directly from Gear for twelve additional models. | 13 recovered USB IDs; physical application follows model-specific validation. |

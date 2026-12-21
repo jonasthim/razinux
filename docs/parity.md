@@ -753,3 +753,7 @@ The [measured mouse stock defaults](research/mouse-stock-defaults.md) expose 66 
 [Mouse mat saved lighting](research/mousemat-saved-lighting.md) maps brightness, toggle and model-scoped quick effects for seven original profile export formats. The Rust import and local workspace edit contracts preserve the Strider stock Wave selection with an unspecified direction. The device transport, firmware application and desktop lighting editor remain in development.
 
 [Mouse mat desktop Lighting](research/mousemat-saved-lighting.md#custom-effects-and-desktop-editing) exposes the seven measured stock presets, local profile imports and edits, including 105 original custom-effect exports. Physical application and direct Gear routing remain pending.
+
+[Mouse mat Gear selection](research/mousemat-saved-lighting.md#gear-profile-selection) associates seven recovered USB identities with the measured stock mat models and their saved Lighting editor. Physical settings remain unverified.
+
+[Mouse mat native brightness investigation](research/mousemat-native-brightness.md) records the current original hardware-enabled task dispatch for seven products through the inert queue and the Firefly driver initialization decompilation. Physical firmware reports and Linux hardware application require further verification.

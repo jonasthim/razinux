@@ -702,3 +702,62 @@ fn gear_groups_observed_audio_with_hid_and_opens_stock_settings_for_the_selected
     shutdown.stop().unwrap();
     worker.join().unwrap().unwrap();
 }
+
+#[test]
+fn a_recognised_mouse_mat_opens_the_saved_lighting_preset_from_gear() {
+    use razinux_core::workspace::SavedMatModel;
+    use razinux_gui::ui::{
+        screens::{
+            home::HomeAction,
+            profiles::{Dialog, ProfileSource},
+        },
+        state::{RailPage, Route},
+    };
+    let mut observation = view(InventoryPhase::Ready, true);
+    // Routing-only catalogue association on the existing synthetic USB fixture.
+    // Interface membership is immaterial to the saved-profile selection.
+    observation.endpoints = usb_endpoints(1, 0x0c05, "Razer Strider Chroma", &[0]);
+    observation.status.endpoints = 1;
+    let mut app = DesktopApp::native(Box::new(Fixed(observation)));
+    let ctx = egui::Context::default();
+    DesktopApp::configure(&ctx);
+    for _ in 0..3 {
+        frame(&ctx, &mut app, vec![]);
+    }
+    let output = frame(&ctx, &mut app, vec![]);
+    let labels = painted_labels(&output);
+    assert!(labels.contains(&"Recognised only"));
+    assert!(labels.contains(&"Edit saved settings"));
+    let handle = UsbConnectionId::from_u128(1);
+    let button = egui::Id::unique(("native-saved-profile", handle));
+    assert!(ctx.read_response(button).is_some());
+    // The pinned inventory fixture intentionally has no live resident. Exercise
+    // the same routed action without granting any native device access.
+    app.home_action(HomeAction::ConfigureSavedMat(handle));
+    assert_eq!(app.route, Route::Page(RailPage::Profiles));
+    assert!(matches!(
+        app.profile_pages.dialog,
+        Some(Dialog::New {
+            source: ProfileSource::MatDefaults(SavedMatModel::StriderChroma),
+            ..
+        })
+    ));
+    for _ in 0..3 {
+        frame(&ctx, &mut app, vec![]);
+    }
+    click(&ctx, &mut app, egui::Id::unique("profile-confirm"));
+    let profile = app.workspace.profiles.last().unwrap();
+    let (&device, mat) = profile.imported_mats.first_key_value().unwrap();
+    assert_eq!(mat.model, SavedMatModel::StriderChroma);
+    assert!(profile.devices.is_empty());
+    let route = Route::SavedMatLighting(profile.id, device);
+    assert_eq!(app.route, route);
+    app.navigate(Route::Page(RailPage::Gear));
+    for _ in 0..3 {
+        frame(&ctx, &mut app, vec![]);
+    }
+    app.home_action(HomeAction::ConfigureSavedMat(handle));
+    assert_eq!(app.route, route);
+    assert_eq!(app.workspace.profiles.len(), 1);
+    assert!(app.profile_application.is_none());
+}

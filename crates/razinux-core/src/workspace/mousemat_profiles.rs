@@ -29,6 +29,15 @@ impl SavedMatModel {
         Self::FireflyV2Pro,
     ];
 
+    /// Select a saved profile model from a recovered direct USB association.
+    pub fn from_usb(vendor: u16, product: u16) -> Option<Self> {
+        let identity = crate::catalogue::reference_usb_model(vendor, product)?;
+        if identity.connection != crate::device::Connection::Usb {
+            return None;
+        }
+        Self::from_product(u32::from(identity.catalogue_product_id))
+    }
+
     pub fn from_product(product: u32) -> Option<Self> {
         match product {
             3072 => Some(Self::FireflyHardEdition),
@@ -143,5 +152,31 @@ impl ProfileBundle {
         let mut bundle = Self::empty(name);
         bundle.profile.imported_mats.insert(DeviceId::new_v4(), mat);
         bundle
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn original_catalogue_associates_exactly_seven_usb_mouse_mat_stock_models() {
+        let identities = [
+            (0x0c00, SavedMatModel::FireflyHardEdition),
+            (0x0c01, SavedMatModel::GoliathusChroma),
+            (0x0c02, SavedMatModel::GoliathusExtendedChroma),
+            (0x0c04, SavedMatModel::FireflyV2),
+            (0x0c05, SavedMatModel::StriderChroma),
+            (0x0c06, SavedMatModel::GoliathusChroma3Xl),
+            (0x0c08, SavedMatModel::FireflyV2Pro),
+        ];
+        assert_eq!(identities.len(), SavedMatModel::ALL.len());
+        for (raw, model) in identities {
+            assert_eq!(SavedMatModel::from_usb(0x1532, raw), Some(model));
+            assert_eq!(SavedMatModel::from_usb(0x046d, raw), None);
+        }
+        for raw in [0x0c03, 0x0c07, 0x008f, 0xffff] {
+            assert_eq!(SavedMatModel::from_usb(0x1532, raw), None);
+        }
     }
 }

@@ -134,3 +134,28 @@ selection and verified the stored workspace after restarting the resident.
 The receipt SHA-256 is `0fdc38c410ac9c6233fdf4b32ce3dc30a5d30e03ef9f810f8e51e6c684047e9b`.
 The original handoff supplies no mouse mat artwork; the shared stage displays
 its saved-settings and unavailable-preview caption.
+
+## Gear profile selection
+
+The [recovered USB identity classifier](device-catalog.md#recovered-usb-model-classification)
+associates the following seven direct USB product IDs with their original
+catalogue products. Gear checks the observed connection handle again before
+selecting a unique active or saved profile, or opening the measured stock
+preset in New profile. The selection refers to a local profile. No device
+setting is applied through the Gear connection.
+
+| USB product ID | Catalogue product | Model |
+| --- | --- | --- |
+| `0c00` | 3072 | Firefly Hard Edition |
+| `0c01` | 3073 | Goliathus Chroma |
+| `0c02` | 3074 | Goliathus Extended Chroma |
+| `0c04` | 3076 | Firefly V2 |
+| `0c05` | 3077 | Strider Chroma |
+| `0c06` | 3078 | Goliathus Chroma 3XL |
+| `0c08` | 3080 | Firefly V2 Pro |
+
+The local formatting, Clippy and workspace tests passed. An isolated 1280 × 800
+X11 trial with a synthetic catalogue USB observation opened the Strider stock
+preset from Gear, edited and saved the Wave direction, reopened that same
+saved profile from Gear and verified persistence after restarting the resident.
+The trial used no physical device. Receipt SHA-256 `811488acc025a404b7f3f734169cde56862af3bf80125eb1c5ceea924c741cb0`.

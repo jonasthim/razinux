@@ -3200,3 +3200,37 @@ fn saved_strider_wave_and_brightness_keep_the_unconfigured_draft_until_save() {
     assert_eq!(app.workspace, wanted);
     assert!(app.profile_application.is_none());
 }
+
+#[test]
+fn synapse_mouse_mat_import_previews_the_profile_and_opens_saved_settings() {
+    use razinux_core::workspace::{SavedMatEffect, SavedMatModel};
+    let ctx = context();
+    let mut app = app();
+    let source = Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../razinux/tests/fixtures/mousemat/stock-3077.synapse4");
+    let original = app.workspace.clone();
+    load_synapse_file(&ctx, &mut app, &source);
+    assert!(app.profile_pages.error.is_none());
+    assert!(
+        matches!(&app.profile_pages.dialog, Some(Dialog::Import { bundle: Some(bundle), .. }) if bundle.profile.imported_mats.len() == 1)
+    );
+    assert_eq!(app.workspace, original);
+    assert!(
+        warm(&ctx, &mut app)
+            .iter()
+            .any(|label| label == "Razer Strider Chroma")
+    );
+    activate(&ctx, &mut app, Id::unique("profile-confirm"));
+    let profile = app.workspace.profiles.last().unwrap();
+    let (&device, mat) = profile.imported_mats.first_key_value().unwrap();
+    assert_eq!(mat.model, SavedMatModel::StriderChroma);
+    assert_eq!(mat.brightness.percent, 66);
+    assert_eq!(mat.quick_effect, SavedMatEffect::UnconfiguredWave);
+    assert!(profile.devices.is_empty());
+    app.navigate(Route::SavedMatLighting(profile.id, device));
+    assert!(
+        warm(&ctx, &mut app)
+            .iter()
+            .any(|label| label.contains("Direction unspecified"))
+    );
+}
