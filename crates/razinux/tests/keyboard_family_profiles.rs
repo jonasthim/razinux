@@ -532,7 +532,7 @@ fn saved_keyboard_brightness_preserves_other_saved_settings_and_rejects_stale_ed
         515, 521, 529, 534, 542, 545, 551, 552, 554, 556, 567, 575, 577, 579, 591, 592, 593, 590,
         600, 602, 605, 606, 619, 620, 647, 655, 658, 659, 661, 664, 675, 677, 678, 660, 673, 674,
         689, 2596, 565, 585, 574, 2595, 599, 617, 631, 654, 697, 717, 653, 716, 724, 727, 691, 739,
-        752, 719, 720, 721, 728, 740, 741, 742, 746, 756,
+        752, 719, 720, 721, 728, 740, 741, 742, 746, 756, 614, 679,
     ] {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!(
             "tests/fixtures/keyboard-family-brightness-{product}.synapse4"
@@ -696,7 +696,7 @@ fn saved_keyboard_effects_match_all_measured_original_exports() {
     for product in [
         515, 521, 529, 534, 542, 545, 551, 552, 554, 556, 577, 579, 590, 600, 602, 605, 606, 619,
         620, 647, 655, 658, 659, 661, 664, 675, 677, 678, 673, 689, 2596, 574, 2595, 599, 617, 697,
-        653, 716, 724, 727, 691, 739, 752, 719, 720, 721, 728, 740, 741, 742, 746, 756,
+        653, 716, 724, 727, 691, 739, 752, 719, 720, 721, 728, 740, 741, 742, 746, 756, 614, 679,
     ] {
         let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join(format!(
             "tests/fixtures/keyboard-family-effects-{product}.json"
@@ -704,7 +704,9 @@ fn saved_keyboard_effects_match_all_measured_original_exports() {
         let records: Vec<serde_json::Value> =
             serde_json::from_slice(&std::fs::read(path).unwrap()).unwrap();
         let mut expected = expected.clone();
-        if razinux_core::workspace::AnalogKeyboardModel::from_product(product).is_some() {
+        let has_radiate = razinux_core::workspace::AnalogKeyboardModel::from_product(product)
+            .is_some_and(|model| model.saved_effect_limits().kinds.contains(&Kind::Radiate));
+        if has_radiate {
             expected.insert(4, limits.default_effect(Kind::Radiate));
             expected.splice(
                 15..15,
@@ -734,15 +736,7 @@ fn saved_keyboard_effects_match_all_measured_original_exports() {
                 product,
             )
         };
-        let initial = decode(
-            &records[if razinux_core::workspace::AnalogKeyboardModel::from_product(product)
-                .is_some()
-            {
-                7
-            } else {
-                6
-            }],
-        );
+        let initial = decode(&records[if has_radiate { 7 } else { 6 }]);
         let (&device, original) = initial
             .profile
             .imported_keyboards
@@ -792,7 +786,7 @@ fn saved_keyboard_effects_match_all_measured_original_exports() {
                 direction: Wave::Clockwise,
             },
         ];
-        if razinux_core::workspace::AnalogKeyboardModel::from_product(product).is_none() {
+        if !has_radiate {
             invalid_effects.push(Effect::Radiate {
                 color: custom,
                 gradient: true,

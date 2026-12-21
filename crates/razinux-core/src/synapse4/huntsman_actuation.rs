@@ -7,9 +7,9 @@ use super::{
     saved_game_mode,
 };
 use crate::workspace::{
-    ActuationPair, AnalogKeyboardModel, ImportedKeyboardProfile, ProfileBundle, SavedEffectLimits,
-    SavedKeyActuation, SavedKeyboardAction, SavedKeyboardActuation, SavedKeyboardLayer,
-    SavedRapidTrigger, SavedSnapTap, SavedSnapTapMode,
+    ActuationPair, AnalogKeyboardModel, ImportedKeyboardProfile, ProfileBundle, SavedKeyActuation,
+    SavedKeyboardAction, SavedKeyboardActuation, SavedKeyboardLayer, SavedRapidTrigger,
+    SavedSnapTap, SavedSnapTapMode,
 };
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
@@ -146,7 +146,6 @@ impl Synapse4File {
                 keys.push(key);
             }
         }
-        let mapped_lighting = family.supports_saved_lighting();
         let mut keyboard = ImportedKeyboardProfile::HuntsmanV3Pro {
             family,
             actuation: SavedKeyboardActuation {
@@ -155,14 +154,8 @@ impl Synapse4File {
                 keys,
             },
             snap_tap,
-            brightness: if mapped_lighting {
-                profile_brightness(payload, "brightness")?
-            } else {
-                None
-            },
-            quick_effect: mapped_lighting
-                .then(|| profile_effect_for(payload, SavedEffectLimits::HUNTSMAN_V3_PRO))
-                .flatten(),
+            brightness: profile_brightness(payload, "brightness")?,
+            quick_effect: profile_effect_for(payload, family.saved_effect_limits()),
             game_mode: family
                 .supports_saved_game_mode()
                 .then(|| payload.get("gamingMode").and_then(saved_game_mode))

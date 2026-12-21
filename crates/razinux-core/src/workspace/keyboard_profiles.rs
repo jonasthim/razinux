@@ -585,8 +585,11 @@ impl AnalogKeyboardModel {
         !self.is_legacy_analog()
     }
 
-    pub fn supports_saved_lighting(self) -> bool {
-        !matches!(self, Self::HuntsmanV2Analog | Self::HuntsmanV3ProTenkeyless)
+    pub fn saved_effect_limits(self) -> SavedEffectLimits {
+        match self {
+            Self::HuntsmanV2Analog => SavedEffectLimits::DIGITAL_KEYBOARD,
+            _ => SavedEffectLimits::HUNTSMAN_V3_PRO,
+        }
     }
 
     pub fn supports_global_game_mode(self) -> bool {
@@ -765,10 +768,7 @@ impl ImportedKeyboardProfile {
 
     pub fn saved_effect_limits(&self) -> SavedEffectLimits {
         match self {
-            Self::HuntsmanV3Pro { family, .. } if family.supports_saved_lighting() => {
-                SavedEffectLimits::HUNTSMAN_V3_PRO
-            }
-            Self::HuntsmanV3Pro { .. } => SavedEffectLimits::new(&[], &[]),
+            Self::HuntsmanV3Pro { family, .. } => family.saved_effect_limits(),
             Self::BlackWidowV4 { .. } => SavedEffectLimits::DIGITAL_KEYBOARD,
             Self::Digital { family, .. } => family.saved_effect_limits(),
         }
@@ -848,13 +848,12 @@ impl ImportedKeyboardProfile {
     }
 
     pub(super) fn validate(&self) -> Result<(), WorkspaceError> {
-        if self.analog_family().is_some_and(|family| {
-            (!family.supports_saved_lighting()
-                && (self.brightness().is_some() || self.quick_effect().is_some()))
-                || (!family.supports_saved_game_mode() && self.game_mode().is_some())
-        }) {
+        if self
+            .analog_family()
+            .is_some_and(|family| !family.supports_saved_game_mode() && self.game_mode().is_some())
+        {
             return Err(WorkspaceError::Invalid(
-                "Saved keyboard lighting or Game mode is unavailable for this model".into(),
+                "Saved Game mode is unavailable for this model".into(),
             ));
         }
         if self

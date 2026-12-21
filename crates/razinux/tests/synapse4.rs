@@ -8550,14 +8550,8 @@ fn modern_huntsman_saved_profiles_preserve_model_and_measured_settings() {
         assert_eq!(keyboard.analog_family(), Some(expected));
         assert_eq!(keyboard.name(), expected.name());
         assert_eq!(expected.input_usages().len(), key_count);
-        assert_eq!(
-            keyboard.brightness().is_some(),
-            expected.supports_saved_lighting()
-        );
-        assert_eq!(
-            keyboard.quick_effect().is_some(),
-            expected.supports_saved_lighting()
-        );
+        assert!(keyboard.brightness().is_some());
+        assert!(keyboard.quick_effect().is_some());
         assert!(keyboard.game_mode().is_some());
         let ImportedKeyboardProfile::HuntsmanV3Pro {
             actuation,
@@ -8921,7 +8915,7 @@ fn legacy_analogue_game_mode_import_and_edits_follow_reference_callbacks() {
             .next()
             .unwrap();
         assert_eq!(profile.analog_family(), Some(family));
-        assert!(profile.brightness().is_none());
+        assert!(profile.brightness().is_some());
         let original = profile.game_mode().unwrap();
         assert_eq!(original.state, SavedGameModeState::InGame);
         assert_eq!(original.focus_only, Some(true));
