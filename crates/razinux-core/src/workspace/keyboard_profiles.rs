@@ -418,6 +418,7 @@ pub enum AnalogKeyboardModel {
     HuntsmanV3Pro8Khz,
     HuntsmanSignatureEdition,
     HuntsmanV3ProTenkeyless8Khz,
+    HuntsmanV3ProLowProfileTenkeyless8Khz,
     HuntsmanV3ProMini8Khz,
     HuntsmanV3HeMagneticMini,
     HuntsmanV3Tenkeyless8Khz,
@@ -433,6 +434,7 @@ impl AnalogKeyboardModel {
             719 => Some(Self::HuntsmanV3Pro8Khz),
             728 => Some(Self::HuntsmanSignatureEdition),
             720 => Some(Self::HuntsmanV3ProTenkeyless8Khz),
+            742 => Some(Self::HuntsmanV3ProLowProfileTenkeyless8Khz),
             721 => Some(Self::HuntsmanV3ProMini8Khz),
             740 => Some(Self::HuntsmanV3HeMagneticMini),
             741 => Some(Self::HuntsmanV3Tenkeyless8Khz),
@@ -450,6 +452,9 @@ impl AnalogKeyboardModel {
             Self::HuntsmanSignatureEdition => "Razer Huntsman Signature Edition",
             Self::HuntsmanV3ProTenkeyless8Khz => "Razer Huntsman V3 Pro Tenkeyless 8KHz",
             Self::HuntsmanV3ProMini8Khz => "Razer Huntsman V3 Pro Mini 8KHz",
+            Self::HuntsmanV3ProLowProfileTenkeyless8Khz => {
+                "Razer Huntsman V3 Pro Low-Profile Tenkeyless 8KHz"
+            }
             Self::HuntsmanV3HeMagneticMini => "Razer Huntsman V3 HE Magnetic Mini 65% 8KHz",
             Self::HuntsmanV3Tenkeyless8Khz => "Razer Huntsman V3 Tenkeyless 8KHz",
             Self::HuntsmanV3HeMagneticTenkeyless => "Razer Huntsman V3 HE Magnetic Tenkeyless 8KHz",
@@ -466,6 +471,7 @@ impl AnalogKeyboardModel {
             Self::HuntsmanV3Pro | Self::HuntsmanV3Pro8Khz => FULL_SIZE_DIGITAL_INPUTS,
             Self::HuntsmanSignatureEdition
             | Self::HuntsmanV3ProTenkeyless
+            | Self::HuntsmanV3ProLowProfileTenkeyless8Khz
             | Self::HuntsmanV3ProTenkeyless8Khz => TENKEYLESS_WITHOUT_SYSTEM_KEYS_INPUTS,
             Self::HuntsmanV3ProMini8Khz => HUNTSMAN_MINI_DIGITAL_INPUTS,
             Self::HuntsmanV3HeMagneticMini => MINI_DIGITAL_INPUTS,
@@ -473,6 +479,34 @@ impl AnalogKeyboardModel {
             Self::HuntsmanV3Tenkeyless8Khz | Self::HuntsmanV3HeMagneticTenkeyless => {
                 TENKEYLESS_DIGITAL_INPUTS
             }
+        }
+    }
+
+    fn is_low_profile(self) -> bool {
+        self == Self::HuntsmanV3ProLowProfileTenkeyless8Khz
+    }
+
+    fn maximum_actuation_step(self) -> u16 {
+        if self.is_low_profile() {
+            28
+        } else {
+            HUNTSMAN_MAX_STEP
+        }
+    }
+
+    fn minimum_secondary_step(self) -> u16 {
+        if self.is_low_profile() {
+            13
+        } else {
+            HUNTSMAN_MIN_SECONDARY_STEP
+        }
+    }
+
+    fn default_deeper_threshold(self) -> ActuationPair<u16> {
+        if self.is_low_profile() {
+            huntsman_saved_threshold(28 * HUNTSMAN_ACTUATION_STEP)
+        } else {
+            HUNTSMAN_DEFAULT_DEEPER_THRESHOLD
         }
     }
 
@@ -764,6 +798,20 @@ impl ImportedKeyboardProfile {
                 {
                     return Err(WorkspaceError::Invalid(
                         "Saved analogue key is unavailable for this model".into(),
+                    ));
+                }
+                if family.is_low_profile()
+                    && actuation
+                        .keys
+                        .iter()
+                        .flat_map(|key| key.thresholds.iter().flatten())
+                        .any(|pair| {
+                            let maximum = family.maximum_actuation_step() * HUNTSMAN_ACTUATION_STEP;
+                            pair.actuation > maximum || pair.release > maximum
+                        })
+                {
+                    return Err(WorkspaceError::Invalid(
+                        "Saved low-profile actuation exceeds its measured range".into(),
                     ));
                 }
                 if snap_tap.as_ref().is_some_and(|settings| {
@@ -1121,8 +1169,16 @@ pub enum SavedHuntsmanKeyEdit {
 
 impl SavedHuntsmanKeyEdit {
     pub fn apply(&self, keys: &mut Vec<SavedKeyActuation>) -> Result<(), WorkspaceError> {
+        self.apply_for(AnalogKeyboardModel::HuntsmanV3Pro, keys)
+    }
+
+    pub fn apply_for(
+        &self,
+        family: AnalogKeyboardModel,
+        keys: &mut Vec<SavedKeyActuation>,
+    ) -> Result<(), WorkspaceError> {
         match self {
-            Self::Stage(edit) => edit.apply(keys),
+            Self::Stage(edit) => edit.apply_for(family, keys),
             Self::RapidTrigger(edit) => edit.apply(keys),
             Self::SyncRapidTrigger(edit) => edit.apply(keys),
         }
@@ -1358,7 +1414,6 @@ const HUNTSMAN_DEFAULT_THRESHOLD: ActuationPair<u16> = ActuationPair {
 // Product 678 uses one raw step per 0.1 mm. Its standard secondary
 // editor initialises the actuation at 3.6 mm and saves one step of hysteresis.
 const HUNTSMAN_ACTUATION_STEP: u16 = 1638;
-const HUNTSMAN_MAX_SECONDARY_FIRST_STEP: u32 = 30;
 const HUNTSMAN_MIN_STEP: u16 = 1;
 const HUNTSMAN_MAX_STEP: u16 = 40;
 const HUNTSMAN_STAGE_GAP_STEPS: u16 = 10;
@@ -1376,6 +1431,7 @@ pub struct SavedActuationControl {
     first: u16,
     deeper: Option<u16>,
     implicit_primary: bool,
+    low_profile: bool,
 }
 
 impl SavedActuationControl {
@@ -1384,8 +1440,11 @@ impl SavedActuationControl {
         if self.stage == 0 {
             let deeper = self.deeper.map(|make| {
                 if huntsman_slider_step(make).saturating_sub(tenths) < HUNTSMAN_STAGE_GAP_STEPS {
-                    (tenths + HUNTSMAN_STAGE_GAP_STEPS).min(HUNTSMAN_MAX_STEP)
-                        * HUNTSMAN_ACTUATION_STEP
+                    if self.low_profile && tenths + HUNTSMAN_STAGE_GAP_STEPS > self.max {
+                        make
+                    } else {
+                        (tenths + HUNTSMAN_STAGE_GAP_STEPS).min(self.max) * HUNTSMAN_ACTUATION_STEP
+                    }
                 } else {
                     make
                 }
@@ -1422,9 +1481,26 @@ impl SavedStageEdit {
         layer: SavedKeyboardLayer,
         stage: usize,
     ) -> Option<SavedActuationControl> {
+        Self::actuation_control_for(
+            AnalogKeyboardModel::HuntsmanV3Pro,
+            keys,
+            input,
+            layer,
+            stage,
+        )
+    }
+
+    pub fn actuation_control_for(
+        family: AnalogKeyboardModel,
+        keys: &[SavedKeyActuation],
+        input: &str,
+        layer: SavedKeyboardLayer,
+        stage: usize,
+    ) -> Option<SavedActuationControl> {
         let lookup = |layer| huntsman_row_index(keys, input, layer).map(|pos| &keys[pos]);
         let current = lookup(layer);
         if crate::synapse4::saved_keyboard_usage(input).is_none()
+            || !family.admits_input(input)
             || current.is_some_and(|row| !row.has_two_thresholds())
             || lookup(layer.other_layer()).is_some_and(|row| !row.has_two_thresholds())
         {
@@ -1441,16 +1517,26 @@ impl SavedStageEdit {
         });
         let (raw, min) = match stage {
             0 => (first, HUNTSMAN_MIN_STEP),
-            1 if u32::from(huntsman_slider_step(first)) <= HUNTSMAN_MAX_SECONDARY_FIRST_STEP => {
-                (deeper?, HUNTSMAN_MIN_SECONDARY_STEP)
+            1 if huntsman_slider_step(first)
+                <= family.maximum_actuation_step() - HUNTSMAN_STAGE_GAP_STEPS =>
+            {
+                let deeper = deeper?;
+                if family.is_low_profile()
+                    && huntsman_slider_step(deeper).saturating_sub(huntsman_slider_step(first))
+                        < HUNTSMAN_STAGE_GAP_STEPS
+                {
+                    return None;
+                }
+                (deeper, family.minimum_secondary_step())
             }
             _ => return None,
         };
         Some(SavedActuationControl {
             tenths: huntsman_slider_step(raw),
             min,
-            max: HUNTSMAN_MAX_STEP,
+            max: family.maximum_actuation_step(),
             stage,
+            low_profile: family.is_low_profile(),
             first,
             deeper,
             implicit_primary: current.is_none_or(|row| {
@@ -1467,7 +1553,25 @@ impl SavedStageEdit {
         stage: usize,
         tenths: u16,
     ) -> Option<Self> {
-        let control = Self::actuation_control(keys, input, layer, stage)?;
+        Self::set_actuation_for(
+            AnalogKeyboardModel::HuntsmanV3Pro,
+            keys,
+            input,
+            layer,
+            stage,
+            tenths,
+        )
+    }
+
+    pub fn set_actuation_for(
+        family: AnalogKeyboardModel,
+        keys: &[SavedKeyActuation],
+        input: &str,
+        layer: SavedKeyboardLayer,
+        stage: usize,
+        tenths: u16,
+    ) -> Option<Self> {
+        let control = Self::actuation_control_for(family, keys, input, layer, stage)?;
         if !(control.min..=control.max).contains(&tenths) || tenths == control.tenths {
             return None;
         }
@@ -1551,6 +1655,15 @@ impl SavedStageEdit {
         input: &str,
         layer: SavedKeyboardLayer,
     ) -> Option<SavedDeeperEffects> {
+        Self::deeper_assignment_effects_for(AnalogKeyboardModel::HuntsmanV3Pro, keys, input, layer)
+    }
+
+    pub fn deeper_assignment_effects_for(
+        family: AnalogKeyboardModel,
+        keys: &[SavedKeyActuation],
+        input: &str,
+        layer: SavedKeyboardLayer,
+    ) -> Option<SavedDeeperEffects> {
         let current = &keys[huntsman_row_index(keys, input, layer)?];
         let other = huntsman_row_index(keys, input, layer.other_layer()).map(|pos| &keys[pos]);
         let [Some(first), Some(_)] = current.thresholds.as_slice() else {
@@ -1562,15 +1675,16 @@ impl SavedStageEdit {
             .first()
             .is_some_and(Option::is_some);
         let rapid = current.rapid_trigger.is_some();
-        let first_step = u32::from(huntsman_slider_step(first.actuation));
+        let first_step = huntsman_slider_step(first.actuation);
         if crate::synapse4::saved_keyboard_usage(input).is_none()
+            || !family.admits_input(input)
             || first.actuation < HUNTSMAN_ACTUATION_STEP
             || current
                 .stage_assignments
                 .get(1)
                 .is_some_and(Option::is_some)
             || !(explicit || custom || rapid)
-            || first_step > HUNTSMAN_MAX_SECONDARY_FIRST_STEP
+            || first_step > family.maximum_actuation_step() - HUNTSMAN_STAGE_GAP_STEPS
             || other.is_some_and(|row| !row.has_two_thresholds())
         {
             return None;
@@ -1587,10 +1701,26 @@ impl SavedStageEdit {
         layer: SavedKeyboardLayer,
         action: SavedKeyboardAction,
     ) -> Option<Self> {
+        Self::assign_deeper_for(
+            AnalogKeyboardModel::HuntsmanV3Pro,
+            keys,
+            input,
+            layer,
+            action,
+        )
+    }
+
+    pub fn assign_deeper_for(
+        family: AnalogKeyboardModel,
+        keys: &[SavedKeyActuation],
+        input: &str,
+        layer: SavedKeyboardLayer,
+        action: SavedKeyboardAction,
+    ) -> Option<Self> {
         if matches!(action, SavedKeyboardAction::Macro { .. }) {
             return None;
         }
-        Self::deeper_assignment_effects(keys, input, layer)?;
+        Self::deeper_assignment_effects_for(family, keys, input, layer)?;
         Some(Self {
             input_id: input.into(),
             layer,
@@ -1639,6 +1769,14 @@ impl SavedStageEdit {
     }
 
     pub fn apply(&self, keys: &mut Vec<SavedKeyActuation>) -> Result<(), WorkspaceError> {
+        self.apply_for(AnalogKeyboardModel::HuntsmanV3Pro, keys)
+    }
+
+    pub fn apply_for(
+        &self,
+        family: AnalogKeyboardModel,
+        keys: &mut Vec<SavedKeyActuation>,
+    ) -> Result<(), WorkspaceError> {
         let unsupported = || WorkspaceError::Invalid("Unsupported saved stage edit".into());
         if self.stage > 1 {
             return Err(unsupported());
@@ -1659,13 +1797,13 @@ impl SavedStageEdit {
                     && self.expected.is_none()
                     && !matches!(action, SavedKeyboardAction::Macro { .. }) =>
             {
-                return self.apply_deeper_assignment(keys, action, context);
+                return self.apply_deeper_assignment(family, keys, action, context);
             }
             SavedStageChange::RemoveImplicitDeeper(context) if self.stage == 1 => {
                 return self.apply_implicit_removal(keys, context);
             }
             SavedStageChange::SetActuation { tenths, context } => {
-                return self.apply_actuation(keys, *tenths, context);
+                return self.apply_actuation(family, keys, *tenths, context);
             }
             _ => {}
         }
@@ -1702,6 +1840,7 @@ impl SavedStageEdit {
 
     fn apply_actuation(
         &self,
+        family: AnalogKeyboardModel,
         keys: &mut Vec<SavedKeyActuation>,
         tenths: u16,
         context: &SavedPrimaryContext,
@@ -1717,8 +1856,9 @@ impl SavedStageEdit {
             return Err(WorkspaceError::Conflict);
         }
         let unsupported = || WorkspaceError::Invalid("Unsupported saved actuation point".into());
-        let control = Self::actuation_control(keys, &self.input_id, self.layer, self.stage)
-            .ok_or_else(unsupported)?;
+        let control =
+            Self::actuation_control_for(family, keys, &self.input_id, self.layer, self.stage)
+                .ok_or_else(unsupported)?;
         if !(control.min..=control.max).contains(&tenths) || control.tenths == tenths {
             return Err(unsupported());
         }
@@ -1840,6 +1980,7 @@ impl SavedStageEdit {
 
     fn apply_deeper_assignment(
         &self,
+        family: AnalogKeyboardModel,
         keys: &mut Vec<SavedKeyActuation>,
         action: &SavedKeyboardAction,
         context: &SavedPrimaryContext,
@@ -1847,7 +1988,7 @@ impl SavedStageEdit {
         if !context.matches(keys, &self.input_id, self.layer) {
             return Err(WorkspaceError::Conflict);
         }
-        let effects = Self::deeper_assignment_effects(keys, &self.input_id, self.layer)
+        let effects = Self::deeper_assignment_effects_for(family, keys, &self.input_id, self.layer)
             .ok_or_else(|| WorkspaceError::Invalid("Unsupported deeper saved assignment".into()))?;
         let pos =
             huntsman_row_index(keys, &self.input_id, self.layer).ok_or(WorkspaceError::Missing)?;
@@ -1858,7 +1999,7 @@ impl SavedStageEdit {
         };
         let first = normalise_huntsman_release(saved_first);
         let row = &mut keys[pos];
-        row.thresholds = vec![Some(first.clone()), Some(HUNTSMAN_DEFAULT_DEEPER_THRESHOLD)];
+        row.thresholds = vec![Some(first.clone()), Some(family.default_deeper_threshold())];
         row.stage_assignments.resize(2, None);
         row.stage_assignments[1] = Some(action.clone());
         row.rapid_trigger = None;

@@ -246,9 +246,11 @@ impl Draft {
             ImportedKeyboardProfile::HuntsmanV3Pro {
                 actuation: base, ..
             },
-            ImportedKeyboardProfile::HuntsmanV3Pro { actuation, .. },
+            ImportedKeyboardProfile::HuntsmanV3Pro {
+                family, actuation, ..
+            },
         ) = (&self.base, &mut self.edited)
-            && edit.apply(&mut actuation.keys).is_ok()
+            && edit.apply_for(*family, &mut actuation.keys).is_ok()
         {
             if actuation.keys != base.keys {
                 self.key_edits.push(edit);
@@ -424,6 +426,7 @@ fn preview(
             }
         }
         ImportedKeyboardProfile::HuntsmanV3Pro {
+            family,
             actuation,
             snap_tap,
             ..
@@ -481,6 +484,7 @@ fn preview(
                 layers[layer].insert(code, stage_views);
             }
             analog = Some(keyboard::SavedAnalogOptions {
+                family: *family,
                 layers,
                 keys: actuation.keys.clone(),
                 snap_tap: snap_tap.clone(),

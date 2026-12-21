@@ -192,6 +192,7 @@ impl Workspace {
                     .get_mut(&device)
                     .ok_or(WorkspaceError::Missing)?;
                 let ImportedKeyboardProfile::HuntsmanV3Pro {
+                    family,
                     actuation,
                     snap_tap: saved,
                     game_mode: saved_game_mode,
@@ -207,7 +208,7 @@ impl Workspace {
                     actuation.continuous_rapid_trigger = Some(change.enabled);
                 }
                 for change in &changes {
-                    change.apply(&mut actuation.keys)?;
+                    change.apply_for(*family, &mut actuation.keys)?;
                 }
                 if let Some(edit) = snap_tap {
                     edit.apply(saved)?;

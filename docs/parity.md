@@ -613,3 +613,5 @@ The [additional modern analogue keyboard investigation](research/additional-mode
 The [Reclusa Mini analogue investigation](research/reclusa-mini-analogue.md) verifies standard saved two-stage key settings, Rapid Trigger, Continuous Rapid Trigger and Snap Tap for product 756 using its measured US physical layout. Device-calibrated per-key ranges require additional observations.
 
 The [Huntsman V3 Pro Tenkeyless investigation](research/huntsman-v3-pro-tenkeyless-analogue.md) extends the standard saved analogue Keys editor to product 679 with its measured US layout and current renderer's shared actuation and Rapid Trigger contracts. Physical application and additional settings remain pending.
+
+The [low-profile Huntsman investigation](research/huntsman-low-profile-analogue.md) adds product 742 with its measured 2.8 mm maximum and distinct secondary-stage limits. The saved profile editor retains its original stage when the secondary slider is disabled by the first-stage threshold. Physical application and other controls remain pending.
