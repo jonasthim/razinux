@@ -158,7 +158,15 @@ impl Synapse4File {
             quick_effect: profile_effect_for(payload, family.saved_effect_limits()),
             game_mode: family
                 .supports_saved_game_mode()
-                .then(|| payload.get("gamingMode").and_then(saved_game_mode))
+                .then(|| {
+                    let value = payload.get("gamingMode")?;
+                    let mut mode = saved_game_mode(value)?;
+                    if family.supports_saved_alt_space() {
+                        mode.alt_space_disabled =
+                            value.get("isAltSpaceDisabled").and_then(Value::as_bool);
+                    }
+                    Some(mode)
+                })
                 .flatten(),
         };
         let macro_assignments = keyboard.macro_ids().count();

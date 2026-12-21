@@ -237,7 +237,7 @@ fn saved_game_mode(
         SavedGameModeState::On => "On",
         SavedGameModeState::InGame => "Only in games",
     };
-    let options = [
+    let mut options = vec![
         (
             "Only in games",
             mode.focus_only(),
@@ -254,6 +254,13 @@ fn saved_game_mode(
             SavedGameModeSetting::AltF4,
         ),
     ];
+    if let Some(disabled) = mode.alt_space_disabled {
+        options.push((
+            "Disable Alt+Space",
+            disabled,
+            SavedGameModeSetting::AltSpace,
+        ));
+    }
     let row_height = theme::CONTROL_HEIGHT + m::CARD_GAP;
     let r = Rect::from_min_size(
         origin,

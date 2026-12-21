@@ -627,3 +627,5 @@ The [current analogue keyboard Lighting investigation](research/modern-analogue-
 The [current analogue Game mode preference investigation](research/modern-analogue-game-mode-preferences.md) adds saved focus and shortcut preferences to the nine current analogue products. Device-wide enable state and live application remain pending.
 
 The [older analogue Lighting investigation](research/legacy-analogue-saved-lighting.md) adds saved brightness and the measured model-specific effect lists to products 614 and 679. Physical application and per-key Chroma layers remain pending.
+
+The [Huntsman V3 Tenkeyless 8KHz Alt+Space investigation](research/huntsman-741-alt-space.md) adds its saved shortcut preference. Custom combinations and physical application remain pending.

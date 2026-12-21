@@ -38,6 +38,7 @@ impl ProfileBundle {
                     super_key_disabled: Some(false),
                     alt_tab_disabled: Some(false),
                     alt_f4_disabled: Some(false),
+                    alt_space_disabled: None,
                 }),
             },
         )
@@ -592,6 +593,10 @@ impl AnalogKeyboardModel {
         }
     }
 
+    pub fn supports_saved_alt_space(self) -> bool {
+        self == Self::HuntsmanV3Tenkeyless8Khz
+    }
+
     pub fn supports_global_game_mode(self) -> bool {
         matches!(
             self,
@@ -864,6 +869,17 @@ impl ImportedKeyboardProfile {
                 "Saved Game mode is unavailable for this model".into(),
             ));
         }
+        if self
+            .game_mode()
+            .is_some_and(|mode| mode.alt_space_disabled.is_some())
+            && !self
+                .analog_family()
+                .is_some_and(AnalogKeyboardModel::supports_saved_alt_space)
+        {
+            return Err(WorkspaceError::Invalid(
+                "Saved Alt+Space is unavailable for this model".into(),
+            ));
+        }
         if self.digital_family().is_some_and(|family| {
             !family.supports_saved_brightness() && self.brightness().is_some()
                 || !family.supports_saved_effects() && self.quick_effect().is_some()
@@ -1049,6 +1065,8 @@ pub struct SavedGameMode {
     pub alt_tab_disabled: Option<bool>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub alt_f4_disabled: Option<bool>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub alt_space_disabled: Option<bool>,
 }
 
 impl SavedGameMode {
@@ -1091,6 +1109,11 @@ impl SavedGameMode {
             SavedGameModeSetting::AltF4(disabled) if global || self.enabled() => {
                 next.alt_f4_disabled = Some(disabled);
             }
+            SavedGameModeSetting::AltSpace(disabled)
+                if global && self.alt_space_disabled.is_some() =>
+            {
+                next.alt_space_disabled = Some(disabled);
+            }
             _ => return None,
         }
         (next != self).then_some(next)
@@ -1103,6 +1126,7 @@ pub enum SavedGameModeSetting {
     FocusOnly(bool),
     AltTab(bool),
     AltF4(bool),
+    AltSpace(bool),
 }
 
 #[derive(Debug, Clone)]

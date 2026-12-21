@@ -474,6 +474,7 @@ fn game_mode_summary(ui: &mut Ui, settings: SavedGameMode) {
         (settings.super_key_disabled, "Super"),
         (settings.alt_tab_disabled, "Alt+Tab"),
         (settings.alt_f4_disabled, "Alt+F4"),
+        (settings.alt_space_disabled, "Alt+Space"),
     ]
     .into_iter()
     .filter_map(|(flag, label)| (flag == Some(true)).then_some(label))

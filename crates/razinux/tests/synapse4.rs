@@ -4085,6 +4085,7 @@ fn huntsman_import_preserves_saved_game_mode_and_disabled_shortcuts() {
                 super_key_disabled: Some(super_key),
                 alt_tab_disabled: Some(other_shortcuts),
                 alt_f4_disabled: Some(other_shortcuts),
+                alt_space_disabled: None,
             })
         );
         assert_eq!(
@@ -8960,8 +8961,13 @@ fn modern_analogue_game_mode_import_edits_only_saved_profile_preferences() {
         assert!(mode.focus_only());
         assert_eq!(mode.alt_tab_disabled, Some(true));
         assert_eq!(mode.alt_f4_disabled, Some(true));
+        assert_eq!(mode.alt_space_disabled, (product == 741).then_some(false));
         let mut expected = keyboard.clone();
         assert!(!expected.edit_game_mode(SavedGameModeSetting::Enabled(false)));
+        assert_eq!(
+            expected.edit_game_mode(SavedGameModeSetting::AltSpace(true)),
+            product == 741
+        );
         assert!(expected.edit_game_mode(SavedGameModeSetting::FocusOnly(false)));
         assert!(expected.edit_game_mode(SavedGameModeSetting::AltTab(false)));
         assert_eq!(expected.game_mode().unwrap().state, SavedGameModeState::On);
@@ -8986,12 +8992,19 @@ fn modern_analogue_game_mode_import_edits_only_saved_profile_preferences() {
             workspace.edit(edit(vec![SavedGameModeSetting::Enabled(false)])),
             Err(WorkspaceError::Invalid(_))
         ));
-        workspace
-            .edit(edit(vec![
-                SavedGameModeSetting::FocusOnly(false),
-                SavedGameModeSetting::AltTab(false),
-            ]))
-            .unwrap();
+        let mut changes = vec![
+            SavedGameModeSetting::FocusOnly(false),
+            SavedGameModeSetting::AltTab(false),
+        ];
+        if product == 741 {
+            changes.push(SavedGameModeSetting::AltSpace(true));
+        } else {
+            assert!(matches!(
+                workspace.edit(edit(vec![SavedGameModeSetting::AltSpace(true)])),
+                Err(WorkspaceError::Invalid(_))
+            ));
+        }
+        workspace.edit(edit(changes)).unwrap();
         let saved = workspace.export_profile(profile).unwrap();
         assert_eq!(saved.profile.imported_keyboards[&device], expected);
         assert!(saved.profile.devices.is_empty());
@@ -9000,4 +9013,39 @@ fn modern_analogue_game_mode_import_edits_only_saved_profile_preferences() {
             saved
         );
     }
+}
+
+#[test]
+fn huntsman_741_import_matches_original_alt_space_export() {
+    use razinux_core::workspace::{SavedGameModeSetting, SavedGameModeState};
+    let source =
+        Synapse4File::from_bytes(include_bytes!("fixtures/huntsman-741-alt-space.synapse4"))
+            .unwrap();
+    let mut bundle = source.draft_huntsman_actuation_profile(0).unwrap();
+    let keyboard = bundle
+        .profile
+        .imported_keyboards
+        .values_mut()
+        .next()
+        .unwrap();
+    let initial = keyboard.game_mode().unwrap();
+    assert_eq!(initial.alt_space_disabled, Some(true));
+    assert_eq!(initial.state, SavedGameModeState::InGame);
+    assert!(keyboard.edit_game_mode(SavedGameModeSetting::AltSpace(false)));
+    let disabled = keyboard.game_mode().unwrap();
+    assert_eq!(disabled.alt_space_disabled, Some(false));
+    assert_eq!(
+        disabled,
+        razinux_core::workspace::SavedGameMode {
+            alt_space_disabled: Some(false),
+            ..initial
+        }
+    );
+    assert!(keyboard.edit_game_mode(SavedGameModeSetting::AltSpace(true)));
+    assert_eq!(keyboard.game_mode(), Some(initial));
+    bundle.validate().unwrap();
+    assert_eq!(
+        decode_profile(&encode_profile(&bundle).unwrap()).unwrap(),
+        bundle
+    );
 }

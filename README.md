@@ -48,6 +48,7 @@ The 0.1.79 release consolidates five milestones adding saved analogue key editor
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.84](docs/releases/v0.1.84.md) | Saved Alt+Space blocking preference on Huntsman V3 Tenkeyless 8KHz. | Custom combinations, global enable switch and physical application remain pending. |
 | [0.1.83](docs/releases/v0.1.83.md) | Saved brightness and model-specific quick effects for Huntsman V2 Analog and Huntsman V3 Pro Tenkeyless. | Physical application, per-key Chroma layers and live host sampling remain pending. |
 | [0.1.82](docs/releases/v0.1.82.md) | Saved Game mode focus and shortcut preferences for nine current analogue keyboards. | Device-wide switch, model-specific additional combinations and physical application remain pending. |
 | [0.1.81](docs/releases/v0.1.81.md) | Saved brightness and thirteen quick effects for nine current analogue keyboards. | Physical application, per-key Chroma layers, global Game mode and live host sampling remain pending. |
