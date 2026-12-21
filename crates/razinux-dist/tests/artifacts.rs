@@ -252,6 +252,7 @@ fn builds_extractable_packages_with_access_licences_and_honest_provenance() {
         "Desktop saved lighting editor and stock profiles for seven mouse mats",
         "Gear saved lighting profile selection for seven mouse mat USB identities",
         "Saved mouse mat display-triggered lighting switch-off preferences",
+        "Reconstructed native brightness report codecs for seven mouse mat products",
     ] {
         assert!(
             implemented.iter().any(|entry| entry == workflow),

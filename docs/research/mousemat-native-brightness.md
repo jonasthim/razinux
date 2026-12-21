@@ -104,3 +104,88 @@ These observations establish the original configuration declarations with
 the application and USB boundaries inert. The actual Windows device
 runtime, firmware report exchange and physical Linux route remain
 unverified.
+
+## Original brightness packet methods
+
+The original injector and product startup callback were executed a second
+time, with the original feature accessor and route-predicate module admitted
+in isolated Chromium. Their four alternate route predicates returned false
+for all seven products. The explicit region is 5 for Firefly Hard Edition.
+The other six products have an empty protocol feature configuration and the
+original main module supplies AllRegion = 0. No actual application start or
+USB operation was performed.
+
+REA 6.7.0 recorded the original packet method and helper projections as
+`ev_b296c04e25c75828bb121e6a5adab7c90cfa00c9c221b086040908e21f3e3577`.
+The core chunk SHA-256 per product is listed in the
+[saved-lighting reference](mousemat-saved-lighting.md#original-pinned-artifacts).
+The legacy override uses the separately pinned Firefly chunk identified
+above. All source ranges are end-exclusive.
+
+| Product | Native getter / setter source ranges | Helper factory module and range | Frame encoder / transfer / reply method ranges |
+| --- | --- | --- | --- |
+| 3072 | `[1129, 1410]` / `[1411, 1531]` | `93254` `[682974, 701900]` | `[819379, 819673]` / `[823951, 828481]` / `[820908, 823951]` |
+| 3073 | `[911338, 911611]` / `[911611, 911734]` | `13953` `[708283, 719061]` | `[819389, 819683]` / `[823961, 828491]` / `[820918, 823961]` |
+| 3074 | `[878286, 878559]` / `[878559, 878682]` | `36356` `[679612, 690009]` | `[786336, 786630]` / `[790908, 795438]` / `[787865, 790908]` |
+| 3076 | `[911334, 911607]` / `[911607, 911730]` | `13953` `[708279, 719057]` | `[819385, 819679]` / `[823957, 828487]` / `[820914, 823957]` |
+| 3077 | `[2155964, 2156237]` / `[2156237, 2156360]` | `65430` `[1155327, 1165726]` | `[2064016, 2064310]` / `[2068587, 2073117]` / `[2065545, 2068587]` |
+| 3078 | `[911346, 911619]` / `[911619, 911742]` | `13953` `[708291, 719069]` | `[819397, 819691]` / `[823969, 828499]` / `[820926, 823969]` |
+| 3080 | `[911328, 911601]` / `[911601, 911724]` | `13953` `[708273, 719051]` | `[819379, 819673]` / `[823951, 828481]` / `[820908, 823951]` |
+
+The base encoder and the reply parser were run with the original brightness
+helper factories under an inert Electron bridge. The replay drove both
+mutex-enabled and non-mutex send branches, which emitted identical report
+bodies. The reported interface parameter was 0, the logical report ID was
+0, and the bridge declares length 91 while passing a 90-byte body and the
+report ID separately. The encoder advances the transaction counter 0–30
+and uses the shared XOR checksum.
+
+| Protocol | Region-list header size/class/command | Get brightness | Set brightness | Write / read scaling |
+| --- | --- | --- | --- | --- |
+| Firefly Hard Edition, legacy LED | `50 03 89` | `03 03 83` | `03 03 03` | ceil(percent × 255 / 100) / floor(raw × 100 / 255) |
+| The other six mats, Chroma | `50 0F 80` | `03 0F 84` | `03 0F 04` | floor(percent × 255 / 100) / ceil(raw × 100 / 255) |
+
+The getter payload and reply begin with profile selector 1 and region.
+Get requests zero-fill the third byte. Write requests contain the raw
+brightness in the third byte. The original legacy parser calls these
+selectors LED class ID and LED ID. The legacy region-list reply begins
+with a count followed by IDs. Chroma parses one five-byte record per
+region: ID, update rate, data type, array X and array Y.
+
+In the inert replay, the seven original saved brightness dispatches entered
+the original hardware-execution function with the actual recovered feature
+configuration. Firefly read and wrote the configured region 5. Each Chroma
+mat requested the region list, read the first synthetic reported region
+and wrote region 0. The synthetic list used IDs 5 and 9 solely to exercise
+discovery. The result establishes the selected commands and arithmetic,
+while the physical region IDs and geometry remain unknown.
+
+The original getter was exercised for all 256 raw levels and the setter
+for all 101 percentages on each product. The replay also exercised explicit
+region selection, zero-region discovery, busy status followed by success,
+terminal unsupported status, and transaction wrap. Every report matched
+across the two mutex branches. The original packet fixture consolidates
+identical Chroma vectors and retains the seven model-specific runner
+sequences.
+
+The Rust codec reuses the established protocol 2.5 framing and checks
+report ID, size, checksum, transaction and command correlation. It
+rejects malformed region-list structure, out-of-range percentages, and
+inconsistent reply selectors. A zero-region request permits the reported
+region to differ, following the original all-region semantics. An
+acknowledgement records the returned value only. A later independent read
+is needed to establish applied state.
+
+- Original feature injector and route replay SHA-256 `8a5658dedd14386dd17f0ba0a45f347338c2658ceb73e6c0e8e5e7b0c0321841`.
+- Original packet and native runner replay SHA-256 `8c27c403f032e1d7ea55ea91b2dd98ce983397874ec03f245e93ac4436f141f3`.
+- REA packet method evidence SHA-256 `14becfd411c2ffa557e4c80712cbed9308def135852673ddacc470fa70895a91`.
+- Rust fixture SHA-256 `616cd7791edca32424c689f88460cebe0034c006b41e256e2d66d1b6a5160969`.
+
+
+The packet replays used synthetic replies and no hardware access. Physical
+mouse mat firmware capabilities, Linux interface and report delivery,
+actual region readback and lighting effect remain unverified. The
+protocol crate exposes the codec and has no active device route.
+
+The Rust workspace passed formatting, Clippy with its declared Rust 1.85
+minimum, and every workspace test. No physical setting was written.
