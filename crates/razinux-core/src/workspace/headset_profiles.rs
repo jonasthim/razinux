@@ -118,11 +118,7 @@ impl SavedHeadsetModel {
     pub const fn supports_saved_playback_enhancements(self) -> bool {
         !matches!(
             self,
-            Self::BarracudaPro
-                | Self::Barracuda24
-                | Self::BarracudaV2X
-                | Self::BarracudaPro1411
-                | Self::Barracuda24Variant1412
+            Self::Barracuda24 | Self::BarracudaV2X | Self::Barracuda24Variant1412
         )
     }
 

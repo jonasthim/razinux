@@ -383,6 +383,8 @@ fn saved_playback_enhancements_match_original_exports_and_preserve_eq() {
         include_bytes!("fixtures/headset-enhancement-1353.synapse4").as_slice(),
         include_bytes!("fixtures/headset-enhancement-1364.synapse4").as_slice(),
         include_bytes!("fixtures/headset-enhancement-1427.synapse4").as_slice(),
+        include_bytes!("fixtures/headset-enhancement-1337.synapse4").as_slice(),
+        include_bytes!("fixtures/headset-enhancement-1411.synapse4").as_slice(),
     ];
     for ((model, stock, _), output) in REFERENCE
         .into_iter()
@@ -393,6 +395,12 @@ fn saved_playback_enhancements_match_original_exports_and_preserve_eq() {
             include_bytes!("fixtures/headset-stock-1427.synapse4").as_slice(),
             include_bytes!("fixtures/headset-editor-sequence-1427.synapse4").as_slice(),
         )])
+        .chain(BARRACUDA_REFERENCE.into_iter().filter(|(model, _, _)| {
+            matches!(
+                model,
+                SavedHeadsetModel::BarracudaPro | SavedHeadsetModel::BarracudaPro1411
+            )
+        }))
         .zip(outputs)
     {
         let stock = Synapse4File::from_bytes(stock)
@@ -1030,7 +1038,7 @@ fn newly_mapped_kraken_profiles_admit_the_measured_playback_and_microphone_contr
 }
 
 #[test]
-fn barracuda_profiles_admit_only_the_measured_playback_equalizer() {
+fn barracuda_profiles_admit_only_measured_saved_playback_controls() {
     for (model, stock, _) in BARRACUDA_REFERENCE {
         let bundle = Synapse4File::from_bytes(stock)
             .unwrap()
@@ -1039,7 +1047,13 @@ fn barracuda_profiles_admit_only_the_measured_playback_equalizer() {
         let profile = bundle.profile.imported_headsets.values().next().unwrap();
         assert_eq!(profile.model, model);
         assert!(profile.playback_equalizer.is_some());
-        assert!(profile.playback_enhancements.is_none());
+        assert_eq!(
+            profile.playback_enhancements.is_some(),
+            matches!(
+                model,
+                SavedHeadsetModel::BarracudaPro | SavedHeadsetModel::BarracudaPro1411
+            )
+        );
         assert!(profile.microphone.is_none());
         assert!(profile.microphone_equalizer.is_none());
         assert!(profile.game_chat_balance.is_none());
