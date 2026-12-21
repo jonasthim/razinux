@@ -7,6 +7,7 @@ use crate::{
     protocol25::CommandStatus,
 };
 
+pub mod activation;
 pub mod frame;
 pub mod uniform;
 
