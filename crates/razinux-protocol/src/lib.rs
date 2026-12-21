@@ -7,6 +7,7 @@ mod audio_report;
 pub mod audio_valkyrie;
 pub mod frame25;
 pub mod haptic_wheel25;
+mod host_lighting;
 pub mod keyboard25;
 pub mod lighting25;
 pub mod mousemat25;

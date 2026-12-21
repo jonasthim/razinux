@@ -56,6 +56,7 @@ The [0.1.155 release](docs/releases/v0.1.155.md) adds saved profile routing from
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.162](docs/releases/v0.1.162.md) | Saved mouse mat Lighting editor. | Native-matched Static, Breathing and Spectrum host renderer; physical delivery pending. |
 | [0.1.161](docs/releases/v0.1.161.md) | Saved mouse mat Lighting editor. | Original layout and native frame report encoding for seven mat models; physical delivery pending. |
 | [0.1.160](docs/releases/v0.1.160.md) | Saved mouse mat lighting remains available. | Reconstructed legacy and Chroma brightness reports for all seven models; physical delivery pending. |
 | [0.1.159](docs/releases/v0.1.159.md) | Save the display-sleep lighting preference for seven mouse mats. | Fourteen original edited profile exports; physical system-event handling pending. |

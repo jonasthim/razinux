@@ -485,6 +485,7 @@ pub fn build(input: &Build) -> io::Result<Vec<PathBuf>> {
             "Saved mouse mat display-triggered lighting switch-off preferences",
             "Reconstructed native brightness report codecs for seven mouse mat products",
             "Recovered mouse mat host frame layouts and legacy and Chroma report encoding",
+            "Native-matched uniform mouse mat Static, Breathing and Spectrum renderer",
         ],
         "rustc": input.toolchain.version,
         "third_party_packages": count,

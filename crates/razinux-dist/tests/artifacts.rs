@@ -254,6 +254,7 @@ fn builds_extractable_packages_with_access_licences_and_honest_provenance() {
         "Saved mouse mat display-triggered lighting switch-off preferences",
         "Reconstructed native brightness report codecs for seven mouse mat products",
         "Recovered mouse mat host frame layouts and legacy and Chroma report encoding",
+        "Native-matched uniform mouse mat Static, Breathing and Spectrum renderer",
     ] {
         assert!(
             implemented.iter().any(|entry| entry == workflow),

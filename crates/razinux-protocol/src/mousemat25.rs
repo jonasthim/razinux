@@ -8,6 +8,7 @@ use crate::{
 };
 
 pub mod frame;
+pub mod uniform;
 
 pub const REPORT_ID: u8 = 0;
 pub const REPORT_LENGTH: usize = 91;
