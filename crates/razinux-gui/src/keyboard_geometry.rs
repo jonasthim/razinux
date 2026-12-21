@@ -182,6 +182,9 @@ pub(crate) fn saved_digital_geometry(
     model: razinux_core::workspace::DigitalKeyboardModel,
 ) -> Vec<LayoutKey> {
     use razinux_core::{synapse4::saved_keyboard_name, workspace::DigitalKeyboardModel};
+    if model == DigitalKeyboardModel::HuntsmanMiniJapanese {
+        return japanese_mini_geometry();
+    }
     let mut keys = geometry(Position::Ansi, |usage| (saved_keyboard_name(usage), None));
     let positions = match model {
         DigitalKeyboardModel::BlackWidowV3MiniHyperSpeed => MINI_POSITIONS,
@@ -235,6 +238,102 @@ pub(crate) fn saved_digital_geometry(
 // display-only controls at usage 0 and 227 have no admitted input mapping.
 type PhysicalKeyPosition = (u8, f32, f32, f32, f32);
 // The Turret uses the measured compact tenkeyless layout, including its display-only Fn key.
+// Product 617 selects a separate Japanese 65-control layout. Its Enter key has a
+// top-left overhang, and the international control legends use readable labels.
+const JAPANESE_MINI_POSITIONS: &[(PhysicalKeyPosition, &str, &str)] = &[
+    (
+        (53, 0.00, 0.00, 1.00, 1.00),
+        "Half/Full",
+        "Half-width / Full-width",
+    ),
+    ((30, 1.00, 0.00, 1.00, 1.00), "1", "1"),
+    ((31, 2.00, 0.00, 1.00, 1.00), "2", "2"),
+    ((32, 3.00, 0.00, 1.00, 1.00), "3", "3"),
+    ((33, 4.00, 0.00, 1.00, 1.00), "4", "4"),
+    ((34, 5.00, 0.00, 1.00, 1.00), "5", "5"),
+    ((35, 6.00, 0.00, 1.00, 1.00), "6", "6"),
+    ((36, 7.00, 0.00, 1.00, 1.00), "7", "7"),
+    ((37, 8.00, 0.00, 1.00, 1.00), "8", "8"),
+    ((38, 9.00, 0.00, 1.00, 1.00), "9", "9"),
+    ((39, 10.00, 0.00, 1.00, 1.00), "0", "0"),
+    ((45, 11.00, 0.00, 1.00, 1.00), "-", "-"),
+    ((46, 12.00, 0.00, 1.00, 1.00), "^", "^"),
+    ((137, 13.00, 0.00, 1.00, 1.00), "¥", "Yen"),
+    ((42, 14.00, 0.00, 1.00, 1.00), "Bksp", "Backspace"),
+    ((43, 0.00, 1.00, 1.50, 1.00), "Tab", "Tab"),
+    ((20, 1.50, 1.00, 1.00, 1.00), "Q", "Q"),
+    ((26, 2.50, 1.00, 1.00, 1.00), "W", "W"),
+    ((8, 3.50, 1.00, 1.00, 1.00), "E", "E"),
+    ((21, 4.50, 1.00, 1.00, 1.00), "R", "R"),
+    ((23, 5.50, 1.00, 1.00, 1.00), "T", "T"),
+    ((28, 6.50, 1.00, 1.00, 1.00), "Y", "Y"),
+    ((24, 7.50, 1.00, 1.00, 1.00), "U", "U"),
+    ((12, 8.50, 1.00, 1.00, 1.00), "I", "I"),
+    ((18, 9.50, 1.00, 1.00, 1.00), "O", "O"),
+    ((19, 10.50, 1.00, 1.00, 1.00), "P", "P"),
+    ((47, 11.50, 1.00, 1.00, 1.00), "@", "@"),
+    ((48, 12.50, 1.00, 1.00, 1.00), "[", "["),
+    ((49, 12.75, 2.00, 1.00, 1.00), "]", "]"),
+    ((57, 0.00, 2.00, 1.75, 1.00), "Caps", "Caps Lock"),
+    ((4, 1.75, 2.00, 1.00, 1.00), "A", "A"),
+    ((22, 2.75, 2.00, 1.00, 1.00), "S", "S"),
+    ((7, 3.75, 2.00, 1.00, 1.00), "D", "D"),
+    ((9, 4.75, 2.00, 1.00, 1.00), "F", "F"),
+    ((10, 5.75, 2.00, 1.00, 1.00), "G", "G"),
+    ((11, 6.75, 2.00, 1.00, 1.00), "H", "H"),
+    ((13, 7.75, 2.00, 1.00, 1.00), "J", "J"),
+    ((14, 8.75, 2.00, 1.00, 1.00), "K", "K"),
+    ((15, 9.75, 2.00, 1.00, 1.00), "L", "L"),
+    ((51, 10.75, 2.00, 1.00, 1.00), ";", ";"),
+    ((52, 11.75, 2.00, 1.00, 1.00), ":", ":"),
+    ((40, 13.75, 1.00, 1.25, 2.00), "Enter", "Enter"),
+    ((225, 0.00, 3.00, 2.25, 1.00), "Shift", "Left Shift"),
+    ((29, 2.25, 3.00, 1.00, 1.00), "Z", "Z"),
+    ((27, 3.25, 3.00, 1.00, 1.00), "X", "X"),
+    ((6, 4.25, 3.00, 1.00, 1.00), "C", "C"),
+    ((25, 5.25, 3.00, 1.00, 1.00), "V", "V"),
+    ((5, 6.25, 3.00, 1.00, 1.00), "B", "B"),
+    ((17, 7.25, 3.00, 1.00, 1.00), "N", "N"),
+    ((16, 8.25, 3.00, 1.00, 1.00), "M", "M"),
+    ((54, 9.25, 3.00, 1.00, 1.00), ",", ","),
+    ((55, 10.25, 3.00, 1.00, 1.00), ".", "."),
+    ((56, 11.25, 3.00, 1.00, 1.00), "/", "/"),
+    ((135, 12.25, 3.00, 1.00, 1.00), "\\", "Ro"),
+    ((229, 13.25, 3.00, 1.75, 1.00), "Shift", "Right Shift"),
+    ((224, 0.00, 4.00, 1.50, 1.00), "Ctrl", "Left Ctrl"),
+    ((227, 1.50, 4.00, 1.00, 1.00), "Super", "Windows"),
+    ((226, 2.50, 4.00, 1.50, 1.00), "Alt", "Left Alt"),
+    ((139, 4.00, 4.00, 1.00, 1.00), "Muhen", "Muhenkan"),
+    ((44, 5.00, 4.00, 3.50, 1.00), "Space", "Space"),
+    ((138, 8.50, 4.00, 1.00, 1.00), "Henkan", "Henkan"),
+    ((136, 9.50, 4.00, 1.00, 1.00), "Kana", "Katakana / Hiragana"),
+    ((230, 10.50, 4.00, 1.50, 1.00), "Alt", "Right Alt"),
+    ((0, 12.00, 4.00, 1.50, 1.00), "Fn", "Fn"),
+    ((228, 13.50, 4.00, 1.50, 1.00), "Ctrl", "Right Ctrl"),
+];
+
+fn japanese_mini_geometry() -> Vec<LayoutKey> {
+    JAPANESE_MINI_POSITIONS
+        .iter()
+        .map(|&((usage, x, y, width, height), label, name)| LayoutKey {
+            #[cfg(feature = "keyboard-onboard-key-write-lab")]
+            selector: None,
+            usage,
+            definition: KeyDefinition {
+                code: razinux_core::synapse4::saved_keyboard_name(usage)
+                    .map_or_else(|| format!("usb-keyboard-{usage}"), str::to_owned),
+                name: name.into(),
+                label: label.into(),
+                x,
+                y,
+                width,
+                height,
+                top_overhang: (usage == 40).then_some(0.25),
+            },
+        })
+        .collect()
+}
+
 // The original US Huntsman Mini uses a five-row, fifteen-key-wide layout.
 const HUNTSMAN_MINI_POSITIONS: &[PhysicalKeyPosition] = &[
     (41, 0.00, 0.00, 1.00, 1.00),
@@ -744,6 +843,7 @@ fn saved_digital_geometry_matches_each_measured_layout() {
         DigitalKeyboardModel::TurretXboxOne,
         DigitalKeyboardModel::TurretGearsOfWar5,
         DigitalKeyboardModel::HuntsmanMini,
+        DigitalKeyboardModel::HuntsmanMiniJapanese,
     ] {
         let keys = saved_digital_geometry(model);
         let editable: BTreeSet<_> = keys

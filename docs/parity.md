@@ -587,3 +587,5 @@ The [additional BlackWidow Lite, Pro Type and Turret lighting investigation](res
 The [Huntsman Mini US investigation](research/huntsman-mini-saved-keys.md) adds saved ordinary-key assignments, both layers, linked macros and common Game mode settings for product 599 using the measured five-row geometry. The original Fn+Z setting, Japanese product 617, lighting and physical application remain pending.
 
 The [Huntsman Mini lighting investigation](research/huntsman-mini-saved-lighting.md) extends product 599 with saved brightness and twelve measured quick effects. Physical application and the separate Japanese model remain pending.
+
+The [Japanese Huntsman Mini investigation](research/huntsman-mini-japanese-saved-keys.md) resolves the original Japanese layout selector and adds 63 editable ordinary usages, including the Japanese conversion keys. The profile remains unassigned, and physical application and lighting remain pending.

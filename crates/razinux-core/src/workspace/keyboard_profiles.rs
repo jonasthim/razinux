@@ -89,6 +89,7 @@ pub enum DigitalKeyboardModel {
     TurretXboxOne,
     TurretGearsOfWar5,
     HuntsmanMini,
+    HuntsmanMiniJapanese,
 }
 
 impl DigitalKeyboardModel {
@@ -136,6 +137,7 @@ impl DigitalKeyboardModel {
             574 => Some(Self::TurretXboxOne),
             2595 => Some(Self::TurretGearsOfWar5),
             599 => Some(Self::HuntsmanMini),
+            617 => Some(Self::HuntsmanMiniJapanese),
             _ => None,
         }
     }
@@ -184,15 +186,16 @@ impl DigitalKeyboardModel {
             Self::TurretXboxOne => "Turret Keyboard Xbox One Edition",
             Self::TurretGearsOfWar5 => "Turret Keyboard Gears Of War 5 Edition",
             Self::HuntsmanMini => "Razer Huntsman Mini",
+            Self::HuntsmanMiniJapanese => "Razer Huntsman Mini (Japanese)",
         }
     }
 
     pub fn supports_saved_brightness(self) -> bool {
-        !matches!(self, Self::HuntsmanElite)
+        !matches!(self, Self::HuntsmanElite | Self::HuntsmanMiniJapanese)
     }
 
     pub fn supports_saved_effects(self) -> bool {
-        !matches!(self, Self::HuntsmanElite)
+        !matches!(self, Self::HuntsmanElite | Self::HuntsmanMiniJapanese)
     }
 
     pub fn saved_effect_limits(self) -> SavedEffectLimits {
@@ -256,10 +259,16 @@ impl DigitalKeyboardModel {
             Self::BlackWidowV3MiniHyperSpeed => MINI_DIGITAL_INPUTS,
             Self::BlackWidowV475 => COMPACT_DIGITAL_INPUTS,
             Self::HuntsmanMini => HUNTSMAN_MINI_DIGITAL_INPUTS,
+            Self::HuntsmanMiniJapanese => HUNTSMAN_MINI_JAPANESE_INPUTS,
         }
     }
 }
 
+const HUNTSMAN_MINI_JAPANESE_INPUTS: &[u8] = &[
+    4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
+    29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 42, 43, 44, 45, 46, 47, 48, 49, 51, 52, 53, 54,
+    55, 56, 57, 135, 136, 137, 138, 139, 224, 225, 226, 228, 229, 230,
+];
 const HUNTSMAN_MINI_DIGITAL_INPUTS: &[u8] = &[
     4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28,
     29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47, 48, 49, 51, 52, 54,

@@ -305,6 +305,13 @@ fn original_keyboard_exports_reopen_with_the_correct_family_and_assignments() {
             include_bytes!("fixtures/keyboard-family-stock-599.synapse4").as_slice(),
             include_bytes!("fixtures/keyboard-family-edited-599.synapse4").as_slice(),
         ),
+        (
+            617,
+            DigitalKeyboardModel::HuntsmanMiniJapanese,
+            63,
+            include_bytes!("fixtures/keyboard-family-stock-617.synapse4").as_slice(),
+            include_bytes!("fixtures/keyboard-family-edited-617.synapse4").as_slice(),
+        ),
     ] {
         for (is_edited, bytes) in [(false, stock), (true, edited)] {
             let file = Synapse4File::from_bytes(bytes).unwrap();
@@ -1036,4 +1043,53 @@ fn basic_lite_and_pro_type_effects_keep_the_measured_fixed_colours() {
             assert_eq!(workspace, saved);
         }
     }
+}
+
+#[test]
+fn japanese_huntsman_mini_preserves_selected_layout_inputs() {
+    let file = Synapse4File::from_bytes(include_bytes!("fixtures/keyboard-family-ja-617.synapse4"))
+        .unwrap();
+    let imported = file.draft_digital_keyboard_family_profile(0).unwrap();
+    assert_eq!(imported.skipped_assignments, 0);
+    let keyboard = imported
+        .bundle
+        .profile
+        .imported_keyboards
+        .values()
+        .next()
+        .unwrap();
+    assert_eq!(
+        keyboard.digital_family(),
+        Some(DigitalKeyboardModel::HuntsmanMiniJapanese)
+    );
+    assert_eq!(keyboard.assignments().len(), 16);
+    for (input, usage) in [
+        ("KEY_TILDE", 53),
+        ("KEY_OPEN_SQUARE_BRACKET", 47),
+        ("KEY_CLOSE_SQUARE_BRACKET", 48),
+        ("KEY_BACKSLASH", 49),
+        ("KEY_APOSTROPHE", 52),
+        ("KEY_YEN", 137),
+        ("KEY_MUHENKAN", 139),
+        ("KEY_HENKAN", 138),
+        ("KEY_LEFT_CTRL", 224),
+        ("KEY_RIGHT_CTRL", 228),
+        ("KEY_RO", 135),
+        ("KEY_KATAKANA_HIRAGANA", 136),
+    ] {
+        assert!(
+            keyboard
+                .assignments()
+                .iter()
+                .any(|row| row.input_id == input
+                    && row.input_usage == usage
+                    && row.action == SavedKeyboardAction::Disabled)
+        );
+    }
+    let mut workspace = Workspace::default();
+    workspace
+        .import_profile(imported.bundle, ImportConflict::Reject)
+        .unwrap();
+    let stored = encode_workspace(&workspace).unwrap();
+    assert_eq!(decode_workspace(&stored).unwrap(), workspace);
 }
