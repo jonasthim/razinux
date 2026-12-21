@@ -1,0 +1,13 @@
+{
+  "productId": 716,
+  "deviceName": "Razer BlackWidow V4 Low-profile HyperSpeed",
+  "category": "KEYBOARD",
+  "profiles": [
+    {
+      "name": "Stock 716",
+      "payload": "eyJndWlkIjoiZml4dHVyZS03MTYiLCJuYW1lIjoiU3RvY2sgNzE2Iiwic3dpdGNoT2ZmTGlnaHRpbmciOnsiaXNEaXNwbGF5T24iOmZhbHNlLCJpc0lkbGVFbmFibGVkIjpmYWxzZSwiaWRsZU1pbnV0ZXMiOjF9LCJicmlnaHRuZXNzIjp7ImlzRW5hYmxlZCI6dHJ1ZSwidmFsdWUiOjI1fSwicXVpY2tFZmZlY3RzIjp7InNlbGVjdGVkRWZmZWN0SWQiOjE5LCJzZWxlY3RlZEVmZmVjdFNldHRpbmciOnsiY29sb3IxIjoiIzAwZmYwMCIsImNvbG9yMiI6IiMwMDAwRkYiLCJpc1JhbmRvbSI6ZmFsc2UsImRpcmVjdGlvbiI6MX19LCJwb2xsaW5nUmF0ZSI6MTAwMCwicG9sbGluZ1JhdGVXaXJlbGVzcyI6NDAwMCwiZ2FtaW5nTW9kZSI6eyJzdGF0ZSI6MCwiaXNXaW5kb3dzS2V5RGlzYWJsZWQiOmZhbHNlLCJpc0FsdFRhYkRpc2FibGVkIjpmYWxzZSwiaXNBbHRGNERpc2FibGVkIjpmYWxzZX0sImxlZFBvd2VyU2V0dGluZ3MiOnsiaWRsZVN0YXRlIjoxLCJpZGxlVmFsdWUiOjYwfSwiZGVib3VuY2VNb2RlIjowLCJzbmFwVGFwIjp7ImlzRW5hYmxlZCI6ZmFsc2UsImtleUxpc3QiOlt7ImtleTEiOiJLRVlfQSIsImtleTIiOiJLRVlfRCIsImlkIjoxfV19LCJtYWNybyI6e30sInNsZWVwTW9kZUluU2Vjb25kcyI6MTUsIm1hcHBpbmdzIjpbXX0=",
+      "hash": "585065fa987cdd7dc35281c10ac0798a"
+    }
+  ],
+  "macros": []
+}

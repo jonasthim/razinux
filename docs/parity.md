@@ -597,3 +597,5 @@ The [additional Pro Type Ultra, Cynosa Pro, BlackWidow V4 Mini HyperSpeed and Jo
 The [additional current keyboard lighting investigation](research/remaining-digital-keyboards-v-lighting.md) extends four products with saved brightness and the measured quick effects for Pro Type Ultra, BlackWidow V4 Mini HyperSpeed and Joro. Cynosa Pro has a distinct active/inactive effect contract and remains pending.
 
 The [Cynosa Pro colour investigation](research/cynosa-pro-saved-colours.md) adds its measured active and inactive colour selections, including the distinct three-colour Breathing gradient. Physical application remains pending.
+
+The [additional BlackWidow V4 variants investigation](research/remaining-digital-keyboards-vi.md) adds saved ordinary-key assignments, both layers, linked macros and Game mode to the Pro, Pro 75%, Low-profile HyperSpeed, Low-profile Tenkeyless HyperSpeed and Tenkeyless HyperSpeed products. Special controls, Lighting and physical application remain pending.
