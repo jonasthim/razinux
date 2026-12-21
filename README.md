@@ -48,6 +48,7 @@ The 0.1.57 release consolidates saved device-level settings for both Pro Click V
 
 | Version | Desktop | Device diagnostics |
 | --- | --- | --- |
+| [0.1.65](docs/releases/v0.1.65.md) | Saved brightness and twelve quick effects for the Japanese Huntsman Mini. | Physical application and live audio or screen sampling remain pending. |
 | [0.1.64](docs/releases/v0.1.64.md) | Saved ordinary keys, both layers, macro links and Game mode for the Japanese Huntsman Mini. | Lighting and physical application remain pending. |
 | [0.1.63](docs/releases/v0.1.63.md) | Saved brightness and twelve quick effects for the US Huntsman Mini. | Fn+Z, Japanese layout, physical application and live audio or screen sampling remain pending. |
 | [0.1.62](docs/releases/v0.1.62.md) | Saved ordinary keys, both layers, macro links and common Game mode settings for the US Huntsman Mini. | Lighting, Fn+Z, Japanese layout and physical application remain pending. |

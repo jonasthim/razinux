@@ -589,3 +589,5 @@ The [Huntsman Mini US investigation](research/huntsman-mini-saved-keys.md) adds 
 The [Huntsman Mini lighting investigation](research/huntsman-mini-saved-lighting.md) extends product 599 with saved brightness and twelve measured quick effects. Physical application and the separate Japanese model remain pending.
 
 The [Japanese Huntsman Mini investigation](research/huntsman-mini-japanese-saved-keys.md) resolves the original Japanese layout selector and adds 63 editable ordinary usages, including the Japanese conversion keys. The profile remains unassigned, and physical application and lighting remain pending.
+
+The [Japanese Huntsman Mini lighting investigation](research/huntsman-mini-japanese-saved-lighting.md) extends product 617 with saved brightness and twelve measured quick effects. Physical application remains pending.
