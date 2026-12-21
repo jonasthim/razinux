@@ -1,0 +1,152 @@
+use razinux_protocol::audio_valkyrie::{Command, EncodeError, ReplyError, Response, Route};
+use serde::Deserialize;
+
+#[derive(Deserialize)]
+struct ReferenceRoute {
+    route: String,
+    cases: Vec<ReferenceCase>,
+}
+
+#[derive(Deserialize)]
+struct ReferenceCase {
+    operation: String,
+    request: Vec<u8>,
+    synthetic_reply: Vec<u8>,
+}
+
+#[test]
+fn exact_reference_packets_for_sidetone_and_microphone_equalizer() {
+    let routes: Vec<ReferenceRoute> = serde_json::from_str(include_str!(
+        "fixtures/audio-valkyrie-microphone-reference.json"
+    ))
+    .unwrap();
+    let gains = [0, 1, -1, 12, -12, 3, -3, 4, -4, 5];
+    let cases = [
+        (
+            "getSidetone",
+            Command::GetSidetone,
+            Ok(Response::Sidetone(true)),
+        ),
+        (
+            "setSidetone",
+            Command::SetSidetone(true),
+            Ok(Response::Acknowledged(1)),
+        ),
+        (
+            "setSidetone",
+            Command::SetSidetone(false),
+            Ok(Response::Acknowledged(0)),
+        ),
+        (
+            "getSidetoneVolume",
+            Command::GetSidetoneVolume,
+            Ok(Response::SidetoneVolume(73)),
+        ),
+        (
+            "setSidetoneVolume",
+            Command::SetSidetoneVolume(41),
+            Ok(Response::Acknowledged(41)),
+        ),
+        (
+            "getMicPresetEQIndex",
+            Command::GetMicrophonePreset,
+            Ok(Response::MicrophonePreset(34)),
+        ),
+        (
+            "setMicPresetEQIndex",
+            Command::SetMicrophonePreset(35),
+            Ok(Response::Acknowledged(35)),
+        ),
+        (
+            "getMicCustomerEQBand",
+            Command::GetMicrophoneBands,
+            Ok(Response::MicrophoneBands(gains)),
+        ),
+        (
+            "setMicCustomerEQBand",
+            Command::SetMicrophoneBands(gains),
+            Ok(Response::Acknowledged(1)),
+        ),
+        (
+            "getSidetoneVolume-busy",
+            Command::GetSidetoneVolume,
+            Err(ReplyError::DeviceStatus {
+                status: 3,
+                retry: true,
+            }),
+        ),
+    ];
+    assert_eq!(routes.len(), 3);
+    for reference in routes {
+        let route = match reference.route.as_str() {
+            "wired" | "receiver-direct" => Route::Direct,
+            "receiver-headset" => Route::ReceiverHeadset,
+            _ => panic!("unknown reference route"),
+        };
+        assert_eq!(reference.cases.len(), cases.len());
+        for (reference, (operation, command, decoded)) in reference.cases.iter().zip(cases) {
+            assert_eq!(reference.operation, operation);
+            assert_eq!(command.encode(route).unwrap().as_slice(), reference.request);
+            assert_eq!(command.decode(&reference.synthetic_reply), decoded);
+        }
+    }
+}
+
+#[test]
+fn invalid_requests_and_uncorrelated_responses_are_rejected() {
+    assert_eq!(
+        Command::SetMicrophonePreset(31).encode(Route::Direct),
+        Err(EncodeError::InvalidPreset(31))
+    );
+    assert_eq!(
+        Command::SetMicrophoneBands([i8::MIN; 10]).encode(Route::Direct),
+        Err(EncodeError::InvalidBand(i8::MIN))
+    );
+    let routes: Vec<ReferenceRoute> = serde_json::from_str(include_str!(
+        "fixtures/audio-valkyrie-microphone-reference.json"
+    ))
+    .unwrap();
+    let report = &routes[0].cases[3].synthetic_reply;
+    assert_eq!(
+        Command::GetSidetoneVolume.decode(&report[..63]),
+        Err(ReplyError::ReportLength(63))
+    );
+    for (offset, value, error) in [
+        (0, 3, ReplyError::ReportId(3)),
+        (2, 95, ReplyError::TransactionId(95)),
+        (10, 0x18, ReplyError::Header([0x18, 1])),
+        (11, 0, ReplyError::Header([0x19, 0])),
+        (
+            1,
+            1,
+            ReplyError::DeviceStatus {
+                status: 1,
+                retry: true,
+            },
+        ),
+        (
+            1,
+            4,
+            ReplyError::DeviceStatus {
+                status: 4,
+                retry: false,
+            },
+        ),
+    ] {
+        let mut malformed = report.clone();
+        malformed[offset] = value;
+        assert_eq!(Command::GetSidetoneVolume.decode(&malformed), Err(error));
+    }
+    let mut bands = routes[0].cases[7].synthetic_reply.clone();
+    bands[13] = 128;
+    assert_eq!(
+        Command::GetMicrophoneBands.decode(&bands),
+        Err(ReplyError::InvalidBand(128))
+    );
+    let mut sidetone = routes[0].cases[0].synthetic_reply.clone();
+    sidetone[13] = 2;
+    assert_eq!(
+        Command::GetSidetone.decode(&sidetone),
+        Err(ReplyError::InvalidSidetone(2))
+    );
+}
